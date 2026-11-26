@@ -1,58 +1,62 @@
 package arc.util.pooling;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 import arc.struct.Seq;
-import arc.struct.ObjectMap;
 import arc.func.Prov;
 
 /**
  * Stores a map of {@link Pool}s by type for convenient static access.
  * @author Nathan Sweet
  */
-@SuppressWarnings("unchecked")
+@SuppressWarnings({"unchecked", "rawtypes"})
 public class Pools{
-    private static final ObjectMap<Class, Pool> typePools = new ObjectMap<>();
+    private static final ConcurrentHashMap<Class, Pool> typePools = new ConcurrentHashMap<>();
 
     private Pools(){
     }
 
     /**
-     * Returns a new or existing pool for the specified type, stored in a Class to {@link Pool} map. Note that the max size is ignored for some reason.
-     * if this is not the first time this pool has been requested.
+     * Returns a new or existing pool for the specified type, stored in a Class to {@link Pool} map.
+     * Note that the capacity is ignored if the pool already exists.
      */
-    public static <T> Pool<T> get(Class<T> type, Prov<T> supplier, int max){
+    public static <T> Pool<T> get(Class<T> type, Prov<T> supplier, int capacity){
         Pool<T> pool = typePools.get(type);
         if(pool == null){
-            pool = new Pool<T>(4, max){
+            Pool<T> newPool = new Pool<T>(capacity){
                 @Override
                 protected T newObject(){
                     return supplier.get();
                 }
             };
-            typePools.put(type, pool);
+            // Another thread may have created the pool in the meantime
+            pool = typePools.putIfAbsent(type, newPool);
+            if(pool == null) pool = newPool;
         }
         return pool;
     }
 
     /**
-     * Returns a new or existing pool for the specified type, stored in a Class to {@link Pool} map. The max size of the pool used
-     * is 5000.
+     * Returns a new or existing pool for the specified type, stored in a Class to {@link Pool} map.
+     * The pool capacity will be 4096.
      */
     public static <T> Pool<T> get(Class<T> type, Prov<T> supplier){
-        return get(type, supplier, 5000);
+        return get(type, supplier, 4096);
     }
 
     /** Sets an existing pool for the specified type, stored in a Class to {@link Pool} map. */
     public static <T> void set(Class<T> type, Pool<T> pool){
+        if(pool == null) throw new IllegalArgumentException("pool cannot be null.");
         typePools.put(type, pool);
     }
 
     /** Obtains an object from the {@link #get(Class, Prov) pool}. */
-    public static synchronized <T> T obtain(Class<T> type, Prov<T> supplier){
+    public static <T> T obtain(Class<T> type, Prov<T> supplier){
         return get(type, supplier).obtain();
     }
 
     /** Frees an object from the {@link #get(Class, Prov) pool}. */
-    public static synchronized void free(Object object){
+    public static void free(Object object){
         if(object == null) throw new IllegalArgumentException("Object cannot be null.");
         Pool pool = typePools.get(object.getClass());
         if(pool == null) return; // Ignore freeing an object that was never retained.
@@ -60,29 +64,32 @@ public class Pools{
     }
 
     /**
-     * Frees the specified objects from the {@link #get(Class, Prov) pool}. Null objects within the array are silently ignored. Objects
-     * don't need to be from the same pool.
+     * Frees the specified objects from the {@link #get(Class, Prov) pool}.
+     * Null objects within the array are silently ignored.
+     * Objects don't need to be from the same pool.
      */
     public static void freeAll(Seq objects){
         freeAll(objects, false);
     }
 
     /**
-     * Frees the specified objects from the {@link #get(Class, Prov) pool}. Null objects within the array are silently ignored.
-     * @param samePool If true, objects don't need to be from the same pool but the pool must be looked up for each object.
+     * Frees the specified objects from the {@link #get(Class, Prov) pool}.
+     * Null objects within the array are silently ignored.
+     * @param samePool If false, objects don't need to be from the same pool but the pool must be looked up for each object.
      */
     public static void freeAll(Seq objects, boolean samePool){
         if(objects == null) throw new IllegalArgumentException("Objects cannot be null.");
-        Pool pool = null;
+        Pool pool;
         for(int i = 0, n = objects.size; i < n; i++){
             Object object = objects.get(i);
             if(object == null) continue;
-            if(pool == null){
-                pool = typePools.get(object.getClass());
-                if(pool == null) continue; // Ignore freeing an object that was never retained.
+            pool = typePools.get(object.getClass());
+            if(pool == null) continue; // Ignore freeing an object that was never retained.
+            if(samePool){
+                pool.freeAll(objects);
+                return;
             }
             pool.free(object);
-            if(!samePool) pool = null;
         }
     }
 }

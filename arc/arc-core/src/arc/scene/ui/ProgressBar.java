@@ -106,14 +106,15 @@ public class ProgressBar extends Element implements Disableable{
         if(vertical){
             float positionHeight = height;
 
-            float bgTopHeight = 0;
+            float bgTopHeight = 0, bgBottomHeight = 0;
             if(bg != null){
                 if(round)
                     bg.draw(Math.round(x + (width - bg.getMinWidth()) * 0.5f), y, Math.round(bg.getMinWidth()), height);
                 else
-                    bg.draw(x + width - bg.getMinWidth() * 0.5f, y, bg.getMinWidth(), height);
+                    bg.draw(x + (width - bg.getMinWidth()) * 0.5f, y, bg.getMinWidth(), height);
                 bgTopHeight = bg.getTopHeight();
-                positionHeight -= bgTopHeight + bg.getBottomHeight();
+                bgBottomHeight = bg.getBottomHeight();
+                positionHeight -= bgTopHeight + bgBottomHeight;
             }
 
             float knobHeightHalf = 0;
@@ -125,7 +126,7 @@ public class ProgressBar extends Element implements Disableable{
                 }else{
                     knobHeightHalf = knobHeight * 0.5f;
                     position = (positionHeight - knobHeight) * percent;
-                    position = Math.min(positionHeight - knobHeight, position) + bg.getBottomHeight();
+                    position = Math.min(positionHeight - knobHeight, position) + bgBottomHeight;
                 }
                 position = Math.max(0, position);
             }

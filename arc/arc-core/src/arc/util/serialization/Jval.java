@@ -58,7 +58,11 @@ public interface Jval{
     }
 
     static Jval read(Fi file){
-        return read(file.reader());
+        try(Reader reader = file.reader()){
+            return read(reader);
+        }catch(IOException e){
+            throw new ArcRuntimeException(e);
+        }
     }
 
     static Jval valueOf(int value){ return new JsonLong(value); }

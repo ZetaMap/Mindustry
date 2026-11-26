@@ -2,6 +2,7 @@ package arc.util;
 
 import arc.*;
 import arc.files.*;
+import arc.util.io.*;
 
 import java.io.*;
 
@@ -86,8 +87,9 @@ public class OS{
 
     /** Executes, returns the result output string with the err output optionally tacked on. */
     public static String exec(boolean logErr, String... args){
+        Process process = null;
         try{
-            Process process = Runtime.getRuntime().exec(args);
+            process = Runtime.getRuntime().exec(args);
             BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream(), Strings.utf8));
             StringBuilder result = new StringBuilder();
             String line;
@@ -107,6 +109,12 @@ public class OS{
             return result.toString();
         }catch(IOException e){
             throw new RuntimeException(e);
+        }finally{
+            if(process != null){
+                Streams.close(process.getInputStream());
+                Streams.close(process.getErrorStream());
+                Streams.close(process.getOutputStream());
+            }
         }
     }
 
@@ -116,8 +124,7 @@ public class OS{
     }
 
     public static boolean execSafe(String command){
-        try{
-            BufferedReader in = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(command).getInputStream(), Strings.utf8));
+        try(BufferedReader in = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(command).getInputStream(), Strings.utf8))){
             String line;
             while((line = in.readLine()) != null){
                 System.out.println(line);
@@ -129,8 +136,7 @@ public class OS{
     }
 
     public static boolean execSafe(String... command){
-        try{
-            BufferedReader in = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(command).getInputStream(), Strings.utf8));
+        try(BufferedReader in = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(command).getInputStream(), Strings.utf8))){
             String line;
             while((line = in.readLine()) != null){
                 System.out.println(line);

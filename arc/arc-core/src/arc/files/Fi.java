@@ -166,7 +166,7 @@ public class Fi implements Comparable<Fi>{
     public String pathWithoutExtension(){
         String path = file.getPath().replace('\\', '/');
         int dotIndex = path.lastIndexOf('.');
-        if(dotIndex == -1) return path;
+        if(dotIndex == -1 || dotIndex < path.lastIndexOf('/')) return path;
         return path.substring(0, dotIndex);
     }
 
@@ -349,7 +349,7 @@ public class Fi implements Comparable<Fi>{
         }finally{
             Streams.close(input);
         }
-        return position - offset;
+        return position;
     }
 
     /**

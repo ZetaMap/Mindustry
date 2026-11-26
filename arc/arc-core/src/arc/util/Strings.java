@@ -9,7 +9,6 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.*;
 import java.security.*;
-import java.text.*;
 import java.util.*;
 import java.util.regex.*;
 import java.util.zip.*;
@@ -35,16 +34,8 @@ public class Strings{
         }
     }
 
-    //https://stackoverflow.com/a/3758880
     public static String formatByteCount(long bytes){
-        if(-1000 < bytes && bytes < 1000) return bytes + " B";
-
-        CharacterIterator ci = new StringCharacterIterator("kMGTPE");
-        while(bytes <= -999_950 || bytes >= 999_950){
-            bytes /= 1000;
-            ci.next();
-        }
-        return String.format("%.1f %cB", bytes / 1000.0, ci.current());
+        return formatSize(bytes, 1000, "B");
     }
 
     public static String formatSize(long value, int base, String unit){
@@ -274,13 +265,12 @@ public class Strings{
     }
 
     public static int count(String str, String substring){
+        if(substring.isEmpty()) return 0;
         int lastIndex = 0;
         int count = 0;
 
         while(lastIndex != -1){
-
             lastIndex = str.indexOf(substring, lastIndex);
-
             if(lastIndex != -1){
                 count ++;
                 lastIndex += substring.length();
@@ -354,22 +344,12 @@ public class Strings{
     }
 
     public static String join(String separator, String... strings){
-        StringBuilder builder = new StringBuilder();
-        for(String s : strings){
-            builder.append(s);
-            builder.append(separator);
-        }
-        builder.setLength(builder.length() - separator.length());
-        return builder.toString();
+        return join(separator, strings, 0, strings.length);
     }
 
     public static String join(String separator, Iterable<String> strings){
         StringBuilder builder = new StringBuilder();
-        for(String s : strings){
-            builder.append(s);
-            builder.append(separator);
-        }
-        builder.setLength(builder.length() - separator.length());
+        toSentence(builder, strings, StringBuilder::append, separator, separator);
         return builder.toString();
     }
 
@@ -474,7 +454,7 @@ public class Strings{
                 if(i != 0 && (s.charAt(i - 1) == '_' || s.charAt(i - 1) == '-')){
                     result.append(Character.toUpperCase(c));
                 }else{
-                    result.append(c);
+                    result.append(Character.toLowerCase(c));
                 }
             }
         }
@@ -558,15 +538,18 @@ public class Strings{
      * For example: "Camel Case" -> "camelCase"*/
     public static String camelize(String s){
         StringBuilder result = new StringBuilder(s.length());
+        boolean space = false;
 
         for(int i = 0; i < s.length(); i++){
             char c = s.charAt(i);
             if(i == 0){
                 result.append(Character.toLowerCase(c));
             }else if(c != ' '){
-                result.append(c);
+                result.append(space ? Character.toUpperCase(c) : c);
+                space = false;
+            }else{
+                space = true;
             }
-
         }
 
         return result.toString();
@@ -1291,8 +1274,8 @@ public class Strings{
     }
 
     public static byte[] deflate(String str){
+        Deflater deflater = new Deflater();
         try{
-            Deflater deflater = new Deflater();
             deflater.setInput(str.getBytes(utf8));
             deflater.finish();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -1301,27 +1284,31 @@ public class Strings{
                 int count = deflater.deflate(buffer);
                 out.write(buffer, 0, count);
             }
-            deflater.end();
             return out.toByteArray();
         }catch(Exception e){
             throw new RuntimeException(e);
+        }finally{
+            deflater.end();
         }
     }
 
     public static String undeflate(byte[] bytes){
+        Inflater inflater = new Inflater();
         try{
-            Inflater inflater = new Inflater();
             inflater.setInput(bytes);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[1024];
             while(!inflater.finished()){
                 int count = inflater.inflate(buffer);
+                if(count == 0 && (inflater.needsInput() || inflater.needsDictionary()))
+                    throw new DataFormatException("Truncated or incomplete deflated data");
                 out.write(buffer, 0, count);
             }
-            inflater.end();
             return new String(out.toByteArray(), utf8);
         }catch(Exception e){
             throw new RuntimeException(e);
+        }finally{
+            inflater.end();
         }
     }
 }

@@ -4,6 +4,9 @@ import arc.func.*;
 import arc.struct.*;
 
 public class IntQuadTree{
+    //if many objects are stacked on a point, it may split infinitely, so floor the size
+    protected static final float minNodeSize = 10f;
+
     protected final Rect tmp = new Rect();
     protected static final int maxObjectsPerNode = 5;
 
@@ -20,7 +23,7 @@ public class IntQuadTree{
     }
 
     protected void split(){
-        if(!leaf) return;
+        if(!leaf || bounds.width <= minNodeSize || bounds.height <= minNodeSize) return;
 
         float subW = bounds.width / 2;
         float subH = bounds.height / 2;

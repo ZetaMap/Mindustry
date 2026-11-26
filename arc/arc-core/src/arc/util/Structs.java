@@ -238,10 +238,7 @@ public class Structs{
 
     /** Uses identity comparisons, then {@link Object#equals(Object)}. */
     public static <T> boolean contains(T[] array, T value){
-        for(T t : array){
-            if(t == value || (value != null && value.equals(t))) return true;
-        }
-        return false;
+        return indexOf(array, value) != -1;
     }
 
     public static <T> boolean contains(T[] array, Boolf<T> value){
@@ -275,9 +272,10 @@ public class Structs{
         return -1;
     }
 
+    /** Uses identity comparisons, then {@link Object#equals(Object)}. */
     public static <T> int indexOf(T[] array, T value){
         for(int i = 0; i < array.length; i++){
-            if(array[i] == value) return i;
+            if(eq(value, array[i])) return i;
         }
         return -1;
     }
@@ -409,7 +407,7 @@ public class Structs{
     public static <T> T findMin(T[] arr, Comparator<T> comp){
         T result = null;
         for(T t : arr){
-            if(result == null || comp.compare(result, t) < 0){
+            if(result == null || comp.compare(result, t) > 0){
                 result = t;
             }
         }
@@ -436,7 +434,7 @@ public class Structs{
     public static <T> T findMin(Iterable<T> arr, Boolf<T> allow, Comparator<T> comp){
         T result = null;
         for(T t : arr){
-            if(allow.get(t) && (result == null || comp.compare(result, t) < 0)){
+            if(allow.get(t) && (result == null || comp.compare(result, t) > 0)){
                 result = t;
             }
         }

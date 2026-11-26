@@ -2,6 +2,7 @@ package arc.graphics;
 
 import arc.math.*;
 import arc.math.geom.*;
+import arc.util.*;
 
 /**
  * A color class, holding the r, g, b and alpha component as floats in the range [0,1]. All methods perform clamping on the
@@ -773,9 +774,7 @@ public class Color{
     }
 
     public void toString(StringBuilder builder){
-        builder.append(Integer.toHexString(((int)(255 * r) << 24) | ((int)(255 * g) << 16) | ((int)(255 * b) << 8) | ((int)(255 * a))));
-        while(builder.length() < 8)
-            builder.insert(0, "0");
+        Strings.hex(builder, ((int)(255 * r) << 24) | ((int)(255 * g) << 16) | ((int)(255 * b) << 8) | ((int)(255 * a)), 8);
     }
 
     /**
