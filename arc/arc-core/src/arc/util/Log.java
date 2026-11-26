@@ -19,7 +19,7 @@ public class Log{
     public static void debug(String text, Object... args){
         log(LogLevel.debug, text, args);
     }
-    
+
     public static void debug(Object object){
         debug(String.valueOf(object), empty);
     }
@@ -80,18 +80,16 @@ public class Log{
         return formatter.format(text, useColors, args);
     }
 
+    /** @deprecated Use {@link ColorCodes#apply(String, boolean)} instead. */
+    @Deprecated
     public static String removeColors(String text){
-        for(String color : ColorCodes.codes){
-            text = text.replace("&" + color, "");
-        }
-        return text;
+        return ColorCodes.apply(text, false);
     }
 
+    /** @deprecated Use {@link ColorCodes#apply(String, boolean)} instead. */
+    @Deprecated
     public static String addColors(String text){
-        for(int i = 0; i < ColorCodes.codes.length; i++){
-            text = text.replace("&" + ColorCodes.codes[i], ColorCodes.values[i]);
-        }
-        return text;
+        return ColorCodes.apply(text, true);
     }
 
     public enum LogLevel{
@@ -109,8 +107,7 @@ public class Log{
     public static class DefaultLogFormatter implements LogFormatter{
         @Override
         public String format(String text, boolean useColors, Object... args){
-            text = Strings.format(text, args);
-            return useColors ? addColors(text) : removeColors(text);
+            return ColorCodes.apply(Strings.format(text, args), useColors);
         }
     }
 

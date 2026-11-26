@@ -12,8 +12,16 @@ public class ByteBufferOutput implements DataOutput{
         this.buffer = buffer;
     }
 
-    /** buffer must be set before this object can be used. */
+    /** {@link #setBuffer} must be called before this object can be used. */
     public ByteBufferOutput(){
+    }
+
+    public void setBuffer(ByteBuffer buffer){
+        this.buffer = buffer;
+    }
+
+    public void write(ByteBuffer in){
+        buffer.put(in);
     }
 
     @Override
@@ -73,12 +81,14 @@ public class ByteBufferOutput implements DataOutput{
 
     @Override
     public void writeBytes(String s){
-        throw new RuntimeException("Stub!");
+        for(int i = 0, n = s.length(); i < n; i++)
+            buffer.put((byte)s.charAt(i));
     }
 
     @Override
     public void writeChars(String s){
-        throw new RuntimeException("Stub!");
+        for(int i = 0, n = s.length(); i < n; i++)
+            buffer.putChar(s.charAt(i));
     }
 
     @Override

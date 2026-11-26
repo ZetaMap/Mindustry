@@ -35,6 +35,16 @@ public class Http{
         get(url).error(error).submit(callback);
     }
 
+    /** Creates and submits a blocking HTTP GET request. */
+    public static void getSync(String url, ConsT<HttpResponse, Exception> callback){
+        get(url).block(callback);
+    }
+
+    /** Creates and submits a blocking HTTP GET request, with an error handler. */
+    public static void getSync(String url, ConsT<HttpResponse, Exception> callback, Cons<Throwable> error){
+        get(url).error(error).block(callback);
+    }
+
     /** @return a new POST HttpRequest that must be configured & submitted. */
     public static HttpRequest post(String url){
         return post(url, (String)null);
@@ -49,6 +59,21 @@ public class Http{
     public static HttpRequest post(String url, String content){
         if(url == null) throw new NullPointerException("url cannot be null.");
         return new HttpRequest(HttpMethod.POST).url(url).content(content);
+    }
+
+    /** Creates and submits a HTTP POST request, with an error handler. */
+    public static void post(String url, ConsT<HttpResponse, Exception> callback, Cons<Throwable> error){
+        post(url).error(error).submit(callback);
+    }
+
+    /** Creates and submits a blocking HTTP POST request. */
+    public static void postSync(String url, ConsT<HttpResponse, Exception> callback){
+        post(url).block(callback);
+    }
+
+    /** Creates and submits a blocking HTTP POST request, with an error handler. */
+    public static void postSync(String url, ConsT<HttpResponse, Exception> callback, Cons<Throwable> error){
+        post(url).error(error).block(callback);
     }
 
     public static class HttpResponse{
@@ -132,6 +157,10 @@ public class Http{
         /** @return the {@link HttpStatus} containing the statusCode of the HTTP response. */
         public HttpStatus getStatus(){
             return status;
+        }
+
+        public HttpURLConnection getConnection(){
+            return connection;
         }
 
         /** @return the value of the header with the given name as a {@link String}, or null if the header is not set. */
@@ -398,10 +427,18 @@ public class Http{
         FAILED_DEPENDENCY(424),
         TOO_EARLY(425),
         UPGRADE_REQUIRED(426),
+        FLOW_TOKEN_EXPIRED(427),
         PRECONDITION_REQUIRED(428),
         TOO_MANY_REQUESTS(429),
+        WOULD_BLOCK(430),
         REQUEST_HEADER_FIELDS_TOO_LARGE(431),
         UNAVAILABLE_FOR_LEGAL_REASONS(451),
+        // Nginx
+        REQUEST_HEADER_TOO_LARGE(494),
+        SSL_CERTIFICATE_ERROR(495),      // These are ambiguous with 525 and 526
+        SSL_CERTIFICATE_REQUESTED(496),  //
+        HTTP_REQUEST_SENT_TO_HTTPS_PORT(497),
+        CLIENT_CLOSED_REQUEST(499),
 
         //5xx - server error
         INTERNAL_SERVER_ERROR(500),
@@ -413,9 +450,20 @@ public class Http{
         VARIANT_ALSO_NEGOTIATES(506),
         INSUFFICIENT_STORAGE(507),
         LOOP_DETECTED(508),
+        BANDWIDTH_LIMIT_EXCEEDED(509),
         NOT_EXTENDED(510),
-        NETWORK_AUTHENTICATION_REQUIRED(511);
+        NETWORK_AUTHENTICATION_REQUIRED(511),
+        // Cloudflare
+        UNKNOWN_WEB_SERVER_ERROR(520),
+        WEB_SERVER_DOWN(521),
+        CONNECTION_TIMED_OUT(522),
+        ORIGIN_IS_UNREACHABLE(523),
+        A_TIMEOUT_OCCURRED(524),
+        SSL_HANDSHAKE_FAILED(525),    // These are ambiguous with 495 and 496
+        INVALID_SSL_CERTIFICATE(526), //
+        ORIGIN_UNAVAILABLE(530);
 
+        public static final HttpStatus[] all = values();
         private static IntMap<HttpStatus> byCode;
 
         public final int code;
@@ -433,6 +481,18 @@ public class Http{
                 }
             }
             return byCode.get(code, UNKNOWN_STATUS);
+        }
+
+        public static HttpStatus byIndex(int index){
+            return index < 0 || index >= all.length ? UNKNOWN_STATUS : all[index];
+        }
+
+        public static HttpStatus byName(String name){
+            try{
+                return valueOf(name);
+            }catch(Exception ignored){
+                return UNKNOWN_STATUS;
+            }
         }
     }
 }

@@ -8,13 +8,55 @@ import arc.struct.*;
 import java.util.*;
 
 public class Structs{
+    private static final Boolf<?> always = o -> true;
+
+    public static boolean notNull(Object o){
+        return o != null;
+    }
 
     public static boolean eq(Object a, Object b){
         return (a == b) || (a != null && a.equals(b));
     }
 
+    public static int hash(Object o){
+        return o == null ? 0 : o.hashCode();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> T self(Object o){
+        return (T)o;
+    }
+
+    /** @return a predicate matching everything, a single instance shared by every caller. */
+    @SuppressWarnings("unchecked")
+    public static <T> Boolf<T> always(){
+        return (Boolf<T>)always;
+    }
+
     public static <T> T[] arr(T... array){
         return array;
+    }
+
+    @SafeVarargs
+    public static <T> Iterable<T> iterable(T... array){
+        return () -> new Iterator<T>(){
+            int index = 0;
+
+            public boolean hasNext(){
+                return index < array.length;
+            }
+
+            public T next(){
+                if(index >= array.length) throw new NoSuchElementException();
+                return array[index++];
+            }
+        };
+    }
+
+    public static <T, R> R[] map(T[] array, Class<R> type, Func<T, R> mapper){
+        R[] next = Reflect.newArray(type, array.length);
+        for(int i = 0; i < array.length; i++) next[i] = mapper.get(array[i]);
+        return next;
     }
 
     /** Remove all values that match this predicate. */
@@ -31,6 +73,78 @@ public class Structs{
         }
     }
 
+    /** @return a copy of the array without the values that match this predicate. */
+    public static <T> T[] filter(T[] array, Boolf<T> removal){
+        T[] temp = Reflect.newArray(array, array.length);
+        int i = 0;
+        for(T t : array){
+            if(!removal.get(t)) temp[i++] = t;
+        }
+        if(i == array.length) return temp;
+        T[] next = Reflect.newArray(array, i);
+        System.arraycopy(temp, 0, next, 0, i);
+        return next;
+    }
+
+    /** @return a view of the values of the array that match this predicate. */
+    public static <T> Iterable<T> selectView(T[] array, Boolf<T> predicate){
+        return () -> new Iterator<T>(){
+            int index, nextIndex = -1;
+
+            @Override
+            public boolean hasNext(){
+                if(nextIndex >= 0) return true;
+                while(index < array.length){
+                    if(predicate.get(array[index])){
+                        nextIndex = index++;
+                        return true;
+                    }
+                    index++;
+                }
+                return false;
+            }
+
+            @Override
+            public T next(){
+                if(!hasNext()) throw new NoSuchElementException();
+                T value = array[nextIndex];
+                nextIndex = -1;
+                return value;
+            }
+        };
+    }
+
+    /** @return a view of the values of the iterable that match this predicate. */
+    public static <T> Iterable<T> selectView(Iterable<T> array, Boolf<T> predicate){
+        return () -> new Iterator<T>(){
+            final Iterator<T> it = array.iterator();
+            boolean ready;
+            T next;
+
+            @Override
+            public boolean hasNext(){
+                if(ready) return true;
+                while(it.hasNext()){
+                    T value = it.next();
+                    if(predicate.get(value)){
+                        next = value;
+                        return ready = true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public T next(){
+                if(!hasNext()) throw new NoSuchElementException();
+                ready = false;
+                T result = next;
+                next = null;
+                return result;
+            }
+        };
+    }
+
     public static <T> T random(T... array){
         if(array.length == 0) return null;
         return array[Mathf.random(array.length - 1)];
@@ -41,12 +155,84 @@ public class Structs{
         return array[rand.random(array.length - 1)];
     }
 
+    public static <T> int count(Iterable<T> array, Boolf<T> value){
+        int total = 0;
+        for(T t : array){
+            if(value.get(t)) total ++;
+        }
+        return total;
+    }
+
     public static <T> int count(T[] array, Boolf<T> value){
         int total = 0;
         for(T t : array){
             if(value.get(t)) total ++;
         }
         return total;
+    }
+
+    /** @return whether all the items match the predicate. */
+    public static <T> boolean all(Iterable<T> array, Boolf<T> value){
+        for(T t : array){
+            if(!value.get(t)) return false;
+        }
+        return true;
+    }
+
+    /** @return whether all the items match the predicate. */
+    public static <T> boolean all(T[] array, Boolf<T> value){
+        for(T t : array){
+            if(!value.get(t)) return false;
+        }
+        return true;
+    }
+
+    public static <T> int max(Iterable<T> array, Intf<T> intifier){
+        boolean first = true;
+        int index = 0;
+        for(T i : array){
+            int s = intifier.get(i);
+            if(first) index = s;
+            else if(s > index) index = s;
+            first = false;
+        }
+        return index;
+    }
+
+    public static <T> int max(T[] array, Intf<T> intifier){
+        boolean first = true;
+        int index = 0;
+        for(T i : array){
+            int s = intifier.get(i);
+            if(first) index = s;
+            else if(s > index) index = s;
+            first = false;
+        }
+        return index;
+    }
+
+    public static <T> int min(Iterable<T> array, Intf<T> intifier){
+        boolean first = true;
+        int index = 0;
+        for(T i : array){
+            int s = intifier.get(i);
+            if(first) index = s;
+            else if(s < index) index = s;
+            first = false;
+        }
+        return index;
+    }
+
+    public static <T> int min(T[] array, Intf<T> intifier){
+        boolean first = true;
+        int index = 0;
+        for(T i : array){
+            int s = intifier.get(i);
+            if(first) index = s;
+            else if(s < index) index = s;
+            first = false;
+        }
+        return index;
     }
 
     /**Uses identity comparisons.*/
@@ -61,7 +247,18 @@ public class Structs{
         return find(array, value) != null;
     }
 
+    public static <T> boolean contains(Iterable<T> array, Boolf<T> value){
+        return indexOf(array, value) != -1;
+    }
+
     public static <T> T find(T[] array, Boolf<T> value){
+        for(T t : array){
+            if(value.get(t)) return t;
+        }
+        return null;
+    }
+
+    public static <T> T find(Iterable<T> array, Boolf<T> value){
         for(T t : array){
             if(value.get(t)) return t;
         }
@@ -122,12 +319,27 @@ public class Structs{
         return next;
     }
 
+    public static <T> T[] addUnique(T[] array, T item){
+        return contains(array, item) ? array : add(array, item);
+    }
+
+    public static <T> T[] insert(T[] array, int index, T item){
+        T[] next = Reflect.newArray(array, array.length + 1);
+        if(index > 0) System.arraycopy(array, 0, next, 0, index);
+        int tail = array.length - index;
+        if(tail > 0) System.arraycopy(array, index, next, index + 1, tail);
+        next[index] = item;
+        return next;
+    }
+
     public static <T> void swap(T[] array, int a, int b){
         T temp = array[a];
         array[a] = array[b];
         array[b] = temp;
     }
 
+    /** @deprecated This does the invert of the other filter methods, use {@link #filter(Object[], Boolf)} instead. */
+    @Deprecated
     public static <T> T[] filter(Class<T> type, T[] array, Boolf<T> value){
         Seq<T> out = new Seq<>(true, array.length, type);
         for(T t : array){
@@ -171,6 +383,24 @@ public class Structs{
     public static <T> void each(Cons<T> cons, T... objects){
         for(T t : objects){
             cons.get(t);
+        }
+    }
+
+    @SafeVarargs
+    public static <T> void each(Boolf<T> pred, Cons<T> cons, T... objects){
+        for(T t : objects){
+            if(pred.get(t)) cons.get(t);
+        }
+    }
+
+    /** Alias of {@link #forEach}. */
+    public static <T> void each(Iterable<T> i, Cons<T> cons){
+        forEach(i, cons);
+    }
+
+    public static <T> void each(Iterable<T> i, Boolf<T> pred, Cons<T> cons){
+        for(T t : i){
+            if(pred.get(t)) cons.get(t);
         }
     }
 

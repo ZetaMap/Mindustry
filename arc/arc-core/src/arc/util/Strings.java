@@ -1,5 +1,6 @@
 package arc.util;
 
+import arc.func.*;
 import arc.graphics.*;
 import arc.math.*;
 import arc.struct.*;
@@ -44,6 +45,20 @@ public class Strings{
             ci.next();
         }
         return String.format("%.1f %cB", bytes / 1000.0, ci.current());
+    }
+
+    public static String formatSize(long value, int base, String unit){
+        return formatSize(value, base, base == 1000 ? "kMGTPE" : "KMGTPE", unit);
+    }
+
+    /** @param prefixes one prefix per power of {@code base}, the last one is used for bigger values. */
+    public static String formatSize(long value, int base, String prefixes, String unit){
+        if(-base < value && value < base) return value + " " + unit;
+        int z = 0, max = prefixes.length() - 1;
+        long limit = (long)base * base - base / 20;
+        for(; (value <= -limit || value >= limit) && z < max; z++) value /= base;
+        long t = Math.abs(value / base * 10 + (value % base * 20 + (value < 0 ? -base : base)) / (2L * base));
+        return (value < 0 ? "-" : "") + t / 10 + '.' + t % 10 + ' ' + prefixes.charAt(z) + unit;
     }
 
     //https://stackoverflow.com/a/9855338
@@ -276,6 +291,11 @@ public class Strings{
         return count;
     }
 
+    /** Removes colors, glyphs and leading spaces. */
+    public static String normalize(String str){
+        return stripGlyphs(stripColors(str)).trim();
+    }
+
     /** Replaces non-safe filename characters with '_'. Handles reserved window file names. */
     public static String sanitizeFilename(String str){
         if(str.equals(".")){
@@ -321,7 +341,17 @@ public class Strings{
         return text;
     }
 
-    static String stringify(Object o){
+    public static void format(StringBuilder out, String text, Object... args){
+        if(args.length > 0){
+            for(int i = 0, argi = 0, n = text.length(); i < n; i++){
+                char c = text.charAt(i);
+                if(c == '@' && argi < args.length) out.append(stringify(args[argi++]));
+                else out.append(c);
+            }
+        }else out.append(text);
+    }
+
+    public static String stringify(Object o){
         if(o instanceof Object[]) return Arrays.deepToString((Object[])o);
         else if(o instanceof int[]) return Arrays.toString((int[])o);
         else if(o instanceof long[]) return Arrays.toString((long[])o);
@@ -354,6 +384,16 @@ public class Strings{
         return builder.toString();
     }
 
+    public static String join(CharSequence separator, CharSequence[] elements, int start, int end){
+        if(elements.length == 0 || start < 0 || end > elements.length || start >= end) return "";
+        StringBuilder builder = new StringBuilder();
+        for(int i = start; i < end; i++){
+            if(i > start) builder.append(separator);
+            builder.append(elements[i]);
+        }
+        return builder.toString();
+    }
+
     /** Returns the levenshtein distance between two strings. */
     public static int levenshtein(String x, String y){
         int[][] dp = new int[x.length() + 1][y.length() + 1];
@@ -373,6 +413,34 @@ public class Strings{
         }
 
         return dp[x.length()][y.length()];
+    }
+
+    /** Taken from the {@link String#repeat(int)} method of JDK 11 */
+    public static String repeat(String str, int count){
+        if(count < 0) throw new IllegalArgumentException("count is negative: " + count);
+        if(count == 1) return str;
+
+        final int len = str.length();
+        if(len == 0 || count == 0) return "";
+        if(Integer.MAX_VALUE / count < len)
+            throw new OutOfMemoryError("Required length exceeds implementation limit");
+        if(len == 1) return repeat(str.charAt(0), count);
+
+        final int limit = len * count;
+        final char[] multiple = new char[limit];
+        str.getChars(0, len, multiple, 0);
+        int copied = len;
+        for(; copied < limit - copied; copied <<= 1)
+            System.arraycopy(multiple, 0, multiple, copied, copied);
+        System.arraycopy(multiple, 0, multiple, copied, limit - copied);
+        return new String(multiple);
+    }
+
+    public static String repeat(char c, int count){
+        if(count < 0) throw new IllegalArgumentException("count is negative: " + count);
+        final char[] single = new char[count];
+        Arrays.fill(single, c);
+        return new String(single);
     }
 
     /** Returns the case-independent biased levenshtein distance between two strings. */
@@ -439,6 +507,26 @@ public class Strings{
         }
 
         return result.toString();
+    }
+
+    public static String kebabize(String s){
+        StringBuilder sb = new StringBuilder(s.length());
+        boolean sep = true;
+        for(int i = 0, n = s.length(); i < n; i++){
+            char c = s.charAt(i);
+            if(c == '_' || c == '-' || c == ' '){
+                if(!sep) sb.append('-');
+                sep = true;
+            }else if(Character.isUpperCase(c)){
+                if(!sep) sb.append('-');
+                sb.append(Character.toLowerCase(c));
+                sep = false;
+            }else{
+                sb.append(c);
+                sep = false;
+            }
+        }
+        return sb.toString();
     }
 
     /**Converts a snake_case or kebab-case string to Upper Case.
@@ -563,6 +651,19 @@ public class Strings{
         }
     }
 
+    public static boolean canParseLong(String s){
+        return parseLong(s) != Long.MIN_VALUE;
+    }
+
+    public static boolean canParsePositiveLong(String s){
+        long p = parseLong(s);
+        return p >= 0;
+    }
+
+    public static long parseLong(String s){
+        return parseLong(s, 10, Long.MIN_VALUE);
+    }
+
     public static long parseLong(String s, long defaultValue){
         return parseLong(s, 10, defaultValue);
     }
@@ -610,22 +711,28 @@ public class Strings{
         }
     }
 
-    /** Faster double parser that doesn't throw exceptions. */
+    public static double parseDouble(String value){
+        return parseDouble(value, Double.NEGATIVE_INFINITY);
+    }
+
     public static double parseDouble(String value, double defaultValue){
-        int len = value.length();
-        if(len == 0) return defaultValue;
+        return parseDouble(value, 0, value.length(), defaultValue);
+    }
+
+    /** Faster double parser that doesn't throw exceptions. */
+    public static double parseDouble(String value, int start, int end, double defaultValue){
+        int len = end - start;
+        if(len <= 0) return defaultValue;
 
         int sign = 1;
-        int start = 0, end = len;
-        char last = value.charAt(len - 1), first = value.charAt(0);
+        char last = value.charAt(end - 1), first = value.charAt(start);
         if(last == 'F' || last == 'f' || last == '.'){
             end --;
         }
         if(first == '+'){
-            start = 1;
-        }
-        if(first == '-'){
-            start = 1;
+            start++;
+        }else if(first == '-'){
+            start++;
             sign = -1;
         }
         if(start >= end) return defaultValue;
@@ -864,6 +971,54 @@ public class Strings{
         }
     }
 
+    /** Converts a list to a human readable sentence. E.g. [1, 2, 3, 4, 5] -> "1, 2, 3, 4 and 5" */
+    public static <T> String toSentence(Iterable<T> list, Func<T, String> stringifier){
+        StringBuilder builder = new StringBuilder();
+        toSentence(builder, list, (b, e) -> b.append(stringifier.get(e)));
+        return builder.toString();
+    }
+
+    /** Converts a list to a human readable sentence. E.g. [1, 2, 3, 4, 5] -> "1, 2, 3, 4 and 5" */
+    public static <T> String toSentence(Iterable<T> list, Func<T, String> stringifier, String or, String and){
+        StringBuilder builder = new StringBuilder();
+        toSentence(builder, list, (b, e) -> b.append(stringifier.get(e)), or, and);
+        return builder.toString();
+    }
+
+    /** Converts a list to a human readable sentence. E.g. [1, 2, 3, 4, 5] -> "1, 2, 3, 4 and 5" */
+    public static <T> void toSentence(StringBuilder builder, Iterable<T> list, Cons2<StringBuilder, T> stringifier){
+        toSentence(builder, list, stringifier, ", ", " and ");
+    }
+
+    /** Converts a list to a human readable sentence. E.g. [1, 2, 3, 4, 5] -> "1, 2, 3, 4 and 5" */
+    public static <T> void toSentence(StringBuilder builder, Iterable<T> list, Cons2<StringBuilder, T> stringifier, String or, String and){
+        Iterator<T> iter = list.iterator();
+        if(!iter.hasNext()) return;
+
+        stringifier.get(builder, iter.next());
+        while(iter.hasNext()){
+            T tmp = iter.next();
+            builder.append(iter.hasNext() ? or : and);
+            stringifier.get(builder, tmp);
+        }
+    }
+
+    /** {@link String#contains(CharSequence)} but with a predicate. */
+    public static boolean contains(String src, Boolf<Character> predicate){
+        for(int i = 0, n = src.length(); i < n; i++){
+            if(predicate.get(src.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    /** {@link String#matches(String)} but with a predicate. */
+    public static boolean matches(String src, Boolf<Character> predicate){
+        for(int i = 0, n = src.length(); i < n; i++){
+            if(!predicate.get(src.charAt(i))) return false;
+        }
+        return true;
+    }
+
     private static boolean isDigitsOnly(String part){
         for(int i = 0; i < part.length(); i++){
             if(!Character.isDigit(part.charAt(i))){
@@ -871,6 +1026,220 @@ public class Strings{
             }
         }
         return true;
+    }
+
+    public static String hueToColorTag(int hue){
+        StringBuilder builder = new StringBuilder(9);
+        hueToColorTag(builder, hue);
+        return builder.toString();
+    }
+
+    /** Re-implementation of {@link Color#fromHsv(float, float, float)} that handles only the hue. */
+    public static void hueToColorTag(StringBuilder builder, int hue){
+        int r, g, b;
+        float x = Mathf.mod(hue, 360) / 60f;
+        float f = x - (int)x;
+        float q = 1 - f;
+        switch((int)x){
+            case 0:
+                r = 255;
+                g = (int)(f * 255);
+                b = 0;
+                break;
+            case 1:
+                r = (int)(q * 255);
+                g = 255;
+                b = 0;
+                break;
+            case 2:
+                r = 0;
+                g = 255;
+                b = (int)(f * 255);
+                break;
+            case 3:
+                r = 0;
+                g = (int)(q * 255);
+                b = 255;
+                break;
+            case 4:
+                r = (int)(f * 255);
+                g = 0;
+                b = 255;
+                break;
+            default:
+                r = 255;
+                g = 0;
+                b = (int)(q * 255);
+        }
+        builder.append("[#");
+        hex(builder, r, 2);
+        if(g > 0 || b > 0) hex(builder, g, 2);
+        if(b > 0) hex(builder, b, 2);
+        builder.append(']');
+    }
+
+    public static String hex(int value, int digits){
+        return hex(new StringBuilder(Math.max(digits, 8)), value, digits).toString();
+    }
+
+    /** @return the value in hexadecimal, padded with zeros up to the specified number of digits. */
+    public static StringBuilder hex(StringBuilder builder, int value, int digits){
+        String hex = Integer.toHexString(value);
+        for(int i = hex.length(); i < digits; i++) builder.append('0');
+        return builder.append(hex);
+    }
+
+    public static String rainbowify(String src, int startHue, int addedHue){
+        StringBuilder builder = new StringBuilder(src.length() * 9);
+        for(int i = 0, n = src.length(); i < n; i++){
+            hueToColorTag(builder, startHue);
+            char c = src.charAt(i);
+            if(c == '[') builder.append('[');
+            builder.append(c).append("[]");
+            startHue += addedHue;
+            startHue %= 360;
+        }
+        return builder.toString();
+    }
+
+    /** @return whether the specified string mean true */
+    public static boolean isTrue(String str){
+        return isTrue(str, true);
+    }
+
+    /** @return whether the specified string mean true */
+    public static boolean isTrue(String str, boolean isValue){
+        if(str == null) return false;
+        switch(str.toLowerCase(Locale.ROOT)){
+            case "1":
+            case "true":
+            case "yes":
+                return isValue;
+            case "on":
+            case "enable":
+            case "activate":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** @return whether the specified string mean false */
+    public static boolean isFalse(String str){
+        return isFalse(str, true);
+    }
+
+    /** @return whether the specified string mean false */
+    public static boolean isFalse(String str, boolean isValue){
+        if(str == null) return false;
+        switch(str.toLowerCase(Locale.ROOT)){
+            case "0":
+            case "false":
+            case "no":
+                return isValue;
+            case "off":
+            case "disable":
+            case "desactivate":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** @return whether {@code newVersion} is greater than {@code currentVersion}. */
+    public static boolean isVersionAtLeast(String currentVersion, String newVersion){
+        return compareVersion(currentVersion, newVersion, 0) < 0;
+    }
+
+    /** @return whether {@code newVersion} is greater than {@code currentVersion}. */
+    public static boolean isVersionAtLeast(String currentVersion, String newVersion, int maxDepth){
+        return compareVersion(currentVersion, newVersion, maxDepth) < 0;
+    }
+
+    public static int compareVersion(String currentVersion, String newVersion){
+        return compareVersion(currentVersion, newVersion, 0);
+    }
+
+    /**
+     * Compare if {@code newVersion} is greater or less than {@code currentVersion}, e.g. "v146" > "124.1". <br>
+     * {@code maxDepth} defines the number of comparisons of version segments, allowing sub-versions to be ignored. (default is 0)
+     * <p>
+     * Can handle dots and dashes in the version and makes very fast comparison. <br>
+     * Also ignores non-int parts. (e.g. {@code "v1.2-rc36"}, the {@code "rc36"} part will be ignored)
+     * @return {@code -1} if {@code currentVersion < newVersion}, {@code 1} if {@code currentVersion > newVersion},
+     *         or {@code 0} if they are equal (missing segments are considered as {@code 0}).
+     */
+    public static int compareVersion(String currentVersion, String newVersion, int maxDepth){
+        if(maxDepth < 1) maxDepth = Integer.MAX_VALUE;
+        if(currentVersion == null || currentVersion.isEmpty()) return newVersion == null || newVersion.isEmpty() ? 0 : -1;
+        if(newVersion == null || newVersion.isEmpty()) return 1;
+
+        int last1 = currentVersion.charAt(0) == 'v' ? 1 : 0, last2 = newVersion.charAt(0) == 'v' ? 1 : 0,
+            len1 = currentVersion.length(),
+            len2 = newVersion.length();
+
+        while((last1 < len1 || last2 < len2) && maxDepth-- > 0){
+            int end1 = versionSegmentEnd(currentVersion, last1),
+                end2 = versionSegmentEnd(newVersion, last2),
+                // A missing segment is considered as 0 (e.g. "1.0" == "1.0.0")
+                p1 = last1 < len1 ? parseInt(currentVersion, 10, 0, last1, end1) : 0,
+                p2 = last2 < len2 ? parseInt(newVersion, 10, 0, last2, end2) : 0;
+
+            if(p1 != p2) return p1 < p2 ? -1 : 1;
+            last1 = end1 + 1;
+            last2 = end2 + 1;
+        }
+        return 0;
+    }
+
+    private static int versionSegmentEnd(String version, int from){
+        int len = version.length();
+        if(from >= len) return len;
+        int dot = version.indexOf('.', from), dash = version.indexOf('-', from);
+        if(dot == -1) dot = len;
+        if(dash == -1) dash = len;
+        return Math.min(dot, dash);
+    }
+
+    private static final Object[][] TIME_PERIODS = {
+        {"year",        "years",       "y",  1000L * 60 * 60 * 24 * 365},
+        {"month",       "months",      "mo", 1000L * 60 * 60 * 24 * 30},
+        //{"week",        "weeks",       "w",  1000L*60*60*24*7},
+        {"day",         "days",        "d",  1000L * 60 * 60 * 24},
+        {"hour",        "hours",       "h",  1000L * 60 * 60},
+        {"minute",      "minutes",     "m",  1000L * 60},
+        {"second",      "seconds",     "s",  1000L},
+        //{"millisecond", "millisecond", "ms", 1L},
+    };
+
+    /**
+     * Convert {@code millis} duration to localized human readable format (e.g. 123456 -> 2 minutes and 3 seconds), using the
+     * logger system.
+     *
+     * @param millis milliseconds to convert to duration
+     * @param narrow use short units or not. E.g. "5 months" if {@code false}, "5mo" if {@code true}
+     */
+    public static String formatDuration(long millis, boolean narrow){
+        // Long.MIN_VALUE has no positive value
+        long remaining = millis == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(millis);
+        Seq<String> parts = new Seq<>(true, TIME_PERIODS.length, String.class);
+        for(Object[] element : TIME_PERIODS){
+            long period = (long)element[3], count = remaining / period;
+            if(count == 0) continue;
+            remaining %= period;
+            parts.add(narrow ? count + (String)element[2] : count + " " + element[count > 1 ? 1 : 0]);
+        }
+
+        // Less than the smallest period
+        if(parts.isEmpty()){
+            Object[] smallest = TIME_PERIODS[TIME_PERIODS.length - 1];
+            parts.add(narrow ? "0" + smallest[2] : "0 " + smallest[1]);
+        }
+
+        StringBuilder builder = new StringBuilder();
+        if(millis < 0) builder.append('-');
+        toSentence(builder, parts, StringBuilder::append, narrow ? " " : ", ", narrow ? " " : " and ");
+        return builder.toString();
     }
 
     /**

@@ -7,6 +7,11 @@ import java.lang.reflect.*;
 @SuppressWarnings("unchecked")
 public class Reflect{
 
+    /** Type is erased to {@link Object}. */
+    public static <T> T[] newArray(int length){
+        return (T[])new Object[length];
+    }
+
     public static <T> T[] newArray(Class<T> type, int length){
         return (T[])java.lang.reflect.Array.newInstance(type, length);
     }
@@ -17,6 +22,26 @@ public class Reflect{
 
     public static boolean isWrapper(Class<?> type){
         return type == Byte.class || type == Short.class || type == Integer.class || type == Long.class || type == Character.class || type == Boolean.class || type == Float.class || type == Double.class;
+    }
+
+    /** @return whether the type is a primitive, a wrapper of a primitive, or a String. */
+    public static boolean isValueType(Class<?> type){
+        return type != null && (type.isPrimitive() || type == String.class || isWrapper(type));
+    }
+
+    /** @return the wrapper class of a primitive type, else the type itself. */
+    public static <T> Class<T> box(Class<T> type){
+        return type == null || !type.isPrimitive() ? type : (Class<T>)(
+            type == int.class ? Integer.class :
+            type == float.class ? Float.class :
+            type == long.class ? Long.class :
+            type == double.class ? Double.class :
+            type == boolean.class ? Boolean.class :
+            type == byte.class ? Byte.class :
+            type == short.class ? Short.class :
+            type == char.class ? Character.class :
+            Void.class
+        );
     }
 
     public static <T> Prov<T> cons(Class<T> type){

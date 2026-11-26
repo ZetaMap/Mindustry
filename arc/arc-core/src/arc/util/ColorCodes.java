@@ -1,10 +1,16 @@
 package arc.util;
 
 import arc.struct.*;
+import arc.util.io.Streams;
 
-/** Note that these color codes will only work on linux or mac terminals. */
+import java.io.Console;
+import java.lang.ProcessBuilder.Redirect;
+import java.util.regex.*;
+
 public class ColorCodes{
     public static String
+    prefix = "&",
+
     flush = "\033[H\033[2J",
     reset = "\u001B[0m",
     bold = "\u001B[1m",
@@ -38,7 +44,7 @@ public class ColorCodes{
     static{
 
         //disable color codes on windows/android (ignore windows terminal which supports colors)
-        if((OS.isWindows && !OS.hasEnv("WT_SESSION")) || OS.isAndroid){
+        if((OS.isWindows && !OS.hasEnv("WT_SESSION") && !enableVT100()) || OS.isAndroid){
             flush = reset = bold = underline = black = red = green = yellow = blue = purple = cyan = lightWhite
             = lightBlack = lightRed = lightGreen = lightYellow = lightBlue = lightMagenta = lightCyan
             = white = backDefault = backRed = backYellow = backBlue = backGreen = italic = "";
@@ -77,5 +83,55 @@ public class ColorCodes{
         codes = map.orderedKeys().toArray(String.class);
         values = map.values().toSeq().toArray(String.class);
     }
-    
+
+    public static String apply(String text, boolean useColors){
+        String prefix = ColorCodes.prefix;
+        int index = text.indexOf(prefix);
+        if(index == -1) return text;
+
+        StringBuilder builder = new StringBuilder(text.length());
+        int last = 0;
+        for(; index != -1; index = text.indexOf(prefix, index)){
+            int start = index + prefix.length(), code = 0;
+            while(code < codes.length && !text.startsWith(codes[code], start)) code++;
+            if(code == codes.length){
+                index++;
+                continue;
+            }
+            builder.append(text, last, index);
+            if(useColors) builder.append(values[code]);
+            index = last = start + codes[code].length();
+        }
+        return builder.append(text, last, text.length()).toString();
+    }
+
+    private static boolean enableVT100(){
+        if (!OS.isWindows) return false;
+        Console console = System.console();
+        if(console == null) return false;
+        try{
+            // Java 22+ returns a console even when the streams are redirected
+            if(!(Boolean)Console.class.getMethod("isTerminal").invoke(console)) return false;
+        }catch(NoSuchMethodException ignored){ // continue
+        }catch(Exception e){
+            return false;
+        }
+
+        try{
+            // CMD enables VT100 by default but disables it for programs he starts, idk why...
+            Process process = new ProcessBuilder(System.getenv("SystemRoot") + "\\System32\\cmd.exe", "/d", "/c", "ver 1>&2")
+                .redirectInput(Redirect.INHERIT)
+                .redirectOutput(Redirect.INHERIT)
+                .start();
+            String version = Streams.copyString(process.getErrorStream());
+            process.waitFor();
+            // Exists since build 10586
+            Matcher matcher = Pattern.compile("(\\d+)\\.\\d+\\.(\\d+)").matcher(version);
+            return matcher.find()
+                && Integer.parseInt(matcher.group(1)) >= 10
+                && Integer.parseInt(matcher.group(2)) >= 10586;
+        }catch(Exception e){
+            return false;
+        }
+    }
 }

@@ -15,7 +15,7 @@ public class Time{
     public static float globalTime;
     private static double globalTimeRaw;
 
-    public static final long nanosPerMilli = 1000000;
+    public static final long millisPerSecond = 1000, nanosPerMilli = 1_000_000, nanosPerSecond = 1_000_000_000;
 
     private static LongSeq marks = new LongSeq();
     private static Floatp deltaimpl = () -> Math.min(Core.graphics.getDeltaTime() * 60f, 3f);
@@ -59,6 +59,11 @@ public class Time{
         return System.currentTimeMillis();
     }
 
+    /** @return The current value of the system timer, in milliseconds. */
+    public static long nanosMillis(){
+        return nanosToMillis(System.nanoTime());
+    }
+
     /**
      * Convert nanoseconds time to milliseconds
      * @param nanos must be nanoseconds
@@ -81,17 +86,48 @@ public class Time{
      * Get the time in nanos passed since a previous time
      * @param prevTime - must be nanoseconds
      * @return - time passed since prevTime in nanoseconds
+     * @deprecated use {@link #sinceNanos(long)} instead.
      */
+    @Deprecated
     public static long timeSinceNanos(long prevTime){
+        return sinceNanos(prevTime);
+    }
+
+    /**
+     * Get the time in nanos passed since a previous time
+     * @param prevTime must be nanoseconds
+     * @return time passed since prevTime in nanoseconds
+     */
+    public static long sinceNanos(long prevTime){
         return nanos() - prevTime;
+    }
+
+    /**
+     * Get the time in millis passed since a previous time in nanos
+     * @param prevTime must be nanoseconds
+     * @return time passed since prevTime in milliseconds
+     */
+    public static long millisSinceNanos(long prevTime){
+        return (nanos() - prevTime) / nanosPerMilli;
     }
 
     /**
      * Get the time in millis passed since a previous time
      * @param prevTime - must be milliseconds
      * @return - time passed since prevTime in milliseconds
+     * @deprecated use {@link #sinceMillis(long)} instead.
      */
+    @Deprecated
     public static long timeSinceMillis(long prevTime){
+        return sinceMillis(prevTime);
+    }
+
+    /**
+     * Get the time in millis passed since a previous time
+     * @param prevTime must be milliseconds
+     * @return time passed since prevTime in milliseconds
+     */
+    public static long sinceMillis(long prevTime){
         return millis() - prevTime;
     }
 

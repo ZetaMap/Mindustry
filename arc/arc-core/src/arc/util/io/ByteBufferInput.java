@@ -30,6 +30,19 @@ public class ByteBufferInput implements DataInput{
         buffer.get(bytes, f, to);
     }
 
+    /** @throws BufferUnderflowException if there are not enough bytes. */
+    public void readFully(ByteBuffer out){
+        int length = out.remaining();
+        if(buffer.remaining() < length) throw new BufferUnderflowException();
+        int limit = buffer.limit();
+        buffer.limit(buffer.position() + length);
+        try{
+            out.put(buffer);
+        }finally{
+            buffer.limit(limit);
+        }
+    }
+
     @Override
     public int skipBytes(int i){
         buffer.position(buffer.position() + i);

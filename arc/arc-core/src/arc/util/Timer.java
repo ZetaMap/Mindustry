@@ -140,7 +140,8 @@ public class Timer{
             synchronized(task){
                 if(task.timer != null) throw new IllegalArgumentException("The same task may not be scheduled twice.");
                 task.timer = this;
-                task.executeTimeMillis = System.nanoTime() / 1000000 + (long)(delaySeconds * 1000);
+                task.delayMillis = (long)(delaySeconds * 1000);
+                task.executeTimeMillis = System.nanoTime() / 1000000 + task.delayMillis;
                 task.intervalMillis = (long)(intervalSeconds * 1000);
                 task.repeatCount = repeatCount;
                 tasks.add(task);
@@ -175,7 +176,7 @@ public class Timer{
         for(int i = 0, n = tasks.size; i < n; i++){
             Task task = tasks.get(i);
             synchronized(task){
-                task.executeTimeMillis = 0;
+                task.delayMillis = task.executeTimeMillis = 0;
                 task.timer = null;
             }
         }
@@ -230,7 +231,7 @@ public class Timer{
      */
     static abstract public class Task implements Runnable{
         final Application app;
-        long executeTimeMillis, intervalMillis;
+        long delayMillis, executeTimeMillis, intervalMillis;
         int repeatCount;
         volatile Timer timer;
 
@@ -251,16 +252,27 @@ public class Timer{
             if(timer != null){
                 synchronized(timer){
                     synchronized(this){
-                        executeTimeMillis = 0;
+                        delayMillis = executeTimeMillis = 0;
                         this.timer = null;
                         timer.tasks.remove(this, true);
                     }
                 }
             }else{
                 synchronized(this){
-                    executeTimeMillis = 0;
+                    delayMillis = executeTimeMillis = 0;
                     this.timer = null;
                 }
+            }
+        }
+
+        /** Reschedules this task with its delay from now. Does nothing if the task was cancelled or is finished. */
+        public void reschedule(){
+            synchronized(this){
+                if(timer == null) return;
+                executeTimeMillis = Time.nanosMillis() + delayMillis;
+            }
+            synchronized(threadLock){
+                threadLock.notifyAll();
             }
         }
 
