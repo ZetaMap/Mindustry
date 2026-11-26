@@ -1,5 +1,6 @@
 package arc.graphics;
 
+import arc.func.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.math.geom.*;
@@ -66,12 +67,15 @@ public class Pixmaps{
 
     public static Pixmap median(Pixmap input, int radius, double percentile, IntSeq tmp){
         Pixmap pixmap = new Pixmap(input.width, input.height);
-        input.each((x, y) -> {
-            tmp.clear();
-            Geometry.circle(x, y, pixmap.width, pixmap.height, radius, (cx, cy) -> tmp.add(input.get(cx, cy)));
-            tmp.sort();
-            pixmap.setRaw(x, y, tmp.get(Mathf.clamp((int)(tmp.size * percentile), 0, tmp.size - 1)));
-        });
+        Intc2 add = (cx, cy) -> tmp.add(input.get(cx, cy));
+        for(int y = 0; y < pixmap.height; y++){
+            for(int x = 0; x < pixmap.width; x++){
+                tmp.clear();
+                Geometry.circle(x, y, pixmap.width, pixmap.height, radius, add);
+                tmp.sort();
+                pixmap.setRaw(x, y, tmp.get(Mathf.clamp((int)(tmp.size * percentile), 0, tmp.size - 1)));
+            }
+        }
         return pixmap;
     }
 

@@ -12,6 +12,7 @@ import java.util.Random;
  * @author Inferno
  * @author davebaol
  */
+@SuppressWarnings("serial")
 public class Rand extends Random{
     /** Normalization constant for double. */
     private static final double NORM_DOUBLE = 1.0 / (1L << 53);

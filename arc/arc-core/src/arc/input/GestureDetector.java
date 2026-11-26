@@ -185,7 +185,7 @@ public class GestureDetector implements InputProcessor{
 
         if(inTapRectangle){
             // handle taps
-            if(lastTapButton != button || lastTapPointer != pointer || Time.nanos() - lastTapTime > tapCountInterval
+            if(lastTapButton != button || lastTapPointer != pointer || Time.sinceNanos(lastTapTime) > tapCountInterval
             || !isWithinTapRectangle(x, y, lastTapX, lastTapY)) tapCount = 0;
             tapCount++;
             lastTapTime = Time.nanos();
@@ -243,7 +243,7 @@ public class GestureDetector implements InputProcessor{
      */
     public boolean isLongPressed(float duration){
         if(gestureStartTime == 0) return false;
-        return Time.nanos() - gestureStartTime > (long)(duration * 1000000000L);
+        return Time.sinceNanos(gestureStartTime) > (long)(duration * Time.nanosPerSecond);
     }
 
     public boolean isPanning(){

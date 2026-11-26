@@ -35,7 +35,7 @@ public final class Mathf{
     private static final double CEIL = 0.9999999;
     private static final double BIG_ENOUGH_ROUND = BIG_ENOUGH_INT + 0.5f;
     private static final Rand seedr = new Rand();
-    private static final Vec2 v1 = new Vec2(), v2 = new Vec2(), v3 = new Vec2();
+    private static final Vec2 tmp = new Vec2();
 
     static{
         for(int i = 0; i < sinCount; i++)
@@ -662,10 +662,10 @@ public final class Mathf{
 
     //TODO kind of a mess
     public static Vec2 arrive(float x, float y, float destX, float destY, Vec2 curVel, float radius, float tolerance, float speed, float accel){
-        Vec2 toTarget = v1.set(destX, destY).sub(x, y);
+        Vec2 toTarget = tmp.set(destX, destY).sub(x, y);
         float distance = toTarget.len();
 
-        if(distance <= tolerance) return v3.setZero();
+        if(distance <= tolerance) return tmp.setZero();
         float targetSpeed = speed;
         if(distance <= radius) targetSpeed *= distance / radius;
 

@@ -173,10 +173,8 @@ public class Strings{
         StringBuilder build = new StringBuilder();
 
         while(e != null){
-            String name = e.getClass().toString().substring("class ".length()).replace("Exception", "");
-            if(name.indexOf('.') != -1){
-                name = name.substring(name.lastIndexOf('.') + 1);
-            }
+            String name = e.getClass().getName().replace("Exception", "");
+            name = name.substring(name.lastIndexOf('.') + 1);
 
             build.append("> ").append(name);
             if(e.getMessage() != null){
@@ -186,11 +184,11 @@ public class Strings{
 
             if(stacktrace){
                 for(StackTraceElement s : e.getStackTrace()){
-                    if(s.getClassName().contains("MethodAccessor") || s.getClassName().substring(s.getClassName().lastIndexOf(".") + 1).equals("Method")) continue;
-                    build.append("\n");
-
                     String className = s.getClassName();
-                    build.append(className.substring(className.lastIndexOf(".") + 1)).append(".").append(s.getMethodName()).append(": ").append(s.getLineNumber());
+                    int simpleName = className.lastIndexOf('.') + 1;
+                    if(className.contains("MethodAccessor") || (className.length() - simpleName == 6 && className.startsWith("Method", simpleName))) continue;
+                    build.append("\n");
+                    build.append(className, simpleName, className.length()).append(".").append(s.getMethodName()).append(": ").append(s.getLineNumber());
                 }
             }
 
@@ -325,16 +323,7 @@ public class Strings{
     public static String format(String text, Object... args){
         if(args.length > 0){
             StringBuilder out = new StringBuilder(text.length() + args.length*2);
-            int argi = 0;
-            for(int i = 0; i < text.length(); i++){
-                char c = text.charAt(i);
-                if(c == '@' &&  argi < args.length){
-                    out.append(stringify(args[argi++]));
-                }else{
-                    out.append(c);
-                }
-            }
-
+            format(out, text, args);
             return out.toString();
         }
 
@@ -473,7 +462,7 @@ public class Strings{
     }
 
     public static String animated(float time, int length, float scale, String replacement){
-        return new String(new char[Math.abs((int)(time / scale) % length)]).replace("\0", replacement);
+        return repeat(replacement, Math.abs((int)(time / scale) % length));
     }
 
     public static String kebabToCamel(String s){
@@ -537,7 +526,7 @@ public class Strings{
         for(int i = 0; i < s.length(); i++){
             char c = s.charAt(i);
             if(c == '_' || c == '-'){
-                result.append(" ");
+                result.append(' ');
             }else if(i == 0 || s.charAt(i - 1) == '_' || s.charAt(i - 1) == '-'){
                 result.append(Character.toUpperCase(c));
             }else{

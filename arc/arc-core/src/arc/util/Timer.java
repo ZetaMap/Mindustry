@@ -140,9 +140,9 @@ public class Timer{
             synchronized(task){
                 if(task.timer != null) throw new IllegalArgumentException("The same task may not be scheduled twice.");
                 task.timer = this;
-                task.delayMillis = (long)(delaySeconds * 1000);
-                task.executeTimeMillis = System.nanoTime() / 1000000 + task.delayMillis;
-                task.intervalMillis = (long)(intervalSeconds * 1000);
+                task.delayMillis = (long)(delaySeconds * Time.millisPerSecond);
+                task.executeTimeMillis = Time.nanosMillis() + task.delayMillis;
+                task.intervalMillis = (long)(intervalSeconds * Time.millisPerSecond);
                 task.repeatCount = repeatCount;
                 tasks.add(task);
             }
@@ -301,7 +301,7 @@ public class Timer{
      * Manages a single thread for updating timers. Uses application events to pause, resume, and dispose the thread.
      * @author Nathan Sweet
      */
-    static class TimerThread implements Runnable, ApplicationListener{
+    protected static class TimerThread implements Runnable, ApplicationListener{
         final Files files;
         final Seq<Timer> instances = new Seq<>(1);
         Timer instance;
@@ -311,10 +311,7 @@ public class Timer{
             files = Core.files;
             Core.app.addListener(this);
             resume();
-
-            Thread thread = new Thread(this, "Timer");
-            thread.setDaemon(true);
-            thread.start();
+            Threads.daemon("Timer", this);
         }
 
         @Override
@@ -325,7 +322,7 @@ public class Timer{
 
                     long waitMillis = 5000;
                     if(pauseMillis == 0){
-                        long timeMillis = System.nanoTime() / 1000000;
+                        long timeMillis = Time.nanosMillis();
                         for(int i = 0, n = instances.size; i < n; i++){
                             try{
                                 waitMillis = instances.get(i).update(timeMillis, waitMillis);
@@ -337,10 +334,7 @@ public class Timer{
 
                     if(thread != this || files != Core.files) break;
 
-                    try{
-                        if(waitMillis > 0) threadLock.wait(waitMillis);
-                    }catch(InterruptedException ignored){
-                    }
+                    if(waitMillis > 0) Threads.waitQuietly(threadLock, waitMillis);
                 }
             }
             dispose();
@@ -350,9 +344,8 @@ public class Timer{
         public void resume(){
             if(Core.app.isDesktop()) return;
             synchronized(threadLock){
-                long delayMillis = System.nanoTime() / 1000000 - pauseMillis;
-                for(int i = 0, n = instances.size; i < n; i++)
-                    instances.get(i).delay(delayMillis);
+                long delayMillis = Time.nanosMillis() - pauseMillis;
+                instances.each(timer -> timer.delay(delayMillis));
                 pauseMillis = 0;
                 threadLock.notifyAll();
             }
@@ -363,7 +356,7 @@ public class Timer{
             //allow tasks to run in the background on desktop
             if(Core.app.isDesktop()) return;
             synchronized(threadLock){
-                pauseMillis = System.nanoTime() / 1000000;
+                pauseMillis = Time.nanosMillis();
                 threadLock.notifyAll();
             }
         }

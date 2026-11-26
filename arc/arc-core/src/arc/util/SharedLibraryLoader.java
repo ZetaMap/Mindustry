@@ -96,6 +96,7 @@ public class SharedLibraryLoader{
 
         // Read from JAR.
         try{
+            @SuppressWarnings("resource")
             ZipFile file = new ZipFile(nativesJar);
             ZipEntry entry = file.getEntry(path);
             if(entry == null) throw new ArcRuntimeException("Couldn't find '" + path + "' in JAR: " + nativesJar);

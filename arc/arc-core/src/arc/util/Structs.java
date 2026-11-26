@@ -33,6 +33,7 @@ public class Structs{
         return (Boolf<T>)always;
     }
 
+    @SafeVarargs
     public static <T> T[] arr(T... array){
         return array;
     }
@@ -67,9 +68,7 @@ public class Structs{
     /** Remove all values that match this predicate. */
     public static <T> void filter(Iterator<T> it, Boolf<T> removal){
         while(it.hasNext()){
-            if(removal.get(it.next())){
-                it.remove();
-            }
+            if(removal.get(it.next())) it.remove();
         }
     }
 
@@ -145,11 +144,13 @@ public class Structs{
         };
     }
 
+    @SafeVarargs
     public static <T> T random(T... array){
         if(array.length == 0) return null;
         return array[Mathf.random(array.length - 1)];
     }
 
+    @SafeVarargs
     public static <T> T random(Rand rand, T... array){
         if(array.length == 0) return null;
         return array[rand.random(array.length - 1)];
@@ -235,7 +236,7 @@ public class Structs{
         return index;
     }
 
-    /**Uses identity comparisons.*/
+    /** Uses identity comparisons, then {@link Object#equals(Object)}. */
     public static <T> boolean contains(T[] array, T value){
         for(T t : array){
             if(t == value || (value != null && value.equals(t))) return true;
@@ -244,7 +245,7 @@ public class Structs{
     }
 
     public static <T> boolean contains(T[] array, Boolf<T> value){
-        return find(array, value) != null;
+        return indexOf(array, value) != -1;
     }
 
     public static <T> boolean contains(Iterable<T> array, Boolf<T> value){
@@ -268,28 +269,22 @@ public class Structs{
     public static <T> int indexOf(Iterable<T> array, Boolf<T> value){
         int i = 0;
         for(T t : array){
-            if(value.get(t)){
-                return i;
-            }
-            i ++;
+            if(value.get(t)) return i;
+            i++;
         }
         return -1;
     }
 
     public static <T> int indexOf(T[] array, T value){
         for(int i = 0; i < array.length; i++){
-            if(array[i] == value){
-                return i;
-            }
+            if(array[i] == value) return i;
         }
         return -1;
     }
 
     public static <T> int indexOf(T[] array, Boolf<T> value){
         for(int i = 0; i < array.length; i++){
-            if(value.get(array[i])){
-                return i;
-            }
+            if(value.get(array[i])) return i;
         }
         return -1;
     }
@@ -305,8 +300,8 @@ public class Structs{
 
         T[] next = Reflect.newArray(array, array.length - 1);
         System.arraycopy(array, 0, next, 0, index);
-        if(index < array.length - 1){
-            System.arraycopy(array, index + 1, next, index, array.length - 1 - index);
+        if(index < next.length){
+            System.arraycopy(array, index + 1, next, index, next.length - index);
         }
 
         return next;
@@ -380,6 +375,7 @@ public class Structs{
         return (c1, c2) -> Boolean.compare(keyExtractor.get(c1), keyExtractor.get(c2));
     }
 
+    @SafeVarargs
     public static <T> void each(Cons<T> cons, T... objects){
         for(T t : objects){
             cons.get(t);
@@ -434,13 +430,7 @@ public class Structs{
     }
 
     public static <T> T findMin(Iterable<T> arr, Comparator<T> comp){
-        T result = null;
-        for(T t : arr){
-            if(result == null || comp.compare(result, t) < 0){
-                result = t;
-            }
-        }
-        return result;
+        return findMin(arr, always(), comp);
     }
 
     public static <T> T findMin(Iterable<T> arr, Boolf<T> allow, Comparator<T> comp){

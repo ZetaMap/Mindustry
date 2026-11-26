@@ -32,6 +32,7 @@ import arc.graphics.TextureFilter;
 import arc.graphics.g2d.GlyphLayout.GlyphRun;
 import arc.graphics.g2d.TextureAtlas.AtlasRegion;
 import arc.util.ArcRuntimeException;
+import arc.util.Strings;
 import arc.util.Disposable;
 import arc.util.io.Streams;
 
@@ -589,17 +590,15 @@ public class Font implements Disposable{
                 if(common.length < 3) throw new ArcRuntimeException("Invalid common header.");
 
                 if(!common[1].startsWith("lineHeight=")) throw new ArcRuntimeException("Missing: lineHeight");
-                lineHeight = Integer.parseInt(common[1].substring(11));
+                lineHeight = parseHeader(common[1], 11, "lineHeight");
 
                 if(!common[2].startsWith("base=")) throw new ArcRuntimeException("Missing: base");
-                float baseLine = Integer.parseInt(common[2].substring(5));
+                float baseLine = parseHeader(common[2], 5, "base");
 
                 int pageCount = 1;
                 if(common.length >= 6 && common[5] != null && common[5].startsWith("pages=")){
-                    try{
-                        pageCount = Math.max(1, Integer.parseInt(common[5].substring(6)));
-                    }catch(NumberFormatException ignored){ // Use one page.
-                    }
+                    // Use one page if invalid
+                    pageCount = Math.max(1, Strings.parseInt(common[5], 10, 1, 6, common[5].length()));
                 }
 
                 imagePaths = new String[pageCount];
@@ -752,6 +751,12 @@ public class Font implements Disposable{
             }finally{
                 Streams.close(reader);
             }
+        }
+
+        private static int parseHeader(String entry, int start, String name){
+            int value = Strings.parseInt(entry, 10, Integer.MIN_VALUE, start, entry.length());
+            if(value == Integer.MIN_VALUE) throw new ArcRuntimeException("Invalid " + name + ": " + entry);
+            return value;
         }
 
         public void setGlyphRegion(Glyph glyph, TextureRegion region){

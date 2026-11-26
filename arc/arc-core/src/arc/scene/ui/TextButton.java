@@ -73,6 +73,7 @@ public class TextButton extends Button{
         return label;
     }
 
+    @SuppressWarnings("unchecked")
     public Cell<Label> getLabelCell(){
         return getCell(label);
     }

@@ -616,11 +616,7 @@ public class TexturePacker{
     private static boolean isModified(File file, long lastModified){
         if(file.lastModified() > lastModified) return true;
         File[] children = file.listFiles();
-        if(children != null){
-            for(File child : children)
-                if(isModified(child, lastModified)) return true;
-        }
-        return false;
+        return children != null && Structs.contains(children, child -> isModified(child, lastModified));
     }
 
     public static boolean processIfModified(String input, String output, String packFileName){

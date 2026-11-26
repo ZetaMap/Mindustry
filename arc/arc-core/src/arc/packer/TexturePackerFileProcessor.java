@@ -1,6 +1,7 @@
 package arc.packer;
 
 import arc.files.*;
+import arc.math.*;
 import arc.packer.TexturePacker.*;
 import arc.struct.*;
 import arc.util.*;
@@ -264,7 +265,7 @@ public class TexturePackerFileProcessor extends FileProcessor{
     private class PackQueue{
         //Mostly waits on Core.executor, which does the real work, so this doesn't need many threads. It's kept small as every
         //directory in progress keeps all of its images in memory.
-        final ExecutorService pool = Threads.executor("Packer Directories", Math.max(1, Math.min(OS.cores, 4)));
+        final ExecutorService pool = Threads.executor("Packer Directories", Mathf.clamp(OS.cores, 1, 4));
         final Seq<Job> jobs = new Seq<>();
         /** Page images claimed so far, shared by all jobs, as rendering doesn't create the files immediately. */
         final Set<File> claimed = Collections.synchronizedSet(new HashSet<File>());

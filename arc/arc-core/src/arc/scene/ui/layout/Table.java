@@ -176,6 +176,7 @@ public class Table extends WidgetGroup{
     }
 
     /** Adds a new cell to the table with the specified element. */
+    @SuppressWarnings("unchecked")
     public <T extends Element> Cell<T> add(T element){
         Cell<T> cell = obtainCell();
         cell.element = element;

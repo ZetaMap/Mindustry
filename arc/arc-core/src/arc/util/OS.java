@@ -63,8 +63,8 @@ public class OS{
         }else if(isIos || isAndroid){
             return Core.files.getLocalStoragePath();
         }else if(OS.isLinux){
-            if(System.getenv("XDG_DATA_HOME") != null){
-                String dir = System.getenv("XDG_DATA_HOME");
+            if(env("XDG_DATA_HOME") != null){
+                String dir = env("XDG_DATA_HOME");
                 if(!dir.endsWith("/")) dir += "/";
                 return dir + appname + "/";
             }

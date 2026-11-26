@@ -18,11 +18,11 @@ public class Time{
     public static final long millisPerSecond = 1000, nanosPerMilli = 1_000_000, nanosPerSecond = 1_000_000_000;
 
     private static LongSeq marks = new LongSeq();
-    private static Floatp deltaimpl = () -> Math.min(Core.graphics.getDeltaTime() * 60f, 3f);
+    private static Floatp deltaimpl = () -> Math.min(Core.graphics.getDeltaTime() * toSeconds, 3f);
 
     /** Runs a task with a delay of several ticks. Unless the application is closed, this task will always complete. */
     public static Task runTask(float delay, Runnable r){
-        return Timer.schedule(r, delay / 60f);
+        return Timer.schedule(r, delay / toSeconds);
     }
 
     public static void mark(){
@@ -34,12 +34,12 @@ public class Time{
         if(marks.size == 0){
             return -1;
         }else{
-            return timeSinceNanos(marks.pop()) / 1000000f;
+            return sinceNanos(marks.pop()) / (float)nanosPerMilli;
         }
     }
 
     public static void updateGlobal(){
-        globalTimeRaw += Core.graphics.getDeltaTime()*60f;
+        globalTimeRaw += Core.graphics.getDeltaTime() * toSeconds;
         delta = deltaimpl.get();
         globalTime = (float)globalTimeRaw;
     }

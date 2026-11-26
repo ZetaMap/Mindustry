@@ -205,14 +205,9 @@ public class TreeElement extends WidgetGroup{
             TreeElementNode node = nodes.get(i);
             float rowWidth = indent + iconSpacingRight;
             Element element = node.element;
-            if(element != null){
-                rowWidth += (element).getPrefWidth();
-                node.height = (element).getPrefHeight();
-                (element).pack();
-            }else{
-                rowWidth += element.getWidth();
-                node.height = element.getHeight();
-            }
+            rowWidth += element.getPrefWidth();
+            node.height = element.getPrefHeight();
+            element.pack();
             if(node.icon != null){
                 rowWidth += spacing + node.icon.getMinWidth();
                 node.height = Math.max(node.height, node.icon.getMinHeight());
@@ -398,6 +393,7 @@ public class TreeElement extends WidgetGroup{
         return prefHeight;
     }
 
+    @SuppressWarnings("unchecked")
     public void findExpandedObjects(Seq objects){
         findExpandedObjects(rootNodes, objects);
     }

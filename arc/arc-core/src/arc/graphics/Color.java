@@ -909,9 +909,9 @@ public class Color{
         float r, g, b;
         int i;
         float f, p, q, t;
-        h = (float) Math.max(0.0, Math.min(360.0, h));
-        s = (float) Math.max(0.0, Math.min(100.0, s));
-        v = (float) Math.max(0.0, Math.min(100.0, v));
+        h = Mathf.clamp(h, 0f, 360f);
+        s = Mathf.clamp(s, 0f, 100f);
+        v = Mathf.clamp(v, 0f, 100f);
         s /= 100;
         v /= 100;
         h /= 60;
@@ -1029,7 +1029,7 @@ public class Color{
     }
 
     private static int clampf(float value){
-        return Math.min(Math.max((int)value, 0), 255);
+        return Mathf.clamp((int)value, 0, 255);
     }
 
     /** @return R value of a RGBA packed color. */

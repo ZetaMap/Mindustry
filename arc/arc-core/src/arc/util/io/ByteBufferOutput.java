@@ -92,7 +92,7 @@ public class ByteBufferOutput implements DataOutput{
     }
 
     @Override
-    public void writeUTF(String s) throws IOException{
+    public void writeUTF(String s){
         final int strlen = s.length();
         int utflen = strlen; // optimized for ASCII
 
@@ -103,7 +103,7 @@ public class ByteBufferOutput implements DataOutput{
         }
 
         if(utflen > 65535 || /* overflow */ utflen < strlen)
-            throw new UTFDataFormatException("encoded string too long");
+            throw new RuntimeException(new UTFDataFormatException("encoded string too long"));
 
         byte[] bytearr = new byte[utflen + 2];
 

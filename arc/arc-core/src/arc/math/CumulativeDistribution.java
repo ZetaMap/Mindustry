@@ -41,10 +41,7 @@ public class CumulativeDistribution<T>{
 
     /** Generate the cumulative distribution in [0,1] where each interval will get a frequency between [0,1] */
     public void generateNormalized(){
-        float sum = 0;
-        for(int i = 0; i < values.size; ++i){
-            sum += values.items[i].interval;
-        }
+        float sum = values.sumf(v -> v.interval);
         float intervalSum = 0;
         for(int i = 0; i < values.size; ++i){
             intervalSum += values.items[i].interval / sum;
@@ -108,11 +105,8 @@ public class CumulativeDistribution<T>{
      * The object must be present in the distribution.
      */
     public void setInterval(T obj, float intervalSize){
-        for(CumulativeValue value : values)
-            if(value.value == obj){
-                value.interval = intervalSize;
-                return;
-            }
+        CumulativeValue value = values.find(v -> v.value == obj);
+        if(value != null) value.interval = intervalSize;
     }
 
     /** Sets the interval size for the value at the given index */

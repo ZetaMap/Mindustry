@@ -17,6 +17,7 @@ public class Bezier<T extends Vector<T>> implements Path<T>{
     public Bezier(){
     }
 
+    @SafeVarargs
     public Bezier(final T... points){
         set(points);
     }
@@ -85,7 +86,6 @@ public class Bezier<T extends Vector<T>> implements Path<T>{
     public static <T extends Vector<T>> T quadraticDerivative(final T out, final float t, final T p0, final T p1, final T p2,
                                                               final T tmp){
         // B2'(t) = 2 * (1 - t) * (p1 - p0) + 2 * t * (p2 - p1)
-        final float dt = 1f - t;
         return out.set(p1).sub(p0).scl(2).scl(1 - t).add(tmp.set(p2).sub(p1).scl(t).scl(2));
     }
 
@@ -129,7 +129,8 @@ public class Bezier<T extends Vector<T>> implements Path<T>{
         final float t2 = t * t;
         return out.set(p1).sub(p0).scl(dt2 * 3).add(tmp.set(p2).sub(p1).scl(dt * t * 6)).add(tmp.set(p3).sub(p2).scl(t2 * 3));
     }
-
+    
+    @SuppressWarnings("unchecked")
     public Bezier<T> set(final T... points){
         return set(points, 0, points.length);
     }

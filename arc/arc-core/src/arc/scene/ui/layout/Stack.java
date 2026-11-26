@@ -71,17 +71,10 @@ public class Stack extends WidgetGroup{
         SnapshotSeq<Element> children = getChildren();
         for(int i = 0, n = children.size; i < n; i++){
             Element child = children.get(i);
-            if(child != null){
-                prefWidth = Math.max(prefWidth, (child).getPrefWidth());
-                prefHeight = Math.max(prefHeight, (child).getPrefHeight());
-                minWidth = Math.max(minWidth, (child).getMinWidth());
-                minHeight = Math.max(minHeight, (child).getMinHeight());
-            }else{
-                prefWidth = Math.max(prefWidth, child.getWidth());
-                prefHeight = Math.max(prefHeight, child.getHeight());
-                minWidth = Math.max(minWidth, child.getWidth());
-                minHeight = Math.max(minHeight, child.getHeight());
-            }
+            prefWidth = Math.max(prefWidth, child.getPrefWidth());
+            prefHeight = Math.max(prefHeight, child.getPrefHeight());
+            minWidth = Math.max(minWidth, child.getMinWidth());
+            minHeight = Math.max(minHeight, child.getMinHeight());
         }
     }
 
@@ -97,7 +90,7 @@ public class Stack extends WidgetGroup{
         for(int i = 0, n = children.size; i < n; i++){
             Element child = children.get(i);
             child.setBounds(0, 0, width, height);
-            if(child != null) child.validate();
+            child.validate();
         }
     }
 

@@ -21,8 +21,7 @@ public class Http{
 
     /** @return a new GET HttpRequest that must be configured & submitted. */
     public static HttpRequest get(String url){
-        if(url == null) throw new NullPointerException("url cannot be null.");
-        return new HttpRequest(HttpMethod.GET).url(url);
+        return request(HttpMethod.GET, url);
     }
 
     /** Creates and submits a HTTP GET request. */
@@ -47,7 +46,7 @@ public class Http{
 
     /** @return a new POST HttpRequest that must be configured & submitted. */
     public static HttpRequest post(String url){
-        return post(url, (String)null);
+        return request(HttpMethod.POST, url);
     }
 
     /** Creates and submits a HTTP POST request. */
@@ -57,8 +56,7 @@ public class Http{
 
     /** @return a new POST HttpRequest that must be configured & submitted. */
     public static HttpRequest post(String url, String content){
-        if(url == null) throw new NullPointerException("url cannot be null.");
-        return new HttpRequest(HttpMethod.POST).url(url).content(content);
+        return post(url).content(content);
     }
 
     /** Creates and submits a HTTP POST request, with an error handler. */
@@ -78,7 +76,7 @@ public class Http{
 
     public static class HttpResponse{
         private final HttpURLConnection connection;
-        private HttpStatus status;
+        private final HttpStatus status;
 
         protected HttpResponse(HttpURLConnection connection) throws IOException{
             this.connection = connection;
@@ -175,12 +173,8 @@ public class Http{
         public ObjectMap<String, Seq<String>> getHeaders(){
             //convert between the struct types
             ObjectMap<String, Seq<String>> out = new ObjectMap<>();
-            Map<String, List<String>> fields = connection.getHeaderFields();
-            for(String key : fields.keySet()){
-                if(key != null){
-                    out.put(key, Seq.with(fields.get(key).toArray(new String[0])));
-                }
-            }
+            Structs.each(connection.getHeaderFields().entrySet(), e -> e.getKey() != null,
+                         e -> out.put(e.getKey(), Seq.with(e.getValue().toArray(new String[0]))));
             return out;
         }
 
@@ -266,7 +260,7 @@ public class Http{
 
         /** Submits this request asynchronously. */
         public void submit(ConsT<HttpResponse, Exception> success){
-            Http.exec.submit(() -> block(success));
+            exec.submit(() -> block(success));
         }
 
         /** Blocks until this request is done. */
@@ -311,11 +305,9 @@ public class Http{
                             try(OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream(), Strings.utf8)){
                                 writer.write(content);
                             }
-                        }else{
-                            if(contentStream != null){
-                                try(OutputStream os = connection.getOutputStream()){
-                                    Streams.copy(contentStream, os);
-                                }
+                        }else if(contentStream != null){
+                            try(OutputStream os = connection.getOutputStream()){
+                                Streams.copy(contentStream, os);
                             }
                         }
                     }
@@ -348,11 +340,12 @@ public class Http{
     }
 
     /** Exception returned when a 4xx or 5xx error is encountered. */
+    @SuppressWarnings("serial")
     public static class HttpStatusException extends RuntimeException{
         /** The 4xx or 5xx error code. */
-        public HttpStatus status;
+        public final HttpStatus status;
         /** The response that was sent along with the status code. */
-        public HttpResponse response;
+        public final HttpResponse response;
 
         public HttpStatusException(String message, HttpStatus status, HttpResponse response){
             super(message);
@@ -366,7 +359,10 @@ public class Http{
         GET, POST, PUT, DELETE, HEAD, CONNECT, OPTIONS, TRACE
     }
 
-    /** Defines the status of an HTTP request.*/
+    /**
+     * Defines the status of an HTTP request. <br>
+     * Codes from: https://en.wikipedia.org/wiki/List_of_HTTP_status_codes
+     */
     public enum HttpStatus{
         UNKNOWN_STATUS(-1),
 
@@ -464,7 +460,8 @@ public class Http{
         ORIGIN_UNAVAILABLE(530);
 
         public static final HttpStatus[] all = values();
-        private static IntMap<HttpStatus> byCode;
+        private static final IntMap<HttpStatus> byCode = new IntMap<>(all.length);
+        static{ Structs.each(s -> byCode.put(s.code, s), all); }
 
         public final int code;
 
@@ -473,13 +470,7 @@ public class Http{
         }
 
         /** Find an HTTP status enum by code. */
-        public static synchronized HttpStatus byCode(int code){
-            if(byCode == null){
-                byCode = new IntMap<>();
-                for(HttpStatus status : HttpStatus.values()){
-                    byCode.put(status.code, status);
-                }
-            }
+        public static HttpStatus byCode(int code){
             return byCode.get(code, UNKNOWN_STATUS);
         }
 

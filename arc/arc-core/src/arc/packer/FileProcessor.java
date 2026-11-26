@@ -110,10 +110,10 @@ public class FileProcessor{
         if(outputRoot == null) outputRoot = new File("");
         outputFiles.clear();
 
-        LinkedHashMap<File, Seq<Entry>> dirToEntries = new LinkedHashMap();
+        LinkedHashMap<File, Seq<Entry>> dirToEntries = new LinkedHashMap<>();
         process(files, outputRoot, outputRoot, dirToEntries, 0);
 
-        Seq<Entry> allEntries = new Seq();
+        Seq<Entry> allEntries = new Seq<>();
         for(java.util.Map.Entry<File, Seq<Entry>> mapEntry : dirToEntries.entrySet()){
             Seq<Entry> dirEntries = mapEntry.getValue();
             if(comparator != null) dirEntries.sort(entryComparator);

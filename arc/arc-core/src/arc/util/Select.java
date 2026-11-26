@@ -16,6 +16,7 @@ import java.util.Comparator;
  * </p>
  * @author Jon Renner
  */
+@SuppressWarnings("rawtypes")
 public class Select{
     private static Select instance;
     private QuickSelect quickSelect;

@@ -60,7 +60,7 @@ public final class DiscordRPC{
         onReady.run();
 
         //start reading incoming events
-        Thread t = new Thread(() -> {
+        Threads.daemon(() -> {
             try{
                 Packet p;
                 while((p = pipe.read()).op != PacketOp.close){
@@ -94,9 +94,6 @@ public final class DiscordRPC{
                 onDisconnected.get(ex);
             }
         });
-
-        t.setDaemon(true);
-        t.start();
     }
 
     /** Updates the displayed rich presence. */
@@ -338,10 +335,7 @@ public final class DiscordRPC{
             buffer.position(0);
 
             while(socket.read(buffer) <= 0 && status == PipeStatus.connected){
-                try{
-                    Thread.sleep(100);
-                }catch(InterruptedException ignored){
-                }
+                Threads.sleepQuietly(100);
             }
 
             buffer.position(0);
@@ -384,11 +378,7 @@ public final class DiscordRPC{
         @Override
         public Packet read() throws Exception{
             while(file.length() == 0 && status == PipeStatus.connected){
-                try{
-                    Thread.sleep(100);
-                }catch(InterruptedException e){
-                    throw new RuntimeException(e);
-                }
+                Threads.sleep(100);
             }
 
             if(status == PipeStatus.disconnected) throw new IOException("Disconnected!");

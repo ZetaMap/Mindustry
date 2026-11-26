@@ -1,5 +1,6 @@
 package arc.graphics.g2d;
 
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g2d.PixmapPacker.SkylineStrategy.SkylinePage.*;
 import arc.graphics.gl.*;
@@ -308,20 +309,12 @@ public class PixmapPacker implements Disposable{
      * @return the rectangle for the image in the page it's stored in or null
      */
     public synchronized Rect getRect(String name){
-        for(Page page : pages){
-            Rect rect = page.rects.get(name);
-            if(rect != null) return rect;
-        }
-        return null;
+        return find(name, (page, rect) -> rect);
     }
 
     /** @return the newly allocated region for this name, or null. */
     public synchronized PixmapRegion getRegion(String name){
-        for(Page page : pages){
-            Rect rect = page.rects.get(name);
-            if(rect != null) return new PixmapRegion(page.getPixmap(), (int)rect.x, (int)rect.y, (int)rect.width, (int)rect.height);
-        }
-        return null;
+        return find(name, (page, rect) -> new PixmapRegion(page.getPixmap(), (int)rect.x, (int)rect.y, (int)rect.width, (int)rect.height));
     }
 
     /**
@@ -329,9 +322,13 @@ public class PixmapPacker implements Disposable{
      * @return the page the image is stored in or null
      */
     public synchronized Page getPage(String name){
+        return find(name, (page, rect) -> page);
+    }
+
+    public @Nullable <T> T find(String name, Func2<Page, Rect, T> result){
         for(Page page : pages){
             Rect rect = page.rects.get(name);
-            if(rect != null) return page;
+            if(rect != null) return result.get(page, rect);
         }
         return null;
     }

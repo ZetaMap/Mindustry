@@ -138,15 +138,13 @@ public class GifRecorder{
 
                                 ProcessBuilder builder = new ProcessBuilder(args.split(" ")).redirectErrorStream(true);
                                 Process process = builder.start();
-                                OutputStream out = process.getOutputStream();
-
-                                for(byte[] frame : frames){
-                                    out.write(frame);
-                                    out.flush();
-                                    saveprogress += (1f / frames.size);
+                                try(OutputStream out = process.getOutputStream()){
+                                    for(byte[] frame : frames){
+                                        out.write(frame);
+                                        out.flush();
+                                        saveprogress += (1f / frames.size);
+                                    }
                                 }
-
-                                out.close();
                                 process.waitFor();
 
                                 if(OS.isLinux) Runtime.getRuntime().exec(new String[]{"bash", "-c", "echo \"file://" + outputFile + "\" | xclip -sel clip -t text/uri-list -i"});

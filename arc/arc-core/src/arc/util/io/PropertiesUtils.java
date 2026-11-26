@@ -25,6 +25,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.util.Arrays;
 import java.util.Date;
 
 /**
@@ -69,9 +70,7 @@ public final class PropertiesUtils{
                 nextChar = (char)intVal;
 
                 if(offset == buf.length){
-                    char[] newBuf = new char[buf.length * 2];
-                    System.arraycopy(buf, 0, newBuf, 0, offset);
-                    buf = newBuf;
+                    buf = Arrays.copyOf(buf, buf.length * 2);
                 }
                 if(mode == UNICODE){
                     int digit = Character.digit(nextChar, 16);
@@ -299,12 +298,7 @@ public final class PropertiesUtils{
                     break;
                 default:
                     if(((ch < 0x0020) || (ch > 0x007e)) & escapeUnicode){
-                        String hex = Integer.toHexString(ch);
-                        outBuffer.append("\\u");
-                        for(int j = 0; j < 4 - hex.length(); j++){
-                            outBuffer.append('0');
-                        }
-                        outBuffer.append(hex);
+                        Strings.hex(outBuffer.append("\\u"), ch, 4);
                     }else{
                         outBuffer.append(ch);
                     }
@@ -323,12 +317,8 @@ public final class PropertiesUtils{
             if(c > '\u00ff' || c == '\n' || c == '\r'){
                 if(lastIndex != curIndex) writer.write(comment.substring(lastIndex, curIndex));
                 if(c > '\u00ff'){
-                    String hex = Integer.toHexString(c);
                     writer.write("\\u");
-                    for(int j = 0; j < 4 - hex.length(); j++){
-                        writer.write('0');
-                    }
-                    writer.write(hex);
+                    writer.write(Strings.hex(c, 4));
                 }else{
                     writer.write(LINE_SEPARATOR);
                     if(c == '\r' && curIndex != len - 1 && comment.charAt(curIndex + 1) == '\n'){

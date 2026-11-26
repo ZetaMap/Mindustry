@@ -27,6 +27,7 @@ public class ZipFi extends Fi{
             zip = new ZipFile(zipFileLoc.file());
             path = "";
 
+            @SuppressWarnings("unchecked")
             Seq<ZipEntry> entries = (Seq<ZipEntry>)Seq.with(Collections.list(zip.entries()));
             ObjectMap<String, ZipEntry> byName = new ObjectMap<>();
             entries.each(e -> byName.put(e.getName(), e));
@@ -71,14 +72,6 @@ public class ZipFi extends Fi{
         }
     }
 
-    private static int countSlashes(String str){
-        int sum = 0;
-        for(int i = 0; i < str.length(); i++){
-            if(str.charAt(i) == '/') sum ++;
-        }
-        return sum;
-    }
-
     private ZipFi(ZipEntry entry, ZipFile file, Seq<ZipFi> allFiles, Seq<ZipFi> allDirectories){
         super(new File(entry.getName()), FileType.absolute);
         this.allDirectories = allDirectories;
@@ -118,11 +111,8 @@ public class ZipFi extends Fi{
         //trigger cache
         list();
 
-        for(ZipFi child : children){
-            if(child.name().equals(name)){
-                return child;
-            }
-        }
+        ZipFi child = Structs.find(children, c -> c.name().equals(name));
+        if(child != null) return child;
 
         return new Fi(new File(file, name)){
             @Override
@@ -146,7 +136,7 @@ public class ZipFi extends Fi{
         return dir != file
             && file.path().startsWith(dir.path())
             && (file.path().substring(1 + dir.path().length()).indexOf('/') == -1 || //do not allow extra slashes in the path
-            (file.path().endsWith("/") && countSlashes(file.path().substring(1 + dir.path().length())) == 1));
+            (file.path().endsWith("/") && Strings.count(file.path().substring(1 + dir.path().length()), '/') == 1));
     }
 
     @Override

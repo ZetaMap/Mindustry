@@ -1008,7 +1008,7 @@ public class Element{
     public String toString(){
         String name = this.name;
         if(name == null){
-            name = super.toString().split("@")[0];
+            name = getClass().getName();
             int dotIndex = name.lastIndexOf('.');
             if(dotIndex != -1) name = name.substring(dotIndex + 1);
         }

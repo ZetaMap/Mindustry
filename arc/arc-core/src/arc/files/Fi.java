@@ -151,18 +151,12 @@ public class Fi implements Comparable<Fi>{
 
     /** Returns the file extension (without the dot) or an empty string if the file name doesn't contain a dot. */
     public String extension(){
-        String name = file.getName();
-        int dotIndex = name.lastIndexOf('.');
-        if(dotIndex == -1) return "";
-        return name.substring(dotIndex + 1);
+        return Strings.getFileExtension(file.getName());
     }
 
     /** @return the name of the file, without parent paths or the extension. */
     public String nameWithoutExtension(){
-        String name = file.getName();
-        int dotIndex = name.lastIndexOf('.');
-        if(dotIndex == -1) return name;
-        return name.substring(0, dotIndex);
+        return Strings.getFileNameWithoutExtension(file.getName());
     }
 
     /**
@@ -559,9 +553,7 @@ public class Fi implements Comparable<Fi>{
      * Directories are not handled.*/
     public void walk(Cons<Fi> cons){
         if(isDirectory()){
-            for(Fi file : list()){
-                file.walk(cons);
-            }
+            Structs.each(file -> file.walk(cons), list());
         }else{
             cons.get(this);
         }
@@ -600,11 +592,7 @@ public class Fi implements Comparable<Fi>{
     public Fi[] list(){
         if(type == FileType.classpath) throw new ArcRuntimeException("Cannot list a classpath directory: " + file);
         String[] relativePaths = file().list();
-        if(relativePaths == null) return new Fi[0];
-        Fi[] handles = new Fi[relativePaths.length];
-        for(int i = 0, n = relativePaths.length; i < n; i++)
-            handles[i] = child(relativePaths[i]);
-        return handles;
+        return relativePaths == null ? new Fi[0] : Structs.map(relativePaths, Fi.class, this::child);
     }
 
     /**
@@ -615,24 +603,7 @@ public class Fi implements Comparable<Fi>{
      * @throws ArcRuntimeException if this file is an {@link FileType#classpath} file.
      */
     public Fi[] list(FileFilter filter){
-        if(type == FileType.classpath) throw new ArcRuntimeException("Cannot list a classpath directory: " + file);
-        File file = file();
-        String[] relativePaths = file.list();
-        if(relativePaths == null) return new Fi[0];
-        Fi[] handles = new Fi[relativePaths.length];
-        int count = 0;
-        for(String path : relativePaths){
-            Fi child = child(path);
-            if(!filter.accept(child.file())) continue;
-            handles[count] = child;
-            count++;
-        }
-        if(count < relativePaths.length){
-            Fi[] newHandles = new Fi[count];
-            System.arraycopy(handles, 0, newHandles, 0, count);
-            handles = newHandles;
-        }
-        return handles;
+        return listMatching(child -> filter.accept(child.file()));
     }
 
     /**
@@ -643,23 +614,8 @@ public class Fi implements Comparable<Fi>{
      * @throws ArcRuntimeException if this file is an {@link FileType#classpath} file.
      */
     public Fi[] list(FilenameFilter filter){
-        if(type == FileType.classpath) throw new ArcRuntimeException("Cannot list a classpath directory: " + file);
         File file = file();
-        String[] relativePaths = file.list();
-        if(relativePaths == null) return new Fi[0];
-        Fi[] handles = new Fi[relativePaths.length];
-        int count = 0;
-        for(String path : relativePaths){
-            if(!filter.accept(file, path)) continue;
-            handles[count] = child(path);
-            count++;
-        }
-        if(count < relativePaths.length){
-            Fi[] newHandles = new Fi[count];
-            System.arraycopy(handles, 0, newHandles, 0, count);
-            handles = newHandles;
-        }
-        return handles;
+        return listMatching(child -> filter.accept(file, child.name()));
     }
 
     /**
@@ -669,22 +625,12 @@ public class Fi implements Comparable<Fi>{
      * @throws ArcRuntimeException if this file is an {@link FileType#classpath} file.
      */
     public Fi[] list(String suffix){
-        if(type == FileType.classpath) throw new ArcRuntimeException("Cannot list a classpath directory: " + file);
-        String[] relativePaths = file().list();
-        if(relativePaths == null) return new Fi[0];
-        Fi[] handles = new Fi[relativePaths.length];
-        int count = 0;
-        for(String path : relativePaths){
-            if(!path.endsWith(suffix)) continue;
-            handles[count] = child(path);
-            count++;
-        }
-        if(count < relativePaths.length){
-            Fi[] newHandles = new Fi[count];
-            System.arraycopy(handles, 0, newHandles, 0, count);
-            handles = newHandles;
-        }
-        return handles;
+        return listMatching(child -> child.name().endsWith(suffix));
+    }
+
+    /** @return the children from {@link #list()} matching the predicate. */
+    public Fi[] listMatching(Boolf<Fi> predicate){
+        return Seq.select(list(), predicate).toArray(Fi.class);
     }
 
     /**
@@ -717,7 +663,7 @@ public class Fi implements Comparable<Fi>{
         if(parent == null){
             if(OS.isWindows){
                 return new Fi("", type){
-                    Fi[] children = Seq.with(File.listRoots()).map(Fi::new).toArray(Fi.class);
+                    Fi[] children = Structs.map(File.listRoots(), Fi.class, Fi::new);
 
                     @Override
                     public Fi parent(){
@@ -743,18 +689,11 @@ public class Fi implements Comparable<Fi>{
                     public Fi[] list(){
                         return children;
                     }
-
-                    @Override
-                    public Fi[] list(FileFilter filter){
-                        return Seq.select(list(), f -> filter.accept(f.file)).toArray(Fi.class);
-                    }
                 };
+            }else if(type == FileType.absolute){
+                parent = new File("/");
             }else{
-                if(type == FileType.absolute){
-                    parent = new File("/");
-                }else{
-                    parent = new File("");
-                }
+                parent = new File("");
             }
         }
         return new Fi(parent, type);
@@ -778,8 +717,9 @@ public class Fi implements Comparable<Fi>{
                 // Fall through.
             case classpath:
                 return Fi.class.getResource("/" + file.getPath().replace('\\', '/')) != null;
+            default:
+                return file().exists();
         }
-        return file().exists();
     }
 
     /**
@@ -873,10 +813,11 @@ public class Fi implements Comparable<Fi>{
             case external:
                 // Try rename for efficiency and to change case on case-insensitive file systems.
                 if(file().renameTo(dest.file())) return;
+            default:
+                copyTo(dest);
+                delete();
+                if(exists() && isDirectory()) deleteDirectory();
         }
-        copyTo(dest);
-        delete();
-        if(exists() && isDirectory()) deleteDirectory();
     }
 
     /**
@@ -917,8 +858,7 @@ public class Fi implements Comparable<Fi>{
     public int hashCode(){
         int hash = 1;
         hash = hash * 37 + type.hashCode();
-        hash = hash * 67 + path().hashCode();
-        return hash;
+        return hash * 67 + path().hashCode();
     }
 
     @Override

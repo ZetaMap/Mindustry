@@ -99,7 +99,7 @@ public class CatmullRomSpline<T extends Vector<T>> implements Path<T>{
         return out;
     }
 
-    public CatmullRomSpline set(final T[] controlPoints, final boolean continuous){
+    public CatmullRomSpline<T> set(final T[] controlPoints, final boolean continuous){
         if(tmp == null) tmp = controlPoints[0].cpy();
         if(tmp2 == null) tmp2 = controlPoints[0].cpy();
         if(tmp3 == null) tmp3 = controlPoints[0].cpy();

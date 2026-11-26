@@ -105,7 +105,11 @@ public class ByteBufferInput implements DataInput{
     }
 
     @Override
-    public String readUTF() throws IOException{
-        return DataInputStream.readUTF(this);
+    public String readUTF(){
+        try{
+            return DataInputStream.readUTF(this);
+        }catch(IOException e){
+            throw new RuntimeException(e);
+        }
     }
 }

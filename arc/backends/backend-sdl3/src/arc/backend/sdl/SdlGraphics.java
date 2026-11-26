@@ -50,13 +50,13 @@ public class SdlGraphics extends Graphics{
     }
 
     void update(){
-        long time = System.nanoTime();
+        long time = Time.nanos();
         if(lastFrameTime == -1)
             lastFrameTime = time;
-        deltaTime = (time - lastFrameTime) / 1000000000.0f;
+        deltaTime = (time - lastFrameTime) / (float)Time.nanosPerSecond;
         lastFrameTime = time;
 
-        if(time - frameCounterStart >= 1000000000){
+        if(time - frameCounterStart >= Time.nanosPerSecond){
             fps = frames;
             frames = 0;
             frameCounterStart = time;

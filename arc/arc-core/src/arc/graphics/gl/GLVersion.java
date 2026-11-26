@@ -65,12 +65,10 @@ public class GLVersion{
 
     /** Forgiving parsing of gl major, minor and release versions as some manufacturers don't adhere to spec **/
     private int parseInt(String v, int defaultValue){
-        try{
-            return Integer.parseInt(v);
-        }catch(NumberFormatException nfe){
-            Log.err("[Arc GL] Error parsing number: " + v + ", assuming: " + defaultValue);
-            return defaultValue;
-        }
+        int value = v == null ? Integer.MIN_VALUE : Strings.parseInt(v, Integer.MIN_VALUE);
+        if(value != Integer.MIN_VALUE) return value;
+        Log.err("[Arc GL] Error parsing number: " + v + ", assuming: " + defaultValue);
+        return defaultValue;
     }
 
     /**

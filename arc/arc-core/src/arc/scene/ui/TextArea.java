@@ -357,7 +357,7 @@ public class TextArea extends TextField{
             }
 
             cursorLine = (int)Math.floor((height - y) / font.getLineHeight()) + firstLineShowing;
-            cursorLine = Math.max(0, Math.min(cursorLine, getLines() - 1));
+            cursorLine = Mathf.clamp(cursorLine, 0, getLines() - 1);
             cursorLine = Mathf.clamp(cursorLine, firstLineShowing, firstLineShowing + linesShowing - 1);
 
             super.setCursorPosition(x, y);

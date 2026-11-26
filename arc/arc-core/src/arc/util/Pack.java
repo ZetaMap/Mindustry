@@ -77,7 +77,6 @@ public class Pack{
         return (short)((left << 8) | (right & 0xFF));
     }
 
-    /** The same array instance is returned each call. */
     public static byte[] bytes(int i, byte[] result){
         result[0] = (byte)(i >> 24);
         result[1] = (byte)(i >> 16);
@@ -87,7 +86,6 @@ public class Pack{
         return result;
     }
 
-    /** The same array instance is returned each call. */
     public static short[] shorts(long i, short[] resultShort){
         resultShort[0] = (short)(i >> 48);
         resultShort[1] = (short)(i >> 32);

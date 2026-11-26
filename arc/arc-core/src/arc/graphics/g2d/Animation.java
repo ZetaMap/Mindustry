@@ -55,6 +55,7 @@ public class Animation<T>{
      * @param frameDuration the time between frames in seconds.
      * @param keyFrames the objects representing the frames.
      */
+    @SuppressWarnings("unchecked")
     public Animation(float frameDuration, T... keyFrames){
         this.frameDuration = frameDuration;
         setKeyFrames(keyFrames);
@@ -152,6 +153,7 @@ public class Animation<T>{
         return keyFrames;
     }
 
+    @SuppressWarnings("unchecked")
     protected void setKeyFrames(T... keyFrames){
         this.keyFrames = keyFrames;
         this.animationDuration = keyFrames.length * frameDuration;

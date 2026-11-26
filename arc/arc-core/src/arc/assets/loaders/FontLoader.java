@@ -30,7 +30,7 @@ public class FontLoader extends AsynchronousAssetLoader<Font, FontParameter>{
 
     @Override
     public Seq<AssetDescriptor> getDependencies(String fileName, Fi file, FontParameter parameter){
-        Seq<AssetDescriptor> deps = new Seq();
+        Seq<AssetDescriptor> deps = new Seq<>();
         if(parameter != null && parameter.fontData != null){
             data = parameter.fontData;
             return deps;
@@ -76,7 +76,7 @@ public class FontLoader extends AsynchronousAssetLoader<Font, FontParameter>{
             return new Font(file, region);
         }else{
             int n = data.getImagePaths().length;
-            Seq<TextureRegion> regs = new Seq(n);
+            Seq<TextureRegion> regs = new Seq<>(n);
             for(int i = 0; i < n; i++){
                 regs.add(new TextureRegion(manager.get(data.getImagePath(i), Texture.class)));
             }

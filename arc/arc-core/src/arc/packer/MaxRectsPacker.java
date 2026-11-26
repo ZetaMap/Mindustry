@@ -3,6 +3,7 @@ package arc.packer;
 import arc.math.*;
 import arc.packer.TexturePacker.*;
 import arc.struct.*;
+import arc.util.Structs;
 
 import java.io.*;
 import java.util.*;
@@ -25,15 +26,11 @@ public class MaxRectsPacker implements Packer{
     /** Where progress is printed. Null means System.out. */
     PrintStream log;
 
-    private final Comparator<Rect> rectComparator = new Comparator<Rect>(){
-        @Override
-        public int compare(Rect o1, Rect o2){
-            return Rect.getAtlasName(o1.name, settings.flattenPaths).compareTo(Rect.getAtlasName(o2.name, settings.flattenPaths));
-        }
-    };
+    private final Comparator<Rect> rectComparator;
 
     public MaxRectsPacker(Settings settings){
         this.settings = settings;
+        rectComparator = Structs.comparing(rect -> Rect.getAtlasName(rect.name, settings.flattenPaths));
         for(int i = 0; i < maxRects.length; i++) maxRects[i] = new MaxRects();
         if(settings.minWidth > settings.maxWidth) throw new RuntimeException("Page min width cannot be higher than max width.");
         if(settings.minHeight > settings.maxHeight)

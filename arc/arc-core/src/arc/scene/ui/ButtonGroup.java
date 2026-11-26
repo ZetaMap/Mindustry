@@ -20,6 +20,7 @@ public class ButtonGroup<T extends Button>{
         minCheckCount = 1;
     }
 
+    @SuppressWarnings("unchecked")
     public ButtonGroup(T... buttons){
         minCheckCount = 0;
         add(buttons);
@@ -36,6 +37,7 @@ public class ButtonGroup<T extends Button>{
         button.setChecked(shouldCheck);
     }
 
+    @SuppressWarnings("unchecked")
     public void add(T... buttons){
         if(buttons == null) throw new IllegalArgumentException("buttons cannot be null.");
         for(int i = 0, n = buttons.length; i < n; i++)
@@ -49,6 +51,7 @@ public class ButtonGroup<T extends Button>{
         checkedButtons.remove(button, true);
     }
 
+    @SuppressWarnings("unchecked")
     public void remove(T... buttons){
         if(buttons == null) throw new IllegalArgumentException("buttons cannot be null.");
         for(int i = 0, n = buttons.length; i < n; i++)

@@ -39,22 +39,14 @@ public class HeadlessApplication implements Application{
         Core.graphics = this.graphics = new MockGraphics();
         Core.input = new MockInput();
 
-        renderInterval = renderIntervalSec > 0 ? (long)(renderIntervalSec * 1000000000f) : (renderIntervalSec < 0 ? -1 : 0);
+        renderInterval = renderIntervalSec > 0 ? (long)(renderIntervalSec * Time.nanosPerSecond) : (renderIntervalSec < 0 ? -1 : 0);
 
         initialize();
     }
 
     protected void initialize(){
-        mainLoopThread = new Thread("HeadlessApplication"){
-            @Override
-            public void run(){
-                try{
-                    HeadlessApplication.this.mainLoop();
-                }catch(Throwable t){
-                    exceptionHandler.get(t);
-                }
-            }
-        };
+        mainLoopThread = new Thread(this::mainLoop, "HeadlessApplication");
+        mainLoopThread.setUncaughtExceptionHandler((t, e) -> exceptionHandler.get(e));
         mainLoopThread.start();
     }
 
@@ -71,7 +63,7 @@ public class HeadlessApplication implements Application{
                 final long n = Time.nanos();
                 if(t > n){
                     long sleep = t - n;
-                    Threads.sleep(sleep / 1000000, (int)(sleep % 1000000));
+                    Threads.sleep(sleep / Time.nanosPerMilli, (int)(sleep % Time.nanosPerMilli));
 
                     t += renderInterval;
                 }else{

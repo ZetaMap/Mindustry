@@ -29,7 +29,6 @@ public class CRC{
     }
 
     public void update(byte[] data){
-        int size = data.length;
         for(byte datum : data) _value = table[(_value ^ datum) & 0xFF] ^ (_value >>> 8);
     }
 

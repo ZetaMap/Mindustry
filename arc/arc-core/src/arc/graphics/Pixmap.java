@@ -133,7 +133,7 @@ public class Pixmap implements Disposable{
 
     /** @return whether this point is in the pixmap. */
     public boolean in(int x, int y){
-        return x >= 0 && y >= 0 && x < width && y < height;
+        return Structs.inBounds(x, y, width, height);
     }
 
     public Pixmap crop(int x, int y, int width, int height){
@@ -593,7 +593,7 @@ public class Pixmap implements Disposable{
                 double center = (d + 0.5) * scale - 0.5;
                 int i0 = (int)Math.floor(center);
                 float f = (float)(center - i0);
-                int a = Math.max(Math.min(i0, srcSize - 1), 0), b = Math.max(Math.min(i0 + 1, srcSize - 1), 0);
+                int a = Mathf.clamp(i0, 0, srcSize - 1), b = Mathf.clamp(i0 + 1, 0, srcSize - 1);
 
                 starts[d] = a;
                 result[d] = a == b ? new float[]{1f} : new float[]{1f - f, f};
@@ -669,7 +669,7 @@ public class Pixmap implements Disposable{
 
     /** @return The pixel color in RGBA8888 format, clamped to image bounds. */
     public int getClamp(int x, int y){
-        return getRaw(Math.max(Math.min(x, width - 1), 0), Math.max(Math.min(y, height - 1), 0));
+        return getRaw(Mathf.clamp(x, 0, width - 1), Mathf.clamp(y, 0, height - 1));
     }
 
     /** @return The pixel color in RGBA8888 format. No bounds checks are done! */

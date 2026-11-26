@@ -2,6 +2,7 @@ package arc.scene.event;
 
 import arc.math.Interp;
 import arc.scene.ui.ScrollPane;
+import arc.util.Time;
 import arc.util.Timer;
 import arc.util.Timer.Task;
 
@@ -41,7 +42,7 @@ public class DragScrollListener extends DragListener{
     }
 
     float getScrollPixels(){
-        return interpolation.apply(minSpeed, maxSpeed, Math.min(1, (System.currentTimeMillis() - startTime) / (float)rampTime));
+        return interpolation.apply(minSpeed, maxSpeed, Math.min(1, Time.sinceMillis(startTime) / (float)rampTime));
     }
 
     @Override
@@ -50,14 +51,14 @@ public class DragScrollListener extends DragListener{
             if(y >= scroll.getHeight()){
                 scrollDown.cancel();
                 if(!scrollUp.isScheduled()){
-                    startTime = System.currentTimeMillis();
+                    startTime = Time.millis();
                     Timer.schedule(scrollUp, tickSecs, tickSecs);
                 }
                 return;
             }else if(y < 0){
                 scrollUp.cancel();
                 if(!scrollDown.isScheduled()){
-                    startTime = System.currentTimeMillis();
+                    startTime = Time.millis();
                     Timer.schedule(scrollDown, tickSecs, tickSecs);
                 }
                 return;
