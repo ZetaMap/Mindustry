@@ -1,7 +1,6 @@
 package mindustry.net;
 
 import arc.struct.*;
-import arc.struct.Seq.*;
 import mindustry.gen.*;
 
 import static mindustry.Vars.*;
@@ -52,7 +51,7 @@ public class WorldReloader{
                 p.reset();
                 p.admin = wasAdmin;
                 if(state.rules.pvp){
-                    p.team(netServer.assignTeam(p, new SeqIterable<>(players)));
+                    p.team(netServer.assignTeam(p, players));
                 }
                 netServer.sendWorldAndAssets(p);
             }

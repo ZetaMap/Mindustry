@@ -41,12 +41,9 @@ public class BinaryHeap<T extends BinaryHeap.Node>{
      * @param identity If true, == comparison will be used. If false, .equals() comparison will be used.
      */
     public boolean contains(T node, boolean identity){
-        if(identity || node == null){
-            for(Node n : nodes)
-                if(n == node) return true;
-        }else{
-            for(Node n : nodes)
-                if(n.equals(node)) return true;
+        for(int i = 0; i < size; i++){
+            Node n = nodes[i];
+            if(n == node || !identity && node != null && n.equals(node)) return true;
         }
         return false;
     }
@@ -124,33 +121,23 @@ public class BinaryHeap<T extends BinaryHeap.Node>{
             if(leftIndex >= size) break;
             int rightIndex = leftIndex + 1;
 
-            // Always have a left child.
-            Node leftNode = nodes[leftIndex];
-            float leftValue = leftNode.value;
-
-            // May have a right child.
-            Node rightNode;
-            float rightValue;
-            if(rightIndex >= size){
-                rightNode = null;
-                rightValue = isMaxHeap ? Float.MIN_VALUE : Float.MAX_VALUE;
-            }else{
-                rightNode = nodes[rightIndex];
-                rightValue = rightNode.value;
+            int childIndex = leftIndex;
+            Node child = nodes[leftIndex];
+            float childValue = child.value;
+            if(rightIndex < size){
+                Node rightNode = nodes[rightIndex];
+                float rightValue = rightNode.value;
+                if(!(childValue < rightValue ^ isMaxHeap)){
+                    childIndex = rightIndex;
+                    child = rightNode;
+                    childValue = rightValue;
+                }
             }
 
-            // The smallest of the three values is the parent.
-            if(leftValue < rightValue ^ isMaxHeap){
-                if(leftValue == value || (leftValue > value ^ isMaxHeap)) break;
-                nodes[index] = leftNode;
-                leftNode.index = index;
-                index = leftIndex;
-            }else{
-                if(rightValue == value || (rightValue > value ^ isMaxHeap)) break;
-                nodes[index] = rightNode;
-                rightNode.index = index;
-                index = rightIndex;
-            }
+            if(childValue == value || (childValue > value ^ isMaxHeap)) break;
+            nodes[index] = child;
+            child.index = index;
+            index = childIndex;
         }
 
         nodes[index] = node;
@@ -160,13 +147,14 @@ public class BinaryHeap<T extends BinaryHeap.Node>{
     @Override
     public boolean equals(Object obj){
         if(!(obj instanceof BinaryHeap)) return false;
-        BinaryHeap other = (BinaryHeap)obj;
+        BinaryHeap<T> other = (BinaryHeap<T>)obj;
         if(other.size != size) return false;
         for(int i = 0, n = size; i < n; i++)
             if(other.nodes[i].value != nodes[i].value) return false;
         return true;
     }
 
+    @Override
     public int hashCode(){
         int h = 1;
         for(int i = 0, n = size; i < n; i++)
@@ -174,6 +162,7 @@ public class BinaryHeap<T extends BinaryHeap.Node>{
         return h;
     }
 
+    @Override
     public String toString(){
         if(size == 0) return "[]";
         Node[] nodes = this.nodes;
@@ -201,6 +190,7 @@ public class BinaryHeap<T extends BinaryHeap.Node>{
             return value;
         }
 
+        @Override
         public String toString(){
             return Float.toString(value);
         }

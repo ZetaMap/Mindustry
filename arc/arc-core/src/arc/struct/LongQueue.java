@@ -1,20 +1,13 @@
 package arc.struct;
 
+import arc.func.Longc;
+
 import java.util.NoSuchElementException;
 
 /** Queue for longs. */
-public class LongQueue{
-    /** Number of elements in the queue. */
-    public int size = 0;
+public class LongQueue extends BaseQueue<LongQueue.LongQueueIterator, LongQueue> implements Iterable<Long>{
     /** Contains the values in the queue. Head and tail indices go in a circle around this array, wrapping at the end. */
     public long[] values;
-    /** Index of first element. Logically smaller than tail. Unless empty, it points to a valid element inside queue. */
-    protected int head = 0;
-    /**
-     * Index of last element. Logically bigger than head. Usually points to an empty position, but points to the head when full
-     * (size == values.length).
-     */
-    protected int tail = 0;
 
     /** Creates a new Queue which can hold 16 values without needing to resize backing array. */
     public LongQueue(){
@@ -28,9 +21,21 @@ public class LongQueue{
 
     public LongQueue(long[] array){
         this(Math.max(array.length, 16));
-        for(int i = 0; i < array.length; i++){
-            addLast(array[i]);
+        addItems(array, 0, array.length);
+    }
+
+    public void each(Longc consumer){
+        for(int i = 0; i < size; i++){
+            consumer.get(values[index(i)]);
         }
+    }
+
+    public long sum(){
+        long sum = 0;
+        for(int i = 0; i < size; i++){
+            sum += values[index(i)];
+        }
+        return sum;
     }
 
     /**
@@ -38,18 +43,8 @@ public class LongQueue{
      * @param object can be null
      */
     public void addLast(long object){
-        long[] values = this.values;
-
-        if(size == values.length){
-            resize(values.length << 1);// * 2
-            values = this.values;
-        }
-
-        values[tail++] = object;
-        if(tail == values.length){
-            tail = 0;
-        }
-        size++;
+        int at = addLastIndex();
+        values[at] = object;
     }
 
     /**
@@ -58,27 +53,14 @@ public class LongQueue{
      * @see #addLast(long)
      */
     public void addFirst(long object){
-        long[] values = this.values;
-
-        if(size == values.length){
-            resize(values.length << 1);// * 2
-            values = this.values;
-        }
-
-        int head = this.head;
-        head--;
-        if(head == -1){
-            head = values.length - 1;
-        }
-        values[head] = object;
-
-        this.head = head;
-        this.size++;
+        int at = addFirstIndex();
+        values[at] = object;
     }
 
     /**
-     * Reduces the size of the backing array to the size of the actual items. This is useful to release memory when many items
-     * have been removed, or if it is known that more items will not be added.
+     * Reduces the size of the backing array to the size of the actual items.
+     * This is useful to release memory when many items have been removed,
+     * or if it is known that more items will not be added.
      * @return {@link #values}
      */
     public long[] shrink(){
@@ -86,36 +68,57 @@ public class LongQueue{
         return values;
     }
 
-    /**
-     * Increases the size of the backing array to accommodate the specified number of additional items. Useful before adding many
-     * items to avoid multiple backing array resizes.
-     */
-    public void ensureCapacity(int additional){
-        final int needed = size + additional;
-        if(values.length < needed){
-            resize(needed);
-        }
+    @Override
+    protected Object items(){
+        return values;
+    }
+
+    @Override
+    public int capacity(){
+        return values.length;
     }
 
     /** Resize backing array. newSize must be bigger than current size. */
+    @Override
     protected void resize(int newSize){
-        final long[] values = this.values;
-        final int head = this.head;
-        final int tail = this.tail;
+        long[] newArray = new long[newSize];
+        copyTo(newArray, newSize);
+        values = newArray;
+    }
 
-        final long[] newArray = new long[newSize];
-        if(head < tail){
-            // Continuous
-            System.arraycopy(values, head, newArray, 0, tail - head);
-        }else if(size > 0){
-            // Wrapped
-            final int rest = values.length - head;
-            System.arraycopy(values, head, newArray, 0, rest);
-            System.arraycopy(values, 0, newArray, rest, tail);
-        }
-        this.values = newArray;
-        this.head = 0;
-        this.tail = size;
+    @Override
+    protected LongQueue create(int capacity){
+        return new LongQueue(capacity);
+    }
+
+    @Override
+    protected boolean sameType(Object other){
+        return other instanceof LongQueue;
+    }
+
+    @Override
+    public LongQueueIterator newIterator(){
+        return new LongQueueIterator(this);
+    }
+
+    @Override
+    protected void freeItems(int from, int to){
+    }
+
+    @Override
+    protected boolean equalItem(LongQueue other, int otherIndex, int index){
+        return values[index(index)] == other.values[other.index(otherIndex)];
+    }
+
+    @Override
+    protected void appendItem(StringBuilder buffer, int at){
+        buffer.append(values[at]);
+    }
+
+    @Override
+    protected int hashItem(int at){
+        long value = values[at];
+        return (int)(value ^ value >>> 32);
     }
 
     /**
@@ -124,21 +127,9 @@ public class LongQueue{
      * @throws NoSuchElementException when queue is empty
      */
     public long removeFirst(){
-        if(size == 0){
-            // Underflow
-            throw new NoSuchElementException("Queue is empty.");
-        }
-
-        final long[] values = this.values;
-
-        final long result = values[head];
-        values[head] = 0;
-        head++;
-        if(head == values.length){
-            head = 0;
-        }
-        size--;
-
+        int at = removeFirstIndex();
+        long result = values[at];
+        values[at] = 0;
         return result;
     }
 
@@ -149,21 +140,9 @@ public class LongQueue{
      * @see #removeFirst()
      */
     public long removeLast(){
-        if(size == 0){
-            throw new NoSuchElementException("Queue is empty.");
-        }
-
-        final long[] values = this.values;
-        int tail = this.tail;
-        tail--;
-        if(tail == -1){
-            tail = values.length - 1;
-        }
-        final long result = values[tail];
-        values[tail] = 0;
-        this.tail = tail;
-        size--;
-
+        int at = removeLastIndex();
+        long result = values[at];
+        values[at] = 0;
         return result;
     }
 
@@ -173,17 +152,8 @@ public class LongQueue{
      * @return An index of first occurrence of value in queue or -1 if no such value exists
      */
     public int indexOf(long value, boolean identity){
-        if(size == 0) return -1;
-        long[] values = this.values;
-        final int head = this.head, tail = this.tail;
-        if(head < tail){
-            for(int i = head; i < tail; i++)
-                if(values[i] == value) return i - head;
-        }else{
-            for(int i = head, n = values.length; i < n; i++)
-                if(values[i] == value) return i - head;
-            for(int i = 0; i < tail; i++)
-                if(values[i] == value) return i + values.length - head;
+        for(int i = 0; i < size; i++){
+            if(values[index(i)] == value) return i;
         }
         return -1;
     }
@@ -202,37 +172,11 @@ public class LongQueue{
 
     /** Removes and returns the item at the specified index. */
     public long removeIndex(int index){
-        if(index < 0) throw new IndexOutOfBoundsException("index can't be < 0: " + index);
-        if(index >= size) throw new IndexOutOfBoundsException("index can't be >= size: " + index + " >= " + size);
-
-        long[] values = this.values;
-        int head = this.head, tail = this.tail;
-        index += head;
-        long value;
-        if(head < tail){ // index is between head and tail.
-            value = values[index];
-            System.arraycopy(values, index + 1, values, index, tail - index);
-            this.tail--;
-        }else if(index >= values.length){ // index is between 0 and tail.
-            index -= values.length;
-            value = values[index];
-            System.arraycopy(values, index + 1, values, index, tail - index);
-            this.tail--;
-        }else{ // index is between head and values.length.
-            value = values[index];
-            System.arraycopy(values, head, values, head + 1, index - head);
-            this.head++;
-            if(this.head == values.length){
-                this.head = 0;
-            }
-        }
-        size--;
+        checkIndex(index);
+        int at = index(index);
+        long value = values[at];
+        removeAt(at);
         return value;
-    }
-
-    /** Returns true if the queue is empty. */
-    public boolean isEmpty(){
-        return size == 0;
     }
 
     /**
@@ -242,10 +186,7 @@ public class LongQueue{
      * @see #removeFirst()
      */
     public long first(){
-        if(size == 0){
-            // Underflow
-            throw new NoSuchElementException("Queue is empty.");
-        }
+        checkNotEmpty();
         return values[head];
     }
 
@@ -256,79 +197,48 @@ public class LongQueue{
      * @see #removeLast()
      */
     public long last(){
-        if(size == 0){
-            // Underflow
-            throw new NoSuchElementException("Queue is empty.");
-        }
-        final long[] values = this.values;
-        int tail = this.tail;
-        tail--;
-        if(tail == -1){
-            tail = values.length - 1;
-        }
-        return values[tail];
+        checkNotEmpty();
+        return values[lastIndex()];
     }
 
     /**
-     * Retrieves the value in queue without removing it. Indexing is from the front to back, zero based. Therefore get(0) is the
-     * same as {@link #first()}.
+     * Retrieves the value in queue without removing it. Indexing is from the front to back, zero based.
+     * Therefore get(0) is the same as {@link #first()}.
      * @throws IndexOutOfBoundsException when the index is negative or >= size
      */
     public long get(int index){
-        if(index < 0) throw new IndexOutOfBoundsException("index can't be < 0: " + index);
-        if(index >= size) throw new IndexOutOfBoundsException("index can't be >= size: " + index + " >= " + size);
-        final long[] values = this.values;
-
-        int i = head + index;
-        if(i >= values.length){
-            i -= values.length;
-        }
-        return values[i];
+        checkIndex(index);
+        return values[index(index)];
     }
 
     public void set(int index, long value){
-        if(index < 0) throw new IndexOutOfBoundsException("index can't be < 0: " + index);
-        if(index >= size) throw new IndexOutOfBoundsException("index can't be >= size: " + index + " >= " + size);
-        final long[] values = this.values;
-
-        int i = head + index;
-        if(i >= values.length){
-            i -= values.length;
-        }
-        values[i] = value;
-    }
-
-    /**Removes all values from this queue; O(1).*/
-    public void clear(){
-        if(size == 0) return;
-        this.head = 0;
-        this.tail = 0;
-        this.size = 0;
+        checkIndex(index);
+        beforeModify();
+        values[index(index)] = value;
     }
 
     public long[] toArray(){
         long[] out = new long[size];
-        for(int i = 0; i < size; i++){
-            out[i] = get(i);
-        }
+        copyItems(out, 0);
         return out;
     }
 
-    public String toString(){
-        if(size == 0){
-            return "[]";
-        }
-        final long[] values = this.values;
-        final int head = this.head;
-        final int tail = this.tail;
 
-        StringBuilder sb = new StringBuilder(64);
-        sb.append('[');
-        sb.append(values[head]);
-        for(int i = (head + 1) % values.length; i != tail; i = (i + 1) % values.length){
-            sb.append(", ").append(values[i]);
+    public static class LongQueueIterator extends QueueIterator<Long>{
+        protected final LongQueue queue;
+
+        public LongQueueIterator(LongQueue queue){
+            super(queue);
+            this.queue = queue;
         }
-        sb.append(']');
-        return sb.toString();
+
+        @Override
+        public Long next(){
+            return nextLong();
+        }
+
+        public long nextLong(){
+            return queue.get(advance());
+        }
     }
 }

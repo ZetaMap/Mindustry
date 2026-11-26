@@ -22,6 +22,7 @@ package arc.struct;
  * conjunction with a comparator that simply returns {@code ((Comparable)first).compareTo(Second)}. If this is the case, you are
  * better off deleting ComparableTimSort to eliminate the code duplication. (See Arrays.java for details.)
  */
+@SuppressWarnings({"unused", "rawtypes"})
 class ComparableTimSort{
     /**
      * This is the minimum sized sequence that will be merged. Shorter sequences will be lengthened by calling binarySort. If the

@@ -25,6 +25,7 @@ import java.util.Comparator;
  * short, or byte).
  * @author Nathan Sweet
  */
+@SuppressWarnings({"unchecked", "rawtypes"})
 public class Sort{
     private static ThreadLocal<Sort> instance = Threads.local(Sort::new);
 

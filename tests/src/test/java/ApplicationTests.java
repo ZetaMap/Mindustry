@@ -796,7 +796,7 @@ public class ApplicationTests{
         Seq<String> arr = Seq.with("a", "b" , "c", "d", "e", "f");
         Seq<String> results = new Seq<>();
 
-        for(String s : arr);
+        for(String s : arr) for(String s2 : arr);
         for(String s : results);
 
         Seq.iteratorsAllocated = 0;
