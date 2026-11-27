@@ -1,9 +1,8 @@
 package arc.util.serialization;
 
 import arc.files.*;
+import arc.func.*;
 import arc.struct.*;
-import arc.struct.IntSet.*;
-import arc.struct.ObjectMap.*;
 import arc.struct.Queue;
 import arc.struct.OrderedMap.*;
 import arc.util.*;
@@ -21,11 +20,13 @@ import java.util.*;
 @SuppressWarnings("unchecked")
 public class Json{
     private static final Object[] noDefaultValues = new Object[0];
+    protected static final OrderedMap<Class, JsonSerializer> defaultInheritSerializers = new OrderedMap();
 
     private final ObjectMap<Class, OrderedMap<String, FieldMetadata>> typeToFields = new ObjectMap();
     private final ObjectMap<String, Class> tagToClass = new ObjectMap();
     private final ObjectMap<Class, String> classToTag = new ObjectMap();
     private final ObjectMap<Class, JsonSerializer> classToSerializer = new ObjectMap();
+    private final OrderedMap<Class, JsonSerializer> inheritSerializers = new OrderedMap();
     private final ObjectMap<Class, Object[]> classToDefaultValues = new ObjectMap();
     private final ObjectMap<Class, Constructor> classToConstructor = new ObjectMap();
     private final ObjectMap<String, Class> nameToClass = new ObjectMap();
@@ -75,6 +76,39 @@ public class Json{
 
     public <T> JsonSerializer<T> getSerializer(Class<T> type){
         return classToSerializer.get(type);
+    }
+
+    /** @return the serializer of the type, else the inherited one. */
+    public @Nullable <T> JsonSerializer<T> findSerializer(Class<T> type){
+        JsonSerializer<T> serializer = getSerializer(type);
+        return serializer != null ? serializer : getInheritSerializer(type);
+    }
+
+    /** Keeps the subclasses before their parents, so the most specific serializer is found first. */
+    public <T> void setInheritSerializer(Class<T> type, JsonSerializer<T> serializer){
+        putInheritSerializer(inheritSerializers, type, serializer);
+    }
+
+    /** @return the inherited serializer of the type, the ones set having priority over the default serializers. */
+    public @Nullable <T> JsonSerializer<T> getInheritSerializer(Class<T> type){
+        JsonSerializer<T> serializer = inheritSerializers.get(inheritType(inheritSerializers, type));
+        return serializer != null ? serializer : defaultInheritSerializers.get(inheritType(defaultInheritSerializers, type));
+    }
+
+    protected static void putInheritSerializer(OrderedMap<Class, JsonSerializer> serializers, Class type, JsonSerializer serializer){
+        serializers.remove(type);
+        Seq<Class> keys = serializers.orderedKeys();
+        int index = keys.indexOf(c -> c.isAssignableFrom(type));
+        serializers.put(type, serializer); // added at the end
+        if(index != -1) keys.insert(index, keys.pop());
+    }
+
+    protected static @Nullable Class inheritType(OrderedMap<Class, JsonSerializer> serializers, Class type){
+        return type == null ? null : serializers.orderedKeys().find(t -> t.isAssignableFrom(type));
+    }
+
+    public boolean isTypeNameSet(){
+        return typeName != null;
     }
 
     /**
@@ -145,6 +179,29 @@ public class Json{
         writeValue(new UBJsonWriter(stream), object, knownType, elementType);
     }
 
+    public void toUBJson(Object object, OutputStream stream){
+        toUBJson(object, object == null ? null : object.getClass(), null, stream);
+    }
+
+    public Jval toJval(Object object){
+        return toJval(object, object == null ? null : object.getClass(), null);
+    }
+
+    public Jval toJval(Object object, Class knownType){
+        return toJval(object, knownType, null);
+    }
+
+    public Jval toJval(Object object, Class knownType, Class elementType){
+        return toJval(object, knownType, elementType, null);
+    }
+
+    /** @param keyType The type of the keys of a map. May be null if the type is unknown. */
+    public Jval toJval(Object object, Class knownType, Class elementType, Class keyType){
+        JvalBuilder builder = new JvalBuilder();
+        writeValue(builder, object, knownType, elementType, keyType);
+        return builder.result();
+    }
+
     /**
      * @param knownType May be null if the type is unknown.
      * @param elementType May be null if the type is unknown.
@@ -169,14 +226,10 @@ public class Json{
      * @param elementType May be null if the type is unknown.
      */
     public void toJson(Object object, Class knownType, Class elementType, Fi file){
-        Writer writer = null;
-        try{
-            writer = file.writer(false, "UTF-8");
+        try(Writer writer = file.writer(false, "UTF-8")){
             toJson(object, knownType, elementType, writer);
         }catch(Exception ex){
             throw new SerializationException("Error writing file: " + file, ex);
-        }finally{
-            Streams.close(writer);
         }
     }
 
@@ -229,17 +282,20 @@ public class Json{
 
                 writer.name(field.getName());
                 writeValue(writer, value, field.getType(), metadata.elementType);
-            }catch(IllegalAccessException ex){
-                throw new SerializationException("Error accessing field: " + field.getName() + " (" + type.getName() + ")", ex);
-            }catch(SerializationException ex){
-                ex.addTrace(field + " (" + type.getName() + ")");
-                throw ex;
-            }catch(Exception runtimeEx){
-                SerializationException ex = new SerializationException(runtimeEx);
-                ex.addTrace(field + " (" + type.getName() + ")");
-                throw ex;
+            }catch(Exception ex){
+                throw fieldError(field, type, ex, null);
             }
         }
+    }
+
+    private static SerializationException fieldError(Field field, Class type, Exception error, @Nullable Jval value){
+        if(error instanceof IllegalAccessException){
+            return new SerializationException("Error accessing field: " + field.getName() + " (" + type.getName() + ")", error);
+        }
+        SerializationException ex = error instanceof SerializationException ? (SerializationException)error : new SerializationException(error);
+        if(value != null && ex != error) ex.addTrace(value.toString());
+        ex.addTrace(field.getName() + " (" + type.getName() + ")");
+        return ex;
     }
 
     private Object[] getDefaultValues(Class type){
@@ -266,15 +322,8 @@ public class Json{
             Field field = metadata.field;
             try{
                 values[i++] = field.get(object);
-            }catch(IllegalAccessException ex){
-                throw new SerializationException("Error accessing field: " + field.getName() + " (" + type.getName() + ")", ex);
-            }catch(SerializationException ex){
-                ex.addTrace(field + " (" + type.getName() + ")");
-                throw ex;
-            }catch(RuntimeException runtimeEx){
-                SerializationException ex = new SerializationException(runtimeEx);
-                ex.addTrace(field + " (" + type.getName() + ")");
-                throw ex;
+            }catch(Exception ex){
+                throw fieldError(field, type, ex, null);
             }
         }
         return values;
@@ -313,15 +362,8 @@ public class Json{
         try{
             writer.name(jsonName);
             writeValue(writer, field.get(object), field.getType(), elementType);
-        }catch(IllegalAccessException ex){
-            throw new SerializationException("Error accessing field: " + field.getName() + " (" + type.getName() + ")", ex);
-        }catch(SerializationException ex){
-            ex.addTrace(field + " (" + type.getName() + ")");
-            throw ex;
-        }catch(Exception runtimeEx){
-            SerializationException ex = new SerializationException(runtimeEx);
-            ex.addTrace(field + " (" + type.getName() + ")");
-            throw ex;
+        }catch(Exception ex){
+            throw fieldError(field, type, ex, null);
         }
     }
 
@@ -390,23 +432,32 @@ public class Json{
      * @param elementType May be null if the type is unknown.
      */
     public void writeValue(JsonWriter writer, Object value, Class knownType, Class elementType){
-        if(knownType != null && knownType.isAnonymousClass()){
-            knownType = knownType.getSuperclass();
-        }
+        writeValue(writer, value, knownType, elementType, null);
+    }
+
+    /**
+     * Writes the value, writing the class of the object if it differs from the specified known type.
+     * All the values go through this method, so overriding it is enough to change how they are written.
+     * @param knownType May be null if the type is unknown.
+     * @param elementType May be null if the type is unknown.
+     * @param keyType The type of the keys of a map. May be null if the type is unknown.
+     */
+    public void writeValue(JsonWriter writer, Object value, Class knownType, Class elementType, Class keyType){
+        knownType = findActualType(knownType);
 
         if(value == null){
             writer.value(null);
             return;
         }
 
-        if((knownType != null && knownType.isPrimitive()) || knownType == String.class || Reflect.isWrapper(knownType)){
+        if(Reflect.isValueType(knownType) || typeName == null && Reflect.isValueType(value.getClass())){
             writer.value(value);
             return;
         }
 
-        Class actualType = value.getClass().isAnonymousClass() ? value.getClass().getSuperclass() : value.getClass();
+        Class actualType = findActualType(value.getClass());
 
-        if(actualType.isPrimitive() || actualType == String.class || Reflect.isWrapper(actualType)){
+        if(Reflect.isValueType(actualType)){
             writeObjectStart(writer, actualType, null);
             writeValue(writer, "value", value);
             writeObjectEnd(writer);
@@ -420,81 +471,12 @@ public class Json{
             return;
         }
 
-        JsonSerializer serializer = classToSerializer.get(actualType);
+        JsonSerializer serializer = findSerializer(actualType);
         if(serializer != null){
-            serializer.write(this, writer, value, knownType);
+            serializer.write(this, writer, value, knownType, elementType, keyType);
             return;
         }
 
-        // JSON array special cases.
-        if(value instanceof Seq){
-            if(knownType != null && actualType != knownType && actualType != Seq.class)
-                throw new SerializationException("Serialization of an Array other than the known type is not supported.\n"
-                + "Known type: " + knownType + "\nActual type: " + actualType);
-            writer.writeArrayStart();
-            Seq array = (Seq)value;
-            for(int i = 0, n = array.size; i < n; i++)
-                writeValue(writer, array.get(i), elementType, null);
-            writer.writeArrayEnd();
-            return;
-        }
-        if(value instanceof ObjectSet){
-            if(knownType == null) knownType = ObjectSet.class;
-            writeObjectStart(writer, actualType, knownType);
-            writer.name("values");
-            writer.writeArrayStart();
-            for(Object entry : (ObjectSet)value)
-                writeValue(writer, entry, elementType, null);
-            writer.writeArrayEnd();
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof IntSet){
-            if(knownType == null) knownType = IntSet.class;
-            writeObjectStart(writer, actualType, knownType);
-            writer.name("values");
-            writer.writeArrayStart();
-            for(IntSetIterator iter = ((IntSet)value).iterator(); iter.hasNext; )
-                writeValue(writer, iter.next(), Integer.class, null);
-            writer.writeArrayEnd();
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof IntSeq){
-            writer.writeArrayStart();
-            IntSeq array = (IntSeq)value;
-            for(int i = 0, n = array.size; i < n; i++)
-                writeValue(writer, array.get(i), Integer.class, null);
-            writer.writeArrayEnd();
-            return;
-        }
-        if(value instanceof arc.struct.Queue){
-            if(knownType != null && actualType != knownType && actualType != arc.struct.Queue.class)
-                throw new SerializationException("Serialization of a Queue other than the known type is not supported.\n"
-                + "Known type: " + knownType + "\nActual type: " + actualType);
-            writer.writeArrayStart();
-            arc.struct.Queue queue = (arc.struct.Queue)value;
-            for(int i = 0, n = queue.size; i < n; i++)
-                writeValue(writer, queue.get(i), elementType, null);
-            writer.writeArrayEnd();
-            return;
-        }
-        if(value instanceof Collection){
-            if(typeName != null && actualType != ArrayList.class && (knownType == null || knownType != actualType)){
-                writeObjectStart(writer, actualType, knownType);
-                writer.writeArrayStart("items");
-                for(Object item : (Collection)value)
-                    writeValue(writer, item, elementType, null);
-                writer.writeArrayEnd();
-                writeObjectEnd(writer);
-            }else{
-                writer.writeArrayStart();
-                for(Object item : (Collection)value)
-                    writeValue(writer, item, elementType, null);
-                writer.writeArrayEnd();
-            }
-            return;
-        }
         if(actualType.isArray()){
             if(elementType == null) elementType = actualType.getComponentType();
             int length = java.lang.reflect.Array.getLength(value);
@@ -502,85 +484,6 @@ public class Json{
             for(int i = 0; i < length; i++)
                 writeValue(writer, java.lang.reflect.Array.get(value, i), elementType, null);
             writer.writeArrayEnd();
-            return;
-        }
-
-        // JSON object special cases.
-        if(value instanceof ObjectMap){
-            if(knownType == null) knownType = ObjectMap.class;
-            writeObjectStart(writer, actualType, knownType);
-            for(Entry entry : ((ObjectMap<?, ?>)value).entries()){
-                writer.name(convertToString(entry.key));
-                writeValue(writer, entry.value, elementType, null);
-            }
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof ObjectIntMap){
-            if(knownType == null) knownType = ObjectIntMap.class;
-            writeObjectStart(writer, actualType, knownType);
-            for(ObjectIntMap.Entry entry : ((ObjectIntMap<?>)value).entries()){
-                writer.name(convertToString(entry.key));
-                writer.value(entry.value);
-            }
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof ObjectFloatMap){
-            if(knownType == null) knownType = ObjectFloatMap.class;
-            writeObjectStart(writer, actualType, knownType);
-            for(ObjectFloatMap.Entry entry : ((ObjectFloatMap<?>)value).entries()){
-                writer.name(convertToString(entry.key));
-                writer.value(entry.value);
-            }
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof IntMap){
-            if(knownType == null) knownType = IntMap.class;
-            writeObjectStart(writer, actualType, knownType);
-            for(IntMap.Entry entry : ((IntMap<?>)value).entries()){
-                writer.name(String.valueOf(entry.key));
-                writeValue(writer, entry.value, elementType, null);
-            }
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof ArrayMap){
-            if(knownType == null) knownType = ArrayMap.class;
-            writeObjectStart(writer, actualType, knownType);
-            ArrayMap map = (ArrayMap)value;
-            for(int i = 0, n = map.size; i < n; i++){
-                writer.name(convertToString(map.keys[i]));
-                writeValue(writer, map.values[i], elementType, null);
-            }
-            writeObjectEnd(writer);
-            return;
-        }
-        if(value instanceof Map){
-            if(knownType == null) knownType = HashMap.class;
-            writeObjectStart(writer, actualType, knownType);
-            for(Map.Entry entry : ((Map<?, ?>)value).entrySet()){
-                writer.name(convertToString(entry.getKey()));
-                writeValue(writer, entry.getValue(), elementType, null);
-            }
-            writeObjectEnd(writer);
-            return;
-        }
-
-        // Enum special case.
-        if(Enum.class.isAssignableFrom(actualType)){
-            if(typeName != null && (knownType == null || knownType != actualType)){
-                // Ensures that enums with specific implementations (abstract logic) serialize correctly.
-                if(actualType.getEnumConstants() == null) actualType = actualType.getSuperclass();
-
-                writeObjectStart(writer, actualType, null);
-                writer.name("value");
-                writer.value(convertToString((Enum)value));
-                writeObjectEnd(writer);
-            }else{
-                writer.value(convertToString((Enum)value));
-            }
             return;
         }
 
@@ -620,7 +523,7 @@ public class Json{
      * @return May be null.
      */
     public <T> T fromJson(Class<T> type, Reader reader){
-        return readValue(type, null, Jval.read(reader));
+        return fromJson(type, null, reader);
     }
 
     /**
@@ -637,7 +540,7 @@ public class Json{
      * @return May be null.
      */
     public <T> T fromJson(Class<T> type, InputStream input){
-        return readValue(type, null, Jval.read(new InputStreamReader(input)));
+        return fromJson(type, null, input);
     }
 
     /**
@@ -654,11 +557,7 @@ public class Json{
      * @return May be null.
      */
     public <T> T fromJson(Class<T> type, Fi file){
-        try{
-            return readValue(type, null, Jval.read(file.reader()));
-        }catch(Exception ex){
-            throw new SerializationException("Error reading file: " + file, ex);
-        }
+        return fromJson(type, null, file);
     }
 
     /**
@@ -668,7 +567,7 @@ public class Json{
      */
     public <T> T fromJson(Class<T> type, Class elementType, Fi file){
         try{
-            return readValue(type, elementType, Jval.read(file.reader()));
+            return readValue(type, elementType, Jval.read(file));
         }catch(Exception ex){
             throw new SerializationException("Error reading file: " + file, ex);
         }
@@ -679,7 +578,7 @@ public class Json{
      * @return May be null.
      */
     public <T> T fromJson(Class<T> type, char[] data, int offset, int length){
-        return readValue(type, null, Jval.read(new String(data, offset, length)));
+        return fromJson(type, null, data, offset, length);
     }
 
     /**
@@ -696,7 +595,7 @@ public class Json{
      * @return May be null.
      */
     public <T> T fromJson(Class<T> type, String json){
-        return readValue(type, null, Jval.read(json));
+        return fromJson(type, null, json);
     }
 
     /**
@@ -728,7 +627,7 @@ public class Json{
             throw new SerializationException("Field not found: " + fieldName + " (" + type.getName() + ")");
         Field field = metadata.field;
         if(elementType == null) elementType = metadata.elementType;
-        readField(object, field, jsonName, elementType, jsonMap);
+        readField(object, field, jsonName, elementType, metadata.keyType, jsonMap);
     }
 
     /**
@@ -736,21 +635,24 @@ public class Json{
      * @param elementType May be null if the type is unknown.
      */
     public void readField(Object object, Field field, String jsonName, Class elementType, Jval jsonMap){
+        readField(object, field, jsonName, elementType, null, jsonMap);
+    }
+
+    /**
+     * @param object May be null if the field is static.
+     * @param elementType May be null if the type is unknown.
+     * @param keyType May be null if the type is unknown.
+     */
+    public void readField(Object object, Field field, String jsonName, Class elementType, Class keyType, Jval jsonMap){
         Jval jsonValue = jsonMap.get(jsonName);
-        if(jsonValue == null) return;
+        if(jsonValue != null) setField(object, field, field.getDeclaringClass(), elementType, keyType, jsonValue);
+    }
+
+    protected void setField(Object object, Field field, Class type, Class elementType, Class keyType, Jval value){
         try{
-            field.set(object, readValue(field.getType(), elementType, jsonValue));
-        }catch(IllegalAccessException ex){
-            throw new SerializationException(
-            "Error accessing field: " + field.getName() + " (" + field.getDeclaringClass().getName() + ")", ex);
-        }catch(SerializationException ex){
-            ex.addTrace(field.getName() + " (" + field.getDeclaringClass().getName() + ")");
-            throw ex;
-        }catch(RuntimeException runtimeEx){
-            SerializationException ex = new SerializationException(runtimeEx);
-            ex.addTrace(jsonValue.toString());
-            ex.addTrace(field.getName() + " (" + field.getDeclaringClass().getName() + ")");
-            throw ex;
+            field.set(object, readValue(field.getType(), elementType, keyType, value));
+        }catch(Exception ex){
+            throw fieldError(field, type, ex, value);
         }
     }
 
@@ -771,20 +673,7 @@ public class Json{
                     throw ex;
                 }
             }
-            Field field = metadata.field;
-            try{
-                field.set(object, readValue(field.getType(), metadata.elementType, child, metadata.keyType));
-            }catch(IllegalAccessException ex){
-                throw new SerializationException("Error accessing field: " + field.getName() + " (" + type.getName() + ")", ex);
-            }catch(SerializationException ex){
-                ex.addTrace(field.getName() + " (" + type.getName() + ")");
-                throw ex;
-            }catch(RuntimeException runtimeEx){
-                SerializationException ex = new SerializationException(runtimeEx);
-                ex.addTrace(child.toString());
-                ex.addTrace(field.getName() + " (" + type.getName() + ")");
-                throw ex;
-            }
+            setField(object, metadata.field, type, metadata.elementType, metadata.keyType, child);
         }
     }
 
@@ -856,14 +745,16 @@ public class Json{
     }
 
     public <T> T readValue(Class<T> type, Class elementType, Jval jsonData){
-        return readValue(type, elementType, jsonData, null);
+        return readValue(type, elementType, (Class)null, jsonData);
     }
+
     /**
      * @param type May be null if the type is unknown.
      * @param elementType May be null if the type is unknown.
+     * @param keyType The type of the keys of a map. May be null if the type is unknown.
      * @return May be null.
      */
-    public <T> T readValue(Class<T> type, Class elementType, Jval jsonData, Class keytype){
+    public <T> T readValue(Class<T> type, Class elementType, Class keyType, Jval jsonData){
         if(jsonData == null) return null;
 
         if(jsonData.isObject()){
@@ -873,218 +764,82 @@ public class Json{
             }
 
             if(type == null){
-                if(defaultSerializer != null) return (T)defaultSerializer.read(this, jsonData, type);
+                if(defaultSerializer != null) return (T)defaultSerializer.read(this, jsonData, type, elementType, keyType);
                 return (T)jsonData;
             }
+        }else if(jsonData.isArray() && (type == null || type == Object.class)){
+            type = (Class<T>)Seq.class;
+        }
 
-            if(typeName != null && Collection.class.isAssignableFrom(type)){
-                // JSON object wrapper to specify type.
-                jsonData = jsonData.get("items");
-                if(jsonData == null) throw new SerializationException(
-                "Unable to convert object to struct: " + jsonData + " (" + type.getName() + ")");
-            }else{
-                JsonSerializer serializer = classToSerializer.get(type);
-                if(serializer != null) return (T)serializer.read(this, jsonData, type);
+        if(type != null){
+            JsonSerializer serializer = getSerializer(type);
+            boolean serializable = JsonSerializable.class.isAssignableFrom(type);
 
-                if(type == String.class || Reflect.isWrapper(type) || Enum.class.isAssignableFrom(type)){
-                    return readValue("value", type, jsonData);
-                }
+            // A Serializable may be read as an array, even though it will be written as an object.
+            if(serializer == null && !(serializable && jsonData.isObject())) serializer = getInheritSerializer(type);
+            if(serializer != null) return (T)serializer.read(this, jsonData, type, elementType, keyType);
+
+            if(serializable){
+                Object object = newInstance(type);
+                ((JsonSerializable)object).read(this, jsonData);
+                return (T)object;
+            }
+
+            if(jsonData.isObject()){
+                if(Reflect.isValueType(type)) return readValue("value", type, jsonData);
 
                 Object object = newInstance(type);
-
-                if(object instanceof JsonSerializable){
-                    ((JsonSerializable)object).read(this, jsonData);
-                    return (T)object;
-                }
-
-                // JSON object special cases.
-                if(object instanceof ObjectMap){
-                    ObjectMap result = (ObjectMap)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject()){
-                        result.put(keytype != null ? readValue(keytype, null, Jval.valueOf(entry.key)) : entry.key, readValue(elementType, null, entry.value));
-                    }
-
-                    return (T)result;
-                }
-                if(object instanceof ObjectIntMap){
-                    ObjectIntMap result = (ObjectIntMap)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject()){
-                        result.put(elementType != null ? readValue(elementType, null, Jval.valueOf(entry.key)) : entry.key, entry.value.asInt());
-                    }
-
-                    return (T)result;
-                }
-                if(object instanceof ObjectFloatMap){
-                    ObjectFloatMap result = (ObjectFloatMap)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject()){
-                        result.put(elementType != null ? readValue(elementType, null, Jval.valueOf(entry.key)) : entry.key, entry.value.asFloat());
-                    }
-
-                    return (T)result;
-                }
-                if(object instanceof IntMap){
-                    IntMap result = (IntMap)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject()){
-                        result.put(Integer.parseInt(entry.key), readValue(elementType, null, entry.value));
-                    }
-
-                    return (T)result;
-                }
-                if(object instanceof ObjectSet){
-                    ObjectSet result = (ObjectSet)object;
-                    Jval values = jsonData.get("values");
-                    if(values != null) for(Jval child : values.asArray())
-                        result.add(readValue(elementType, null, child));
-                    return (T)result;
-                }
-                if(object instanceof IntSet){
-                    IntSet result = (IntSet)object;
-                    Jval values = jsonData.get("values");
-                    if(values != null) for(Jval child : values.asArray())
-                        result.add(child.asInt());
-                    return (T)result;
-                }
-                if(object instanceof IntSeq){
-                    IntSeq result = (IntSeq)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject())
-                        result.add(entry.value.asInt());
-                    return (T)result;
-                }
-                if(object instanceof ArrayMap){
-                    ArrayMap result = (ArrayMap)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject())
-                        result.put(entry.key, readValue(elementType, null, entry.value));
-
-                    return (T)result;
-                }
-                if(object instanceof Map){
-                    Map result = (Map)object;
-                    for(ObjectMap.Entry<String, Jval> entry : jsonData.asObject()){
-                        if(entry.key.equals(typeName)){
-                            continue;
-                        }
-                        result.put(entry.key, readValue(elementType, null, entry.value));
-                    }
-                    return (T)result;
-                }
-
                 readFields(object, jsonData);
                 return (T)object;
             }
         }
 
-        if(type != null){
-            JsonSerializer serializer = classToSerializer.get(type);
-            if(serializer != null) return (T)serializer.read(this, jsonData, type);
-
-            if(JsonSerializable.class.isAssignableFrom(type)){
-                // A Serializable may be read as an array, string, etc, even though it will be written as an object.
-                Object object = newInstance(type);
-                ((JsonSerializable)object).read(this, jsonData);
-                return (T)object;
-            }
-        }
-
         if(jsonData.isArray()){
-            // JSON array special cases.
-            if(type == null || type == Object.class) type = (Class<T>)Seq.class;
-            if(Seq.class.isAssignableFrom(type)){
-                Seq result = type == Seq.class ? new Seq() : (Seq)newInstance(type);
-                for(Jval child : jsonData.asArray())
-                    result.add(readValue(elementType, null, child));
-                return (T)result;
-            }
-            if(IntSeq.class.isAssignableFrom(type)){
-                IntSeq result = type == IntSeq.class ? new IntSeq() : (IntSeq)newInstance(type);
-                for(Jval child : jsonData.asArray())
-                    result.add(child.asInt());
-                return (T)result;
-            }
-            if(ObjectSet.class.isAssignableFrom(type)){
-                ObjectSet result = type == ObjectSet.class ? new ObjectSet() : (ObjectSet)newInstance(type);
-                for(Jval child : jsonData.asArray())
-                    result.add(readValue(elementType, null, child));
-                return (T)result;
-            }
-            if(arc.struct.Queue.class.isAssignableFrom(type)){
-                arc.struct.Queue result = type == arc.struct.Queue.class ? new arc.struct.Queue() : (Queue)newInstance(type);
-                for(Jval child : jsonData.asArray())
-                    result.addLast(readValue(elementType, null, child));
-                return (T)result;
-            }
-            if(Collection.class.isAssignableFrom(type)){
-                Collection result = type.isInterface() ? new ArrayList() : (Collection)newInstance(type);
-                for(Jval child : jsonData.asArray())
-                    result.add(readValue(elementType, null, child));
-                return (T)result;
-            }
-            if(type.isArray()){
-                Class componentType = type.getComponentType();
-                if(elementType == null) elementType = componentType;
-                JsonArray array = jsonData.asArray();
-                Object result = java.lang.reflect.Array.newInstance(componentType, array.size);
-                int i = 0;
-                for(Jval child : array)
-                    java.lang.reflect.Array.set(result, i++, readValue(elementType, null, child));
-                return (T)result;
-            }
-            throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
+            if(!type.isArray()) throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
+            Class componentType = type.getComponentType();
+            if(elementType == null) elementType = componentType;
+            JsonArray array = jsonData.asArray();
+            Object result = java.lang.reflect.Array.newInstance(componentType, array.size);
+            int i = 0;
+            for(Jval child : array)
+                java.lang.reflect.Array.set(result, i++, readValue(elementType, null, child));
+            return (T)result;
         }
 
-        if(jsonData.isNumber()){
-            try{
-                if(type == null || type == float.class || type == Float.class) return (T)(Float)jsonData.asFloat();
-                if(type == int.class || type == Integer.class) return (T)(Integer)jsonData.asInt();
-                if(type == long.class || type == Long.class) return (T)(Long)jsonData.asLong();
-                if(type == double.class || type == Double.class) return (T)(Double)jsonData.asDouble();
-                if(type == String.class) return (T)jsonData.asString();
-                if(type == short.class || type == Short.class) return (T)(Short)jsonData.asShort();
-                if(type == byte.class || type == Byte.class) return (T)(Byte)jsonData.asByte();
-            }catch(NumberFormatException ignored){
-            }
-            jsonData = Jval.valueOf(jsonData.asString());
-        }
-
-        if(jsonData.isBoolean()){
-            try{
-                if(type == null || type == boolean.class || type == Boolean.class)
-                    return (T)(Boolean)jsonData.asBool();
-            }catch(NumberFormatException ignored){
-            }
-            jsonData = Jval.valueOf(jsonData.asString());
-        }
-
-        if(jsonData.isString()){
-            String string = jsonData.asString();
-            if(type == null || type == String.class) return (T)string;
-            try{
-                if(type == int.class || type == Integer.class) return (T)Integer.valueOf(string);
-                if(type == float.class || type == Float.class) return string.endsWith("f") ? (T)Float.valueOf(string.substring(0, string.length() - 1)) : string.endsWith("f,") ? (T)Float.valueOf(string.substring(0, string.length() - 2)) : (T)Float.valueOf(string);
-                if(type == long.class || type == Long.class) return (T)Long.valueOf(string);
-                if(type == double.class || type == Double.class) return (T)Double.valueOf(string);
-                if(type == short.class || type == Short.class) return (T)Short.valueOf(string);
-                if(type == byte.class || type == Byte.class) return (T)Byte.valueOf(string);
-            }catch(NumberFormatException ignored){
-            }
-            if(type == boolean.class || type == Boolean.class) return (T)Boolean.valueOf(string);
-            if(type == char.class || type == Character.class) return (T)(Character)string.charAt(0);
-            if(Enum.class.isAssignableFrom(type)){
-                Enum result = enumValue(type, string);
-                if(result != null) return (T)result;
-            }
-            if(type == CharSequence.class) return (T)string;
-            throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
-        }
-
-        return null;
+        return readPrimitive(type, jsonData);
     }
 
-    private Enum enumValue(Class type, String string){
+    public <T> T readPrimitive(Class<T> type, Jval jsonData){
+        if(jsonData.isNull()) return null;
+        Class<?> boxed = type == null || type == Object.class ? null : Reflect.box(type);
+        // Read as float if type is unknown and data is a number
+        if(boxed == null) return (T)(jsonData.isNumber() ? (Object)jsonData.asFloat() : jsonData.value());
+        if(boxed == Number.class && jsonData.isNumber() || boxed == Boolean.class && jsonData.isBoolean()) return (T)jsonData.value();
+
+        String string = jsonData.asString();
+        if(boxed == String.class || boxed == CharSequence.class) return (T)string;
+        if(boxed == Boolean.class) return (T)Boolean.valueOf(string);
+        if(boxed == Character.class && !string.isEmpty()) return (T)(Character)string.charAt(0);
+        if(boxed == Float.class && string.endsWith("f,")) jsonData = Jval.valueOf(string.substring(0, string.length() - 2));
+
+        // The number methods of a string parse it
+        try{
+            if(boxed == Integer.class) return (T)(Integer)jsonData.asInt();
+            if(boxed == Float.class) return (T)(Float)jsonData.asFloat();
+            if(boxed == Long.class) return (T)(Long)jsonData.asLong();
+            if(boxed == Double.class) return (T)(Double)jsonData.asDouble();
+            if(boxed == Short.class) return (T)(Short)jsonData.asShort();
+            if(boxed == Byte.class) return (T)(Byte)jsonData.asByte();
+        }catch(RuntimeException ignored){}
+        throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
+    }
+
+    protected @Nullable Enum enumValue(Class type, String string){
         ObjectMap<String, Enum> values = classToEnumConstants.get(type);
         if(values == null){
             Enum[] constants = (Enum[])type.getEnumConstants();
             values = new ObjectMap<>(constants.length);
-            for(Enum e : constants) values.put(convertToString(e), e);
+            for(Enum e : constants) values.put(plainString(e), e);
             classToEnumConstants.put(type, values);
         }
         return values.get(string);
@@ -1125,7 +880,9 @@ public class Json{
         try{
             type = (Class<T>)Class.forName(className);
             if(allowNonSerializableClasses || JsonSerializable.class.isAssignableFrom(type) || AllowSerialization.class.isAssignableFrom(type)
-                || type == String.class || type == Long.class || type == Integer.class || type == Short.class || type == Byte.class|| type == Boolean.class || type == Character.class){
+                || type == String.class || Reflect.isWrapper(type)
+                || className.startsWith("java.util.") && (Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type))
+                || className.startsWith("arc.struct.") && inheritType(defaultInheritSerializers, type) != null){
                 nameToClass.put(className, type);
                 return type;
             }else{
@@ -1136,14 +893,48 @@ public class Json{
         }
     }
 
-    private String convertToString(Enum e){
-        return enumNames ? e.name() : e.toString();
-    }
-
-    protected String convertToString(Object object){
-        if(object instanceof Enum) return convertToString((Enum)object);
+    /** @return the name of an enum or a class, else the string of the object. */
+    protected String plainString(Object object){
+        if(object instanceof Enum) return enumNames ? ((Enum)object).name() : object.toString();
         if(object instanceof Class) return ((Class)object).getName();
         return String.valueOf(object);
+    }
+
+    protected String convertToString(Object object, Class knownType){
+        if(object != null){
+            JsonSerializer serializer = findSerializer(findActualType(object.getClass()));
+            if(serializer != null) return serializer.toKey(this, object, findActualType(knownType));
+        }
+        return plainString(object);
+    }
+
+    protected <T> T convertFromString(String value, Class type){
+        if(value == null) return null;
+        if(type == null || type == String.class || type == CharSequence.class || type == Object.class) return (T)value;
+        JsonSerializer serializer = findSerializer(type);
+        if(serializer != null) return (T)serializer.fromKey(this, value, type);
+        return readValue((Class<T>)type, null, Jval.valueOf(value));
+    }
+
+    protected boolean isTypeField(String name){
+        return typeName != null && typeName.equals(name);
+    }
+
+    /** Creates the default type directly, else the specified type with {@link #newInstance(Class)}. */
+    protected <T> T newInstance(Class type, Class<?> defaultType, Prov<T> creator){
+        return type == defaultType || type.isInterface() && type.isAssignableFrom(defaultType) ? creator.get() : (T)newInstance(type);
+    }
+
+    /** @return the class, or its parent for an anonymous class. */
+    protected static Class findActualType(Class type){
+        while(type != null && type.isAnonymousClass()) type = type.getSuperclass();
+        return type;
+    }
+
+    protected static void checkKnownType(Class actualType, Class knownType, Class baseType){
+        if(knownType != null && actualType != knownType && actualType != baseType)
+            throw new SerializationException("Serialization of a " + baseType.getSimpleName() + " other than the known type is not supported.\n"
+            + "Known type: " + knownType + "\nActual type: " + actualType);
     }
 
     protected Object newInstance(Class type){
@@ -1189,8 +980,12 @@ public class Json{
     }
 
     public interface JsonSerializer<T>{
-        void write(Json json, JsonWriter writer, T object, Class knownType);
-        T read(Json json, Jval jsonData, Class type);
+        void write(Json json, JsonWriter writer, T object, Class knownType, Class elementType, Class keyType);
+        T read(Json json, Jval jsonData, Class type, Class elementType, Class keyType);
+
+        default String toKey(Json json, T object, Class knownType){ return json.plainString(object); }
+        //TODO: use Json#fromJson instead?
+        default T fromKey(Json json, String key, Class type){ return read(json, Jval.valueOf(key), type, null, null); }
     }
 
     public interface JsonSerializable{
@@ -1204,31 +999,257 @@ public class Json{
         public @Nullable Class keyType;
 
         public FieldMetadata(Field field){
-            boolean isMap = ObjectMap.class.isAssignableFrom(field.getType()) || Map.class.isAssignableFrom(field.getType()) || ArrayMap.class.isAssignableFrom(field.getType());
+            Class type = field.getType();
+            boolean isMap = ObjectMap.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type) || ArrayMap.class.isAssignableFrom(type);
+            Type[] types = typeArguments(field);
 
             this.field = field;
-            this.elementType = getElementType(field, isMap ? 1 : 0);
-            keyType = isMap ? getElementType(field, 0) : null;
+            elementType = typeArgument(types, isMap ? 1 : 0);
+            keyType = isMap ? typeArgument(types, 0) : null;
         }
     }
 
-    static Class getElementType(Field field, int index){
-        Type genericType = field.getGenericType();
-        if(genericType instanceof ParameterizedType){
-            Type[] actualTypes = ((ParameterizedType)genericType).getActualTypeArguments();
-            if(actualTypes.length - 1 >= index){
-                Type actualType = actualTypes[index];
-                if(actualType instanceof Class)
-                    return (Class)actualType;
-                else if(actualType instanceof ParameterizedType)
-                    return (Class)((ParameterizedType)actualType).getRawType();
-                else if(actualType instanceof GenericArrayType){
-                    Type componentType = ((GenericArrayType)actualType).getGenericComponentType();
-                    if(componentType instanceof Class)
-                        return java.lang.reflect.Array.newInstance((Class)componentType, 0).getClass();
+    static Class typeArgument(Type[] types, int index){
+        return index < types.length ? rawClass(types[index]) : null;
+    }
+
+    static Class rawClass(Type type){
+        if(type instanceof Class) return (Class)type;
+        if(type instanceof ParameterizedType) return (Class)((ParameterizedType)type).getRawType();
+        if(!(type instanceof GenericArrayType)) return null;
+        Class component = rawClass(((GenericArrayType)type).getGenericComponentType());
+        return component == null ? null : java.lang.reflect.Array.newInstance(component, 0).getClass();
+    }
+
+    /** @return the type arguments of the field type, resolved for the built-in struct it inherits if any (e.g. String for a StringMap). */
+    static Type[] typeArguments(Field field){
+        Class type = field.getType(), struct = inheritType(defaultInheritSerializers, type);
+        Type generic = field.getGenericType();
+        Type[] arguments = generic instanceof ParameterizedType ? ((ParameterizedType)generic).getActualTypeArguments() : type.getTypeParameters();
+        return defaultInheritSerializers.get(struct) instanceof StructSerializer ? typeArguments(type, arguments, struct) : arguments;
+    }
+
+    /** @return the type arguments of the parent, resolved from the ones of the type when possible. */
+    static Type[] typeArguments(Class type, Type[] arguments, Class parent){
+        if(type == parent) return arguments;
+        Type[] interfaces = type.getGenericInterfaces();
+        for(int i = -1; i < interfaces.length; i++){
+            Type direct = i == -1 ? type.getGenericSuperclass() : interfaces[i];
+            Class raw = rawClass(direct);
+            if(raw == null || !parent.isAssignableFrom(raw)) continue;
+            if(!(direct instanceof ParameterizedType)) return typeArguments(raw, raw.getTypeParameters(), parent); // raw parent, so unknown
+            Type[] directArguments = ((ParameterizedType)direct).getActualTypeArguments().clone();
+            TypeVariable[] variables = type.getTypeParameters();
+            for(int j = 0; j < directArguments.length; j++) directArguments[j] = resolve(directArguments[j], variables, arguments);
+            return typeArguments(raw, directArguments, parent);
+        }
+        return arguments;
+    }
+
+    static Type resolve(Type type, TypeVariable[] variables, Type[] values){
+        if(type instanceof GenericArrayType){
+            Class component = rawClass(resolve(((GenericArrayType)type).getGenericComponentType(), variables, values));
+            return component == null ? type : java.lang.reflect.Array.newInstance(component, 0).getClass();
+        }
+        for(int i = 0; i < variables.length; i++){
+            if(variables[i] == type && i < values.length) return values[i];
+        }
+        return type;
+    }
+
+    /** How a struct is written. */
+    public enum StructLayout{
+        /** An object of entries, with the type if needed. */
+        map(null),
+        /** An array of items, which can't hold the type. */
+        array(null),
+        /** An object with the type if needed, and the array of items as {@code values}. */
+        values("values"),
+        /** An array of items, or an object with {@code items} and the type when needed. */
+        items("items");
+
+        public final @Nullable String wrapper;
+
+        StructLayout(@Nullable String wrapper){
+            this.wrapper = wrapper;
+        }
+    }
+
+    /** Serializer for a list or a map. */
+    public static class StructSerializer<S> implements JsonSerializer<S>{
+        /** The type created directly, and assumed when writing without known type. */
+        public final Class<?> defaultType;
+        public final StructLayout layout;
+        /** Types of the elements and of the keys of a struct of primitives, replacing the given ones, or null. */
+        public final @Nullable Class fixedElementType, fixedKeyType;
+        public final Prov<S> creator;
+        public final ItemsWriter<S> writer;
+        public final ItemReader<S> reader;
+
+        public StructSerializer(Class<?> defaultType, Prov<S> creator, StructLayout layout, @Nullable Class fixedElementType,
+                                @Nullable Class fixedKeyType, ItemsWriter<S> writer, ItemReader<S> reader){
+            this.defaultType = defaultType;
+            this.creator = creator;
+            this.layout = layout;
+            this.fixedElementType = fixedElementType;
+            this.fixedKeyType = fixedKeyType;
+            this.writer = writer;
+            this.reader = reader;
+        }
+
+        public static <S> StructSerializer<S> list(Class<?> defaultType, Prov<S> creator, StructLayout layout, Cons2<S, Cons> each, Cons2<S, Object> add){
+            return list(defaultType, creator, layout, null, each, add);
+        }
+
+        public static <S> StructSerializer<S> list(Class<?> defaultType, Prov<S> creator, StructLayout layout, @Nullable Class elementType,
+                                                   Cons2<S, Cons> each, Cons2<S, Object> add){
+            return new StructSerializer<>(defaultType, creator, layout, elementType, null,
+                (j, w, l, e, k) -> each.get(l, item -> j.writeValue(w, item, e, null)),
+                (j, l, name, child, e, k) -> add.get(l, j.readValue(e, null, child)));
+        }
+
+        public static <S> StructSerializer<S> map(Class<?> defaultType, Prov<S> creator, Cons2<S, Cons2> each, Cons3<S, Object, Object> put){
+            return map(defaultType, creator, null, null, each, put);
+        }
+
+        public static <S> StructSerializer<S> map(Class<?> defaultType, Prov<S> creator, @Nullable Class keyType, @Nullable Class valueType,
+                                                  Cons2<S, Cons2> each, Cons3<S, Object, Object> put){
+            return new StructSerializer<>(defaultType, creator, StructLayout.map, valueType, keyType,
+                (j, w, m, e, k) -> each.get(m, (key, value) -> j.writeValue(w, j.convertToString(key, k), value, e)),
+                (j, m, name, child, e, k) -> put.get(m, j.convertFromString(name, k), j.readValue(e, null, child)));
+        }
+
+        /** @return the fixed type of the elements, else the given one. */
+        public Class elementType(Class elementType){
+            return fixedElementType != null ? fixedElementType : elementType;
+        }
+
+        /** @return the fixed type of the keys, else the given one, else the given element type if the type of the elements is fixed. */
+        public Class keyType(Class elementType, Class keyType){
+            if(fixedKeyType != null) return fixedKeyType;
+            return keyType == null && fixedElementType != null ? elementType : keyType;
+        }
+
+        /** @return the struct written as JSON, so a struct used as a key of a map can be read back. */
+        @Override
+        public String toKey(Json json, S object, Class knownType){
+            return json.toJson(object, knownType);
+        }
+
+        @Override
+        public S fromKey(Json json, String key, Class type){
+            return json.fromJson((Class<S>)type, key);
+        }
+
+        @Override
+        public void write(Json json, JsonWriter writer, S object, Class knownType, Class elementType, Class keyType){
+            Class actualType = findActualType(object.getClass());
+            boolean array = layout != StructLayout.map;
+            boolean wrapped = layout == StructLayout.map || layout == StructLayout.values ||
+                layout == StructLayout.items && json.isTypeNameSet() && actualType != defaultType && knownType != actualType;
+
+            if(wrapped) json.writeObjectStart(writer, actualType, knownType != null ? knownType : defaultType);
+            else if(layout == StructLayout.array) checkKnownType(actualType, knownType, defaultType);
+            if(array && wrapped) writer.writeArrayStart(layout.wrapper);
+            else if(array) writer.writeArrayStart();
+            this.writer.write(json, writer, object, elementType(elementType), keyType(elementType, keyType));
+            if(array) writer.writeArrayEnd();
+            if(wrapped) json.writeObjectEnd(writer);
+        }
+
+        @Override
+        public S read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
+            if(jsonData.isNull()) return null;
+            S result = json.newInstance(type, defaultType, creator);
+            // A wrapped array can also be read bare
+            Jval items = layout.wrapper != null && jsonData.isObject() ? jsonData.get(layout.wrapper) : jsonData;
+            if(items == null){
+                if(layout == StructLayout.values) return result;
+                throw new SerializationException("Unable to convert object to struct: " + jsonData + " (" + type.getName() + ")");
+            }
+
+            Class elements = elementType(elementType), keys = keyType(elementType, keyType);
+            if(items.isObject()){
+                for(ObjectMap.Entry<String, Jval> entry : items.asObject()){
+                    if(layout != StructLayout.map || !json.isTypeField(entry.key))
+                        reader.read(json, result, entry.key, entry.value, elements, keys);
+                }
+            }else if(items.isArray()){
+                for(Jval child : items.asArray())
+                    reader.read(json, result, null, child, elements, keys);
+            }else{
+                throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
+            }
+            return result;
+        }
+
+        public interface ItemsWriter<S>{
+            void write(Json json, JsonWriter writer, S struct, Class elementType, Class keyType);
+        }
+
+        public interface ItemReader<S>{
+            /** @param name The key of an entry, or null for an item of an array. */
+            void read(Json json, S struct, @Nullable String name, Jval child, Class elementType, Class keyType);
+        }
+    }
+
+    // Default serializers
+    static{
+        // Lists
+        putInheritSerializer(defaultInheritSerializers, Seq.class,
+            StructSerializer.list(Seq.class, Seq::new, StructLayout.array, Seq::each, Seq::add));
+        putInheritSerializer(defaultInheritSerializers, Queue.class,
+            StructSerializer.list(Queue.class, Queue::new, StructLayout.array, Queue::each, Queue::addLast));
+        putInheritSerializer(defaultInheritSerializers, IntSeq.class,
+            StructSerializer.list(IntSeq.class, IntSeq::new, StructLayout.array, Integer.class, (s, c) -> s.each(c::get), (s, v) -> s.add((Integer)v)));
+        putInheritSerializer(defaultInheritSerializers, ObjectSet.class,
+            StructSerializer.list(ObjectSet.class, ObjectSet::new, StructLayout.values, ObjectSet::each, ObjectSet::add));
+        putInheritSerializer(defaultInheritSerializers, IntSet.class,
+            StructSerializer.list(IntSet.class, IntSet::new, StructLayout.values, Integer.class, (s, c) -> s.each(c::get), (s, v) -> s.add((Integer)v)));
+        putInheritSerializer(defaultInheritSerializers, Collection.class,
+            StructSerializer.<Collection>list(ArrayList.class, ArrayList::new, StructLayout.items, Structs::each, Collection::add));
+
+        // Maps
+        putInheritSerializer(defaultInheritSerializers, ObjectMap.class,
+            StructSerializer.map(ObjectMap.class, ObjectMap::new, ObjectMap::each, ObjectMap::put));
+        putInheritSerializer(defaultInheritSerializers, ArrayMap.class,
+            StructSerializer.map(ArrayMap.class, ArrayMap::new, ArrayMap::each, ArrayMap::put));
+        putInheritSerializer(defaultInheritSerializers, Map.class,
+            StructSerializer.<Map>map(HashMap.class, HashMap::new, (m, c) -> Structs.each(((Map<?, ?>)m).entrySet(), e -> c.get(e.getKey(), e.getValue())), Map::put));
+        putInheritSerializer(defaultInheritSerializers, IntMap.class,
+            StructSerializer.map(IntMap.class, IntMap::new, Integer.class, null, IntMap::each, (m, k, v) -> m.put((Integer)k, v)));
+        putInheritSerializer(defaultInheritSerializers, ObjectIntMap.class,
+            StructSerializer.map(ObjectIntMap.class, ObjectIntMap::new, null, Integer.class, ObjectIntMap::each, (m, k, v) -> m.put(k, (Integer)v)));
+        putInheritSerializer(defaultInheritSerializers, ObjectFloatMap.class,
+            StructSerializer.map(ObjectFloatMap.class, ObjectFloatMap::new, null, Float.class, ObjectFloatMap::each, (m, k, v) -> m.put(k, (Float)v)));
+
+        // Enums
+        putInheritSerializer(defaultInheritSerializers, Enum.class, new JsonSerializer<Enum>(){
+            @Override
+            public void write(Json json, JsonWriter writer, Enum object, Class knownType, Class elementType, Class keyType){
+                Class actualType = findActualType(object.getClass());
+                if(json.isTypeNameSet() && (knownType == null || knownType != actualType)){
+                    // Ensures that enums with specific implementations serialize correctly.
+                    if(actualType.getEnumConstants() == null) actualType = actualType.getSuperclass();
+                    json.writeObjectStart(writer, actualType, null);
+                    writer.name("value");
+                    writer.value(json.plainString(object));
+                    json.writeObjectEnd(writer);
+                }else{
+                    writer.value(json.plainString(object));
                 }
             }
-        }
-        return null;
+
+            @Override
+            public Enum read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
+                if(jsonData.isNull()) return null;
+                if(jsonData.isObject()) jsonData = jsonData.get("value");
+                if(jsonData == null || jsonData.isNull()) return null;
+                Class enumType = type.getEnumConstants() == null ? type.getSuperclass() : type;
+                Enum found = json.enumValue(enumType, jsonData.asString());
+                if(found != null) return found;
+                throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
+            }
+        });
     }
 }

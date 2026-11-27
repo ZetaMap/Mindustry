@@ -9,7 +9,7 @@ class JvalWriter{
 
     static void writeJson(Jval value, boolean format, boolean includeQuotes, Writer tw, int level) throws IOException{
         boolean following = false;
-        switch(value.getType()){
+        switch(value.type()){
             case object:
                 JsonMap obj = value.asObject();
                 tw.write('{');
@@ -26,7 +26,7 @@ class JvalWriter{
                     }
 
                     Jval v = pair.value;
-                    Jtype vType = v.getType();
+                    Jtype vType = v.type();
                     if(format && vType != Jtype.array && vType != Jtype.object) tw.write(" ");
                     writeJson(v, format, includeQuotes, tw, level + 1);
                     following = true;
@@ -41,7 +41,7 @@ class JvalWriter{
                 for(int i = 0; i < n; i++){
                     if(following) tw.write(",");
                     Jval v = arr.get(i);
-                    Jtype vType = v.getType();
+                    Jtype vType = v.type();
                     if(vType != Jtype.array && format) nl(tw, level + 1);
                     writeJson(v, format, includeQuotes, tw, level + 1);
                     following = true;
@@ -62,10 +62,21 @@ class JvalWriter{
                 }
 
                 break;
+            case number:
+                // NaN and Infinity aren't valid JSON numbers
+                boolean quoted = includeQuotes && !isFinite(value.asDouble());
+                if(quoted) tw.write('"');
+                tw.write(value.toString());
+                if(quoted) tw.write('"');
+                break;
             default:
                 tw.write(value.toString());
                 break;
         }
+    }
+
+    static boolean isFinite(double value){
+        return !Double.isNaN(value) && !Double.isInfinite(value);
     }
 
     static void writeHjson(Jval value, Writer tw, int level, String separator, boolean noIndent) throws IOException{
@@ -75,7 +86,7 @@ class JvalWriter{
             return;
         }
 
-        switch(value.getType()){
+        switch(value.type()){
             case object:
                 JsonMap obj = value.asObject();
                 if(!noIndent){

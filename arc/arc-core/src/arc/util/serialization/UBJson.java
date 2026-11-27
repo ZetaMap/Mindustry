@@ -3,12 +3,24 @@ package arc.util.serialization;
 import arc.files.*;
 import arc.struct.*;
 import arc.util.*;
+import arc.util.io.*;
 import arc.util.serialization.Jval.*;
 
 import java.io.*;
+import java.util.*;
+import java.util.zip.*;
 
 /** Reads UBJSON from a stream into a {@link Jval} tree. */
 public class UBJson{
+
+    /** Writes the value to the file, compressed with zlib or not. */
+    public static void write(Jval value, Fi file, boolean compressed){
+        try(OutputStream out = compressed ? new FastDeflaterOutputStream(file.write(false, 8192)) : file.write(false, 8192)){
+            write(value, out);
+        }catch(IOException e){
+            throw new ArcRuntimeException("Error writing file: " + file, e);
+        }
+    }
 
     public static void write(Jval value, OutputStream output) throws IOException{
         DataOutputStream out = output instanceof DataOutputStream ? (DataOutputStream)output : new DataOutputStream(output);
@@ -17,7 +29,7 @@ public class UBJson{
     }
 
     private static void writeValue(Jval value, DataOutputStream out) throws IOException{
-        switch(value.getType()){
+        switch(value.type()){
             case object:
                 writeObject(value, out);
                 break;
@@ -28,7 +40,8 @@ public class UBJson{
                 writeString(value.asString(), out);
                 break;
             case number:
-                writeNumber(value.asDouble(), out);
+                if(value.isLong()) writeLong(value.asLong(), out);
+                else writeDouble(value.asDouble(), out);
                 break;
             case bool:
                 out.writeByte(value.isTrue() ? 'T' : 'F');
@@ -76,34 +89,48 @@ public class UBJson{
         }
     }
 
-    private static void writeNumber(double value, DataOutputStream out) throws IOException{
-        if(value == Math.rint(value) && !Double.isInfinite(value)){
-            long l = (long)value;
-            if(l >= Byte.MIN_VALUE && l <= Byte.MAX_VALUE){
-                out.writeByte('i');
-                out.writeByte((int)l);
-            }else if(l >= Short.MIN_VALUE && l <= Short.MAX_VALUE){
-                out.writeByte('I');
-                out.writeShort((int)l);
-            }else if(l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE){
-                out.writeByte('l');
-                out.writeInt((int)l);
-            }else{
-                out.writeByte('L');
-                out.writeLong(l);
-            }
+    private static void writeLong(long value, DataOutputStream out) throws IOException{
+        if(value >= Byte.MIN_VALUE && value <= Byte.MAX_VALUE){
+            out.writeByte('i');
+            out.writeByte((int)value);
+        }else if(value >= Short.MIN_VALUE && value <= Short.MAX_VALUE){
+            out.writeByte('I');
+            out.writeShort((int)value);
+        }else if(value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE){
+            out.writeByte('l');
+            out.writeInt((int)value);
+        }else{
+            out.writeByte('L');
+            out.writeLong(value);
+        }
+    }
+
+    private static void writeDouble(double value, DataOutputStream out) throws IOException{
+        if(value == (long)value){
+            writeLong((long)value, out);
+        }else if(value == (float)value){
+            out.writeByte('d');
+            out.writeFloat((float)value);
         }else{
             out.writeByte('D');
             out.writeDouble(value);
         }
     }
 
+    /** Reads the file, compressed with zlib or not. */
     public static Jval read(Fi file){
-        try(InputStream in = file.read(8192)){
+        try(InputStream in = isCompressed(file) ? new InflaterInputStream(file.read(8192)) : file.read(8192)){
             return read(in);
         }catch(IOException e){
             throw new ArcRuntimeException("Error parsing file: " + file, e);
         }
+    }
+
+    /** @return whether the file starts with a zlib header. UBJSON never starts with 'x' (0x78). */
+    private static boolean isCompressed(Fi file){
+        byte[] header = new byte[2];
+        return file.readBytes(header, 0, 2) == 2 && header[0] == 0x78
+            && (header[1] == 0x01 || header[1] == 0x5E || header[1] == (byte)0x9C || header[1] == (byte)0xDA);
     }
 
     public static Jval read(InputStream input) throws IOException{
@@ -118,11 +145,11 @@ public class UBJson{
             case '{':
                 return readObject(in);
             case 'Z':
-                return Jval.nullValue;
+                return Jval.NULL;
             case 'T':
-                return Jval.trueValue;
+                return Jval.TRUE;
             case 'F':
-                return Jval.falseValue;
+                return Jval.FALSE;
             case 'B':
             case 'U':
                 return Jval.valueOf(readUChar(in));
@@ -175,9 +202,17 @@ public class UBJson{
     }
 
     private static String readBytes(DataInputStream in, long size) throws IOException{
-        byte[] data = new byte[(int)size];
-        in.readFully(data);
-        return new String(data, Strings.utf8);
+        if(size < 0 || size > Integer.MAX_VALUE - 8) throw new IOException("Invalid string length: " + size);
+        int length = (int)size;
+        byte[] data = new byte[Math.min(length, 1 << 16)];
+        int read = 0;
+        while(read < length){
+            if(read == data.length) data = Arrays.copyOf(data, (int)Math.min(length, data.length * 2L));
+            int n = in.read(data, read, data.length - read);
+            if(n < 0) throw new EOFException("Unexpected end of data, " + (length - read) + " bytes of string remaining.");
+            read += n;
+        }
+        return new String(data, 0, length, Strings.utf8);
     }
 
     private static long readSize(DataInputStream in, byte type) throws IOException{

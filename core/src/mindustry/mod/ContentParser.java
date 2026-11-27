@@ -413,7 +413,7 @@ public class ContentParser{
         }
 
         @Override
-        public <T> T readValue(Class<T> type, Class elementType, Jval jsonData, Class keyType){
+        public <T> T readValue(Class<T> type, Class elementType, Class keyType, Jval jsonData){
             T t = internalRead(type, elementType, jsonData, keyType);
             if(t != null && !Reflect.isWrapper(t.getClass()) && (type == null || !type.isPrimitive())){
                 checkNullFields(t);
@@ -491,7 +491,7 @@ public class ContentParser{
                 }
             }
 
-            return super.readValue(type, elementType, jsonData, keyType);
+            return super.readValue(type, elementType, keyType, jsonData);
         }
     };
 
@@ -1199,7 +1199,7 @@ public class ContentParser{
             }
             Field field = metadata.field;
             try{
-                field.set(object, parser.readValue(field.getType(), metadata.elementType, child, metadata.keyType));
+                field.set(object, parser.readValue(field.getType(), metadata.elementType, metadata.keyType, child));
             }catch(IllegalAccessException ex){
                 throw new SerializationException("Error accessing field: " + field.getName() + " (" + type.getName() + ")", ex);
             }catch(SerializationException ex){

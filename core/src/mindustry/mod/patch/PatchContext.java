@@ -66,7 +66,7 @@ public class PatchContext{
 
         parser.listeners.add((t, data, result) -> created(owner, result));
         try{
-            return parser.getJson().readValue(type.type, type.elementType, json, type.keyType);
+            return parser.getJson().readValue(type.type, type.elementType, type.keyType, json);
         }finally{
             parser.listeners.pop();
         }

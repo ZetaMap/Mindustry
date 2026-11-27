@@ -158,7 +158,8 @@ public class StringJsonWriter extends Writer implements JsonWriter{
             Number number = (Number)value;
             long longValue = number.longValue();
             if(number.doubleValue() == longValue) return Long.toString(longValue);
-            return number.toString();
+            // NaN and Infinity aren't valid JSON numbers
+            if(JvalWriter.isFinite(number.doubleValue())) return number.toString();
         }
         if(value instanceof Boolean) return value.toString();
 

@@ -10,9 +10,10 @@ import java.io.*;
  * Output can be converted to standard JSON. This class is heavily based upon the Hjson Java implementation.*/
 public interface Jval{
     Jval
-    trueValue = new JsonBool(true),
-    falseValue = new JsonBool(false),
-    nullValue = new JsonNull();
+    TRUE = new JsonBool(true),
+    FALSE = new JsonBool(false),
+    NULL = new JsonNull(),
+    ZERO = new JsonLong(0);
 
     static JsonMap newObject(){
         return new JsonMap();
@@ -69,21 +70,36 @@ public interface Jval{
     static Jval valueOf(long value){ return new JsonLong(value); }
     static Jval valueOf(float value){ return new JsonDouble(value); }
     static Jval valueOf(double value){ return new JsonDouble(value); }
-    static Jval valueOf(String string){ return string == null ? nullValue : new JsonString(string); }
-    static Jval valueOf(boolean value){ return value ? trueValue : falseValue; }
+    static Jval valueOf(String string){ return string == null ? NULL : new JsonString(string); }
+    static Jval valueOf(boolean value){ return value ? TRUE : FALSE; }
     /** Buckets any Number into a long or double value, depending on its kind. */
     static Jval valueOf(Number value){ return value instanceof Float || value instanceof Double ? valueOf(value.doubleValue()) : valueOf(value.longValue()); }
 
-    Jtype getType();
+    /** Generic maker. */
+    static Jval valueOf(Object value){
+        if(value == null) return NULL;
+        if(value instanceof Jval) return (Jval)value;
+        if(value instanceof Number) return valueOf((Number)value);
+        if(value instanceof Boolean) return valueOf((boolean)(Boolean)value);
+        if(value instanceof String || value instanceof Character) return valueOf(value.toString());
+        throw new IllegalArgumentException("Invalid object type: " + value.getClass().getName());
+    }
 
-    default boolean isObject(){ return getType() == Jtype.object; }
-    default boolean isArray(){ return getType() == Jtype.array; }
-    default boolean isNumber(){ return getType() == Jtype.number; }
-    default boolean isString(){ return getType() == Jtype.string; }
-    default boolean isBoolean(){ return getType() == Jtype.bool; }
-    default boolean isTrue(){ return this == trueValue; }
-    default boolean isFalse(){ return this == falseValue; }
-    default boolean isNull(){ return getType() == Jtype.nil; }
+    Jtype type();
+
+    /** @return the underlying value. */
+    @Nullable Object value();
+
+    default boolean isObject(){ return type() == Jtype.object; }
+    default boolean isArray(){ return type() == Jtype.array; }
+    default boolean isNumber(){ return type() == Jtype.number; }
+    default boolean isLong(){ return this instanceof JsonLong; }
+    default boolean isDouble(){ return this instanceof JsonDouble; }
+    default boolean isString(){ return type() == Jtype.string; }
+    default boolean isBoolean(){ return type() == Jtype.bool; }
+    default boolean isTrue(){ return this == TRUE; }
+    default boolean isFalse(){ return this == FALSE; }
+    default boolean isNull(){ return type() == Jtype.nil; }
 
     default JsonMap asObject(){ throw new UnsupportedOperationException("Not an object: " + this); }
     default JsonArray asArray(){ throw new UnsupportedOperationException("Not an array: " + this); }
@@ -314,6 +330,15 @@ public interface Jval{
         buffer.flush();
     }
 
+    /** Writes the JSON/Hjson representation of this value to the file, using the given formatting. */
+    default void writeTo(Fi file, Jformat format){
+        try(Writer writer = file.writer(false)){
+            writeTo(writer, format);
+        }catch(IOException e){
+            throw new ArcRuntimeException("Error writing file: " + file, e);
+        }
+    }
+
     /**
      * Returns the JSON/Hjson string for this value using the given formatting.
      * @param format controls the formatting
@@ -333,11 +358,12 @@ public interface Jval{
     /** Holds a true/false value; true and false are the shared singleton instances. */
     class JsonBool implements Jval{
         private final boolean value;
+        public JsonBool(boolean value){ this.value = value; }
 
-        JsonBool(boolean value){ this.value = value; }
-
-        @Override public Jtype getType(){ return Jtype.bool; }
+        @Override public Jtype type(){ return Jtype.bool; }
+        @Override public Boolean value(){ return value; }
         @Override public boolean asBool(){ return value; }
+        @Override public String asString(){ return toString(); }
         @Override public String toString(){ return value ? "true" : "false"; }
         @Override public boolean equals(Object o){ return o instanceof JsonBool && ((JsonBool)o).value == value; }
         @Override public int hashCode(){ return Boolean.hashCode(value); }
@@ -346,10 +372,10 @@ public interface Jval{
     /** Holds an integral number as a raw, unboxed long. */
     class JsonLong implements Jval{
         private final long value;
+        public JsonLong(long value){ this.value = value; }
 
-        JsonLong(long value){ this.value = value; }
-
-        @Override public Jtype getType(){ return Jtype.number; }
+        @Override public Jtype type(){ return Jtype.number; }
+        @Override public Long value(){ return value; }
         @Override public byte asByte(){ return (byte)value; }
         @Override public short asShort(){ return (short)value; }
         @Override public int asInt(){ return (int)value; }
@@ -365,21 +391,27 @@ public interface Jval{
     /** Holds a floating-point number as a raw, unboxed double. */
     class JsonDouble implements Jval{
         private final double value;
+        public JsonDouble(double value){ this.value = value; }
 
-        JsonDouble(double value){ this.value = value; }
-
-        @Override public Jtype getType(){ return Jtype.number; }
+        @Override public Jtype type(){ return Jtype.number; }
+        @Override public Double value(){ return value; }
         @Override public byte asByte(){ return (byte)value; }
         @Override public short asShort(){ return (short)value; }
         @Override public int asInt(){ return (int)value; }
         @Override public long asLong(){ return (long)value; }
         @Override public float asFloat(){ return (float)value; }
         @Override public double asDouble(){ return value; }
-        @Override public String asString(){ return String.valueOf(value); }
+        @Override
+        public String asString(){
+            // Try to use float first to avoid the double widened
+            float f = (float)value;
+            if(f == value && (Float.floatToRawIntBits(f) & 0x7fffffff) != 0x15ae43fd) return Float.toString(f);
+            return Double.toString(value);
+        }
 
         @Override
         public String toString(){
-            String s = Double.toString(value);
+            String s = asString();
             if(s.endsWith(".0")) s = s.substring(0, s.length() - 2);
             return s.replace('E', 'e');
         }
@@ -391,10 +423,10 @@ public interface Jval{
     /** Holds a string value. */
     class JsonString implements Jval{
         private final String value;
+        public JsonString(String value){ this.value = value; }
 
-        JsonString(String value){ this.value = value; }
-
-        @Override public Jtype getType(){ return Jtype.string; }
+        @Override public Jtype type(){ return Jtype.string; }
+        @Override public String value(){ return value; }
         @Override public String asString(){ return value; }
         @Override public byte asByte(){ return Byte.parseByte(value); }
         @Override public short asShort(){ return Short.parseShort(value); }
@@ -410,9 +442,10 @@ public interface Jval{
 
     /** Holds no value at all; represents JSON null. */
     class JsonNull implements Jval{
-        JsonNull(){}
+        public JsonNull(){}
 
-        @Override public Jtype getType(){ return Jtype.nil; }
+        @Override public Jtype type(){ return Jtype.nil; }
+        @Override public Object value(){ return null; }
         @Override public @Nullable String asString(){ return null; }
         @Override public String toString(){ return "null"; }
         @Override public boolean equals(Object o){ return o instanceof JsonNull; }
@@ -421,13 +454,11 @@ public interface Jval{
 
     /** Alias class of whatever is used to store json maps (objects). */
     class JsonMap extends ArrayMap<String, Jval> implements Jval{
+        //maps have no capacity until actually used; this calls resize() after the first put(), but that's fine, there is no initial allocation with 0 capacity
+        public JsonMap(){ super(0); }
 
-        public JsonMap(){
-            //maps have no capacity until actually used; this calls resize() after the first put(), but that's fine, there is no initial allocation with 0 capacity
-            super(0);
-        }
-
-        @Override public Jtype getType(){ return Jtype.object; }
+        @Override public Jtype type(){ return Jtype.object; }
+        @Override public JsonMap value(){ return this; }
         @Override public JsonMap asObject(){ return this; }
         @Override public String toString(){ return toString(Jformat.minimal); }
 
@@ -446,7 +477,7 @@ public interface Jval{
         @Override
         public void add(String name, Jval val){
             if(name == null) throw new NullPointerException("name is null");
-            put(name, val == null ? nullValue : val);
+            put(name, val == null ? NULL : val);
         }
 
         /** Puts a value without checking if it's in the map first. This is unsafe, but prevents O(n) put. */
@@ -460,10 +491,7 @@ public interface Jval{
 
     /** Alias class of json arrays. */
     class JsonArray extends Seq<Jval> implements Jval{
-
-        public JsonArray(){
-            super(false, 8);
-        }
+        public JsonArray(){ super(0); }
 
         @Override
         public JsonArray add(Jval value){
@@ -477,7 +505,8 @@ public interface Jval{
             return this;
         }
 
-        @Override public Jtype getType(){ return Jtype.array; }
+        @Override public Jtype type(){ return Jtype.array; }
+        @Override public JsonArray value(){ return this; }
         @Override public JsonArray asArray(){ return this; }
         @Override public String toString(){ return toString(Jformat.minimal); }
     }
@@ -498,5 +527,4 @@ public interface Jval{
     enum Jtype{
         string, number, object, array, bool, nil,
     }
-
 }

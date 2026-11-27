@@ -56,7 +56,7 @@ public class JvalTest{
     public void parseWithComma(){
         Jval val = Jval.read("name: always,");
 
-        assertEquals(Jtype.string, val.get("name").getType());
+        assertEquals(Jtype.string, val.get("name").type());
         assertEquals("always", val.getString("name"));
     }
 
@@ -168,8 +168,8 @@ public class JvalTest{
         assertTrue(val.get("boolTrue").asBool());
         assertFalse(val.get("boolFalse").asBool());
         assertTrue(val.get("nullVal").isNull());
-        assertEquals(Jtype.string, val.get("stringTrue").getType());
-        assertEquals(Jtype.string, val.get("stringNumber").getType());
+        assertEquals(Jtype.string, val.get("stringTrue").type());
+        assertEquals(Jtype.string, val.get("stringNumber").type());
         assertEquals(-987.654f, val.getFloat("negativeNum", 0f), 0.001f);
         assertEquals(0, val.getInt("zeroNum", -1));
     }
@@ -240,7 +240,7 @@ public class JvalTest{
         "onlyMinus: -\n"
         );
 
-        assertEquals(Jtype.string, val.get("leadingZero").getType());
+        assertEquals(Jtype.string, val.get("leadingZero").type());
         assertEquals("0123", val.getString("leadingZero"));
         assertEquals(".5", val.getString("justDot"));
         assertEquals("5.", val.getString("trailingDot"));
@@ -262,7 +262,7 @@ public class JvalTest{
         "exactNull: null\n"
         );
 
-        assertEquals(Jtype.string, val.get("truthy").getType());
+        assertEquals(Jtype.string, val.get("truthy").type());
         assertEquals("trueish", val.getString("truthy"));
         assertEquals("falsely", val.getString("falsey"));
         assertEquals("nullable", val.getString("nully"));
@@ -335,8 +335,8 @@ public class JvalTest{
         "emptyString: \"\"\n"
         );
 
-        assertEquals(Jtype.object, val.get("emptyObj").getType());
-        assertEquals(Jtype.array, val.get("emptyArr").getType());
+        assertEquals(Jtype.object, val.get("emptyObj").type());
+        assertEquals(Jtype.array, val.get("emptyArr").type());
         assertEquals(0, val.get("emptyArr").asArray().size);
         assertEquals("", val.getString("emptyString"));
     }

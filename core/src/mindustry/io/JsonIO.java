@@ -24,18 +24,18 @@ import java.io.*;
 public class JsonIO{
     public static final Json json = new Json(){
         @Override
-        public void writeValue(JsonWriter writer, Object value, Class knownType, Class elementType){
+        public void writeValue(JsonWriter writer, Object value, Class knownType, Class elementType, Class keyType){
             if(value instanceof MappableContent c){
                 writer.value(c.name);
             }else{
-                super.writeValue(writer, value, knownType, elementType);
+                super.writeValue(writer, value, knownType, elementType, keyType);
             }
         }
 
         @Override
-        protected String convertToString(Object object){
+        protected String convertToString(Object object, Class knownType){
             if(object instanceof MappableContent c) return c.name;
-            return super.convertToString(object);
+            return super.convertToString(object, knownType);
         }
     };
 
@@ -100,19 +100,19 @@ public class JsonIO{
 
         json.setSerializer(Difficulty.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Difficulty object, Class knownType){
+            public void write(Json json, JsonWriter writer, Difficulty object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Difficulty read(Json json, Jval jsonData, Class type){
+            public Difficulty read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return Difficulty.get(jsonData.asString());
             }
         });
 
         json.setSerializer(Environments.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Environments object, Class knownType){
+            public void write(Json json, JsonWriter writer, Environments object, Class knownType, Class elementType, Class keyType){
                 writer.writeArrayStart();
                 if(object.isAny()){
                     writer.value("any");
@@ -123,31 +123,31 @@ public class JsonIO{
             }
 
             @Override
-            public Environments read(Json json, Jval jsonData, Class type){
+            public Environments read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return readEnvironments(jsonData, true);
             }
         });
 
         json.setSerializer(MusicContainer.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, MusicContainer object, Class knownType){
+            public void write(Json json, JsonWriter writer, MusicContainer object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public MusicContainer read(Json json, Jval jsonData, Class type){
+            public MusicContainer read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return new MusicContainer(jsonData.isString() ? jsonData.asString() : "");
             }
         });
 
         json.setSerializer(Color.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Color object, Class knownType){
+            public void write(Json json, JsonWriter writer, Color object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.toString());
             }
 
             @Override
-            public Color read(Json json, Jval jsonData, Class type){
+            public Color read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.isString()){
                     return Color.valueOf(jsonData.asString());
                 }
@@ -159,12 +159,12 @@ public class JsonIO{
 
         json.setSerializer(Sector.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Sector object, Class knownType){
+            public void write(Json json, JsonWriter writer, Sector object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.planet.name + "-" + object.id);
             }
 
             @Override
-            public Sector read(Json json, Jval jsonData, Class type){
+            public Sector read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 String name = jsonData.asString();
                 int idx = name.lastIndexOf('-');
                 return Vars.content.<Planet>getByName(ContentType.planet, name.substring(0, idx)).sectors.get(Integer.parseInt(name.substring(idx + 1)));
@@ -173,24 +173,24 @@ public class JsonIO{
 
         json.setSerializer(SectorPreset.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, SectorPreset object, Class knownType){
+            public void write(Json json, JsonWriter writer, SectorPreset object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public SectorPreset read(Json json, Jval jsonData, Class type){
+            public SectorPreset read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return Vars.content.getByName(ContentType.sector, jsonData.asString());
             }
         });
 
         json.setSerializer(Liquid.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Liquid object, Class knownType){
+            public void write(Json json, JsonWriter writer, Liquid object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Liquid read(Json json, Jval jsonData, Class type){
+            public Liquid read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.asString() == null) return Liquids.water;
                 Liquid i = Vars.content.getByName(ContentType.liquid, jsonData.asString());
                 return i == null ? Liquids.water : i;
@@ -199,24 +199,24 @@ public class JsonIO{
 
         json.setSerializer(Attribute.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Attribute object, Class knownType){
+            public void write(Json json, JsonWriter writer, Attribute object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Attribute read(Json json, Jval jsonData, Class type){
+            public Attribute read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return Attribute.get(jsonData.asString());
             }
         });
 
         json.setSerializer(Item.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Item object, Class knownType){
+            public void write(Json json, JsonWriter writer, Item object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Item read(Json json, Jval jsonData, Class type){
+            public Item read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.asString() == null) return Items.copper;
                 Item i = Vars.content.getByName(ContentType.item, jsonData.asString());
                 return i == null ? Items.copper : i;
@@ -225,24 +225,24 @@ public class JsonIO{
 
         json.setSerializer(Team.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Team object, Class knownType){
+            public void write(Json json, JsonWriter writer, Team object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.id);
             }
 
             @Override
-            public Team read(Json json, Jval jsonData, Class type){
+            public Team read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return Team.get(jsonData.asInt());
             }
         });
 
         json.setSerializer(Block.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Block object, Class knownType){
+            public void write(Json json, JsonWriter writer, Block object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Block read(Json json, Jval jsonData, Class type){
+            public Block read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 Block block = Vars.content.getByName(ContentType.block, jsonData.asString());
                 if(block == null) block = Vars.content.getByName(ContentType.block, SaveVersion.fallback.get(jsonData.asString(), ""));
                 return block == null ? Blocks.air : block;
@@ -251,12 +251,12 @@ public class JsonIO{
 
         json.setSerializer(Planet.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Planet object, Class knownType){
+            public void write(Json json, JsonWriter writer, Planet object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Planet read(Json json, Jval jsonData, Class type){
+            public Planet read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.asString() == null){
                     return null;
                 }
@@ -267,24 +267,24 @@ public class JsonIO{
 
         json.setSerializer(Weather.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, Weather object, Class knownType){
+            public void write(Json json, JsonWriter writer, Weather object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public Weather read(Json json, Jval jsonData, Class type){
+            public Weather read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return Vars.content.getByName(ContentType.weather, jsonData.asString());
             }
         });
 
         json.setSerializer(UnitType.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, UnitType object, Class knownType){
+            public void write(Json json, JsonWriter writer, UnitType object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object.name);
             }
 
             @Override
-            public UnitType read(Json json, Jval jsonData, Class type){
+            public UnitType read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.asString() == null) return UnitTypes.dagger;
                 UnitType u = Vars.content.getByName(ContentType.unit, jsonData.asString());
                 return u == null ? UnitTypes.dagger : u;
@@ -293,7 +293,7 @@ public class JsonIO{
 
         json.setSerializer(ItemStack.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, ItemStack object, Class knownType){
+            public void write(Json json, JsonWriter writer, ItemStack object, Class knownType, Class elementType, Class keyType){
                 writer.writeObjectStart();
                 json.writeValue(writer, "item", object.item);
                 json.writeValue(writer, "amount", object.amount);
@@ -301,19 +301,19 @@ public class JsonIO{
             }
 
             @Override
-            public ItemStack read(Json json, Jval jsonData, Class type){
-                return new ItemStack(json.getSerializer(Item.class).read(json, jsonData.get("item"), Item.class), jsonData.getInt("amount"));
+            public ItemStack read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
+                return new ItemStack(json.getSerializer(Item.class).read(json, jsonData.get("item"), Item.class, null, null), jsonData.getInt("amount"));
             }
         });
 
         json.setSerializer(UnlockableContent.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, UnlockableContent object, Class knownType){
+            public void write(Json json, JsonWriter writer, UnlockableContent object, Class knownType, Class elementType, Class keyType){
                 json.writeValue(writer, object == null ? null : object.name);
             }
 
             @Override
-            public UnlockableContent read(Json json, Jval jsonData, Class type){
+            public UnlockableContent read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.isNull()) return null;
                 String str = jsonData.asString();
                 var map = Vars.content.byName(str);
@@ -323,7 +323,7 @@ public class JsonIO{
 
         json.setSerializer(MapObjectives.class, new JsonSerializer<>(){
             @Override
-            public void write(Json json, JsonWriter writer, MapObjectives exec, Class knownType){
+            public void write(Json json, JsonWriter writer, MapObjectives exec, Class knownType, Class elementType, Class keyType){
                 writer.writeArrayStart();
                 for(var obj : exec){
                     json.writeObjectStart(writer, obj.getClass().isAnonymousClass() ? obj.getClass().getSuperclass() : obj.getClass(), null);
@@ -344,7 +344,7 @@ public class JsonIO{
             }
 
             @Override
-            public MapObjectives read(Json json, Jval data, Class type){
+            public MapObjectives read(Json json, Jval data, Class type, Class elementType, Class keyType){
                 var exec = new MapObjectives();
                 // First iteration to instantiate the objectives.
                 for(var value : data.asArray()){
