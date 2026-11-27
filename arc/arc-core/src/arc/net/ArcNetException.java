@@ -2,6 +2,7 @@
 
 package arc.net;
 
+@SuppressWarnings("serial")
 public class ArcNetException extends RuntimeException{
     public ArcNetException(){
         super();

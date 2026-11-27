@@ -330,10 +330,7 @@ public class ArcNetProvider implements NetProvider{
     public void dispose(){
         disconnectClient();
         closeServer();
-        try{
-            client.dispose();
-        }catch(IOException ignored){
-        }
+        client.dispose();
     }
 
     @Override
