@@ -186,7 +186,7 @@ public class ImagePacker{
         //write the resulting IDs
         try(DataOutputStream out = new DataOutputStream(logicidfile.write(false, 2048))){
             for(ContentType t : GlobalVars.writableLookableContent){
-                Seq<UnlockableContent> all = idToContent[t.ordinal()].values().toArray().sort(u -> registered[t.ordinal()].get(u));
+                Seq<UnlockableContent> all = idToContent[t.ordinal()].values().toSeq().sort(u -> registered[t.ordinal()].get(u));
                 out.writeShort(all.size);
                 for(UnlockableContent u : all){
                     out.writeUTF(u.name);

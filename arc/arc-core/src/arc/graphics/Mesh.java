@@ -36,10 +36,7 @@ public class Mesh implements Disposable{
      * @param maxIndices the maximum number of indices this mesh can hold
      */
     public Mesh(boolean isStatic, int maxVertices, int maxIndices, VertexAttribute... attributes){
-        int count = 0;
-        for(VertexAttribute attribute : attributes){
-            count += attribute.size;
-        }
+        int count = Structs.sum(attributes, attribute -> attribute.size);
 
         this.vertexSize = count;
         this.attributes = attributes;

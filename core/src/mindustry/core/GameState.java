@@ -19,6 +19,7 @@ import mindustry.mod.*;
 import mindustry.type.*;
 import mindustry.world.*;
 import mindustry.world.blocks.*;
+import mindustry.world.blocks.environment.*;
 import mindustry.world.blocks.legacy.*;
 
 import static mindustry.Vars.*;
@@ -250,9 +251,7 @@ public class GameState{
         unitPhysics.init();
         avoidance.init();
         Events.fire(new WorldLoadEvent());
-        for(var build : entities.build){
-            build.checkAllowUpdate();
-        }
+        entities.build.each(Building::checkAllowUpdate);
     }
 
     public static void loadGenerator(int width, int height, Cons<World> generator){
@@ -315,11 +314,13 @@ public class GameState{
                 continue;
             }
 
-            Liquid liquid = tile.floor().liquidDrop;
-            if(tile.floor().itemDrop != null && !tile.block().isStatic()) content.add(tile.floor().itemDrop);
-            if(tile.overlay().itemDrop != null && !tile.block().isStatic()) content.add(tile.overlay().itemDrop);
             if(tile.wallDrop() != null) content.add(tile.wallDrop());
-            if(liquid != null && !tile.block().isStatic()) content.add(liquid);
+            if(tile.block().isStatic()) continue;
+
+            Floor floor = tile.floor();
+            if(floor.itemDrop != null) content.add(floor.itemDrop);
+            if(tile.overlay().itemDrop != null) content.add(tile.overlay().itemDrop);
+            if(floor.liquidDrop != null) content.add(floor.liquidDrop);
         }
         rules.limitMapArea = border;
 

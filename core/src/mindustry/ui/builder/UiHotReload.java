@@ -25,7 +25,7 @@ public class UiHotReload{
                     debounceTime[0] = Time.millis();
                 }
 
-                if(modified[0] && Time.timeSinceMillis(debounceTime[0]) > 100){
+                if(modified[0] && Time.sinceMillis(debounceTime[0]) > 100){
                     modified[0] = false;
                     reload(file, dialog);
                 }

@@ -49,6 +49,20 @@ public class PatchContext{
         }
     }
 
+    public <S extends BaseSeq<?, S>> void snapshot(S seq){
+        record(seq, null, () -> {
+            S copy = seq.copy();
+            return () -> seq.set(copy);
+        });
+    }
+
+    public <S extends HashTable<?, S>> void snapshot(S table){
+        record(table, null, () -> {
+            S copy = table.copy();
+            return () -> table.set(copy);
+        });
+    }
+
     public void visit(Object object){
         if(object instanceof Content c && patched.add(c)){
             after(c::afterPatch);

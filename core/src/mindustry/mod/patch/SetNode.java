@@ -24,13 +24,7 @@ public class SetNode extends PatchNode{
     public void add(Jval json){
         Seq<Object> values = readAll(PatchType.of(type.elementType), json);
 
-        context.record(set, null, () -> {
-            ObjectSet<Object> copy = set.copy();
-            return () -> {
-                set.clear();
-                set.addAll(copy);
-            };
-        });
+        context.snapshot(set);
         set.addAll(values);
     }
 }

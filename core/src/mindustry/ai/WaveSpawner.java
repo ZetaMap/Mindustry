@@ -209,11 +209,7 @@ public class WaveSpawner{
         spawning = false;
         spawns.clear();
 
-        for(Tile tile : state.world){
-            if(tile.overlay() == Blocks.spawn){
-                spawns.add(tile);
-            }
-        }
+        Structs.each(state.world, tile -> tile.overlay() == Blocks.spawn, tile -> spawns.add(tile));
     }
 
     /** Applies the standard wave spawn effects to a unit - invincibility, unmoving. */

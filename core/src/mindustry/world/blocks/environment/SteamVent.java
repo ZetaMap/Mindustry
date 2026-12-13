@@ -35,9 +35,7 @@ public class SteamVent extends Floor{
     public float effectSpacing = 15f;
 
     static{
-        for(var p : offsets){
-            p.sub(1, 1);
-        }
+        Structs.each(p -> p.sub(1, 1), offsets);
     }
 
     public SteamVent(String name){

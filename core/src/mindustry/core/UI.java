@@ -287,13 +287,13 @@ public class UI implements ApplicationListener, Loadable{
     }
 
     public TextureRegionDrawable getIcon(String name){
-        if(Icon.icons.containsKey(name)) return Icon.icons.get(name);
-        return Core.atlas.getDrawable("error");
+        var icon = Icon.icons.get(name);
+        return icon != null ? icon : Core.atlas.getDrawable("error");
     }
 
     public TextureRegionDrawable getIcon(String name, String def){
-        if(Icon.icons.containsKey(name)) return Icon.icons.get(name);
-        return getIcon(def);
+        var icon = Icon.icons.get(name);
+        return icon != null ? icon : getIcon(def);
     }
 
     public void loadAnd(Runnable call){
@@ -315,51 +315,48 @@ public class UI implements ApplicationListener, Loadable{
 
     public void showTextInput(String titleText, String text, int textLength, String def, boolean numbers, boolean allowEmpty, Cons<String> confirmed, Runnable closed){
         if(mobile){
-            var description = (text.startsWith("@") ? Core.bundle.get(text.substring(1)) : text);
-            var empty = allowEmpty;
-            Core.input.getTextInput(new TextInput(){{
-                this.title = (titleText.startsWith("@") ? Core.bundle.get(titleText.substring(1)) : titleText);
-                this.text = def;
-                this.numeric = numbers;
-                this.maxLength = textLength;
-                this.accepted = confirmed;
-                this.canceled = closed;
-                this.allowEmpty = empty;
-                this.message = description;
-            }});
+            var input = new TextInput();
+            input.title = (titleText.startsWith("@") ? Core.bundle.get(titleText.substring(1)) : titleText);
+            input.text = def;
+            input.numeric = numbers;
+            input.maxLength = textLength;
+            input.accepted = confirmed;
+            input.canceled = closed;
+            input.allowEmpty = allowEmpty;
+            input.message = (text.startsWith("@") ? Core.bundle.get(text.substring(1)) : text);
+            Core.input.getTextInput(input);
         }else{
-            new Dialog(titleText){{
-                cont.image().width(400f).pad(2).height(4f).color(Pal.accent);
-                cont.row();
-                cont.add(text).row();
-                TextFieldFilter filter = numbers ? TextFieldFilter.digitsOnly : (f, c) -> true;
-                TextField field = cont.field(def, t -> {}).size(400f, 50f).get();
-                field.setMaxLength(textLength);
-                field.setFilter(filter);
-                buttons.defaults().size(120, 54).pad(4);
-                buttons.button("@cancel", () -> {
-                    closed.run();
-                    hide();
-                });
-                buttons.button("@ok", () -> {
-                    confirmed.get(field.getText());
-                    hide();
-                }).disabled(b -> !allowEmpty && field.getText().isEmpty());
+            Dialog dialog = new Dialog(titleText);
+            dialog.cont.image().width(400f).pad(2).height(4f).color(Pal.accent);
+            dialog.cont.row();
+            dialog.cont.add(text).row();
+            TextFieldFilter filter = numbers ? TextFieldFilter.digitsOnly : (f, c) -> true;
+            TextField field = dialog.cont.field(def, t -> {}).size(400f, 50f).get();
+            field.setMaxLength(textLength);
+            field.setFilter(filter);
+            dialog.buttons.defaults().size(120, 54).pad(4);
+            dialog.buttons.button("@cancel", () -> {
+                closed.run();
+                dialog.hide();
+            });
+            dialog.buttons.button("@ok", () -> {
+                confirmed.get(field.getText());
+                dialog.hide();
+            }).disabled(b -> !allowEmpty && field.getText().isEmpty());
 
-                keyDown(KeyCode.enter, () -> {
-                    String text = field.getText();
-                    if(allowEmpty || !text.isEmpty()){
-                        confirmed.get(text);
-                        hide();
-                    }
-                });
+            dialog.keyDown(KeyCode.enter, () -> {
+                String value = field.getText();
+                if(allowEmpty || !value.isEmpty()){
+                    confirmed.get(value);
+                    dialog.hide();
+                }
+            });
 
-                closeOnBack(closed);
-                show();
+            dialog.closeOnBack(closed);
+            dialog.show();
 
-                Core.scene.setKeyboardFocus(field);
-                field.setCursorPosition(def.length());
-            }};
+            Core.scene.setKeyboardFocus(field);
+            field.setCursorPosition(def.length());
         }
     }
 
@@ -471,47 +468,36 @@ public class UI implements ApplicationListener, Loadable{
     }
 
     public void showInfo(String info){
-        new Dialog(""){{
-            getCell(cont).growX();
-            cont.margin(15).add(info).width(400f).wrap().get().setAlignment(Align.center, Align.center);
-            buttons.button("@ok", this::hide).size(110, 50).pad(4);
-            keyDown(KeyCode.enter, this::hide);
-            closeOnBack();
-        }}.show();
+        Dialog dialog = infoDialog(info, Align.center);
+        dialog.keyDown(KeyCode.enter, dialog::hide);
+        dialog.show();
     }
 
     public void showInfoOnHidden(String info, Runnable listener){
-        new Dialog(""){{
-            getCell(cont).growX();
-            cont.margin(15).add(info).width(400f).wrap().get().setAlignment(Align.center, Align.center);
-            buttons.button("@ok", this::hide).size(110, 50).pad(4);
-            hidden(listener);
-            closeOnBack();
-        }}.show();
+        Dialog dialog = infoDialog(info, Align.center);
+        dialog.hidden(listener);
+        dialog.show();
     }
 
     public void showStartupInfo(String info){
-        new Dialog(""){{
-            getCell(cont).growX();
-            cont.margin(15).add(info).width(400f).wrap().get().setAlignment(Align.left);
-            buttons.button("@ok", this::hide).size(110, 50).pad(4);
-            closeOnBack();
-        }}.show();
+        infoDialog(info, Align.left).show();
+    }
+
+    private Dialog infoDialog(String info, int align){
+        Dialog dialog = new Dialog("");
+        dialog.getCell(dialog.cont).growX();
+        dialog.cont.margin(15).add(info).width(400f).wrap().get().setAlignment(align, align);
+        dialog.buttons.button("@ok", dialog::hide).size(110, 50).pad(4);
+        dialog.closeOnBack();
+        return dialog;
     }
 
     public void showErrorMessage(String text){
-        new Dialog(""){{
-            setFillParent(true);
-            cont.margin(15f);
-            cont.add("@error.title");
-            cont.row();
-            cont.image().width(300f).pad(2).height(4f).color(Color.scarlet);
-            cont.row();
-            cont.add(text).pad(2f).growX().wrap().get().setAlignment(Align.center);
-            cont.row();
-            cont.button("@ok", this::hide).size(120, 50).pad(4);
-            closeOnBack();
-        }}.show();
+        Dialog dialog = errorDialog(1);
+        dialog.cont.add(text).pad(2f).growX().wrap().get().setAlignment(Align.center);
+        dialog.cont.row();
+        dialog.cont.button("@ok", dialog::hide).size(120, 50).pad(4);
+        dialog.show();
     }
 
     public void showException(Throwable t){
@@ -522,26 +508,32 @@ public class UI implements ApplicationListener, Loadable{
         if(loadfrag == null) return;
 
         loadfrag.hide();
-        new Dialog(""){{
-            String message = Strings.getFinalMessage(exc);
+        String message = Strings.getFinalMessage(exc);
 
-            setFillParent(true);
-            cont.margin(15);
-            cont.add("@error.title").colspan(2);
-            cont.row();
-            cont.image().width(300f).pad(2).colspan(2).height(4f).color(Color.scarlet);
-            cont.row();
-            cont.add((text.startsWith("@") ? Core.bundle.get(text.substring(1)) : text) + (message == null ? "" : "\n[lightgray](" + message + ")")).colspan(2).wrap().growX().center().get().setAlignment(Align.center);
-            cont.row();
+        Dialog dialog = errorDialog(2);
+        dialog.cont.add((text.startsWith("@") ? Core.bundle.get(text.substring(1)) : text) + (message == null ? "" : "\n[lightgray](" + message + ")")).colspan(2).wrap().growX().center().get().setAlignment(Align.center);
+        dialog.cont.row();
 
-            Collapser col = new Collapser(base -> base.pane(t -> t.margin(14f).add(Strings.neatError(exc)).color(Color.lightGray).left()), true);
+        Collapser col = new Collapser(base -> base.pane(t -> t.margin(14f).add(Strings.neatError(exc)).color(Color.lightGray).left()), true);
 
-            cont.button("@details", Styles.togglet, col::toggle).size(180f, 50f).checked(b -> !col.isCollapsed()).fillX().right();
-            cont.button("@ok", this::hide).size(110, 50).fillX().left();
-            cont.row();
-            cont.add(col).colspan(2).pad(2);
-            closeOnBack();
-        }}.show();
+        dialog.cont.button("@details", Styles.togglet, col::toggle).size(180f, 50f).checked(b -> !col.isCollapsed()).fillX().right();
+        dialog.cont.button("@ok", dialog::hide).size(110, 50).fillX().left();
+        dialog.cont.row();
+        dialog.cont.add(col).colspan(2).pad(2);
+        dialog.show();
+    }
+
+    /** @return a fullscreen dialog with the error title, spanning the given amount of columns. */
+    private Dialog errorDialog(int colspan){
+        Dialog dialog = new Dialog("");
+        dialog.setFillParent(true);
+        dialog.cont.margin(15f);
+        dialog.cont.add("@error.title").colspan(colspan);
+        dialog.cont.row();
+        dialog.cont.image().width(300f).pad(2).colspan(colspan).height(4f).color(Color.scarlet);
+        dialog.cont.row();
+        dialog.closeOnBack();
+        return dialog;
     }
 
     public void showText(String titleText, String text){
@@ -549,33 +541,33 @@ public class UI implements ApplicationListener, Loadable{
     }
 
     public void showText(String titleText, String text, int align){
-        new Dialog(titleText){{
-            cont.row();
-            cont.image().width(400f).pad(2).colspan(2).height(4f).color(Pal.accent);
-            cont.row();
-            cont.add(text).width(400f).wrap().get().setAlignment(align, align);
-            cont.row();
-            buttons.button("@ok", this::hide).size(110, 50).pad(4);
-            closeOnBack();
-        }}.show();
+        Dialog dialog = new Dialog(titleText);
+        dialog.cont.row();
+        dialog.cont.image().width(400f).pad(2).colspan(2).height(4f).color(Pal.accent);
+        dialog.cont.row();
+        dialog.cont.add(text).width(400f).wrap().get().setAlignment(align, align);
+        dialog.cont.row();
+        showWithOk(dialog);
     }
 
     public void showInfoText(String titleText, String text){
-        new Dialog(titleText){{
-            cont.margin(15).add(text).width(400f).wrap().left().get().setAlignment(Align.left, Align.left);
-            buttons.button("@ok", this::hide).size(110, 50).pad(4);
-            closeOnBack();
-        }}.show();
+        Dialog dialog = new Dialog(titleText);
+        dialog.cont.margin(15).add(text).width(400f).wrap().left().get().setAlignment(Align.left, Align.left);
+        showWithOk(dialog);
     }
 
     public void showSmall(String titleText, String text){
-        new Dialog(titleText){{
-            cont.margin(10).add(text);
-            titleTable.row();
-            titleTable.image().color(Pal.accent).height(3f).growX().pad(2f);
-            buttons.button("@ok", this::hide).size(110, 50).pad(4);
-            closeOnBack();
-        }}.show();
+        Dialog dialog = new Dialog(titleText);
+        dialog.cont.margin(10).add(text);
+        dialog.titleTable.row();
+        dialog.titleTable.image().color(Pal.accent).height(3f).growX().pad(2f);
+        showWithOk(dialog);
+    }
+
+    private void showWithOk(Dialog dialog){
+        dialog.buttons.button("@ok", dialog::hide).size(110, 50).pad(4);
+        dialog.closeOnBack();
+        dialog.show();
     }
 
     public void showConfirm(String text, Runnable confirmed){
@@ -747,8 +739,6 @@ public class UI implements ApplicationListener, Loadable{
             return Mathf.round(number, 100_000);
         }else if(number >= 10_000){
             return Mathf.round(number, 1000);
-        }else if(number >= 1000){
-            return Mathf.round(number, 100);
         }else if(number >= 100){
             return Mathf.round(number, 100);
         }else if(number >= 10){

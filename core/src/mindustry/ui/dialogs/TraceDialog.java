@@ -2,6 +2,7 @@ package mindustry.ui.dialogs;
 
 import arc.*;
 import arc.scene.ui.layout.*;
+import arc.util.*;
 import mindustry.gen.*;
 import mindustry.net.Administration.*;
 import mindustry.ui.*;
@@ -51,9 +52,7 @@ public class TraceDialog extends BaseDialog{
 
             table.pane(t -> {
                 t.left();
-                for(String val : list){
-                    t.add("[lightgray]" + val).left().row();
-                }
+                Structs.each(val -> t.add("[lightgray]" + val).left().row(), list);
             }).padLeft(20f).fill().left().row();
         }
 

@@ -217,11 +217,7 @@ public class ResearchDialog extends BaseDialog{
             {
                 //first, find a planets associated with the current tech tree
                 rootPlanets.clear();
-                for(var planet : content.planets()){
-                    if(planet.techTree == lastNode || lastNode.planet == planet){
-                        rootPlanets.add(planet);
-                    }
-                }
+                content.planets().each(planet -> planet.techTree == lastNode || lastNode.planet == planet, planet -> rootPlanets.add(planet));
 
                 //if there is no root, fall back to serpulo
                 if(rootPlanets.size == 0){
@@ -382,9 +378,7 @@ public class ResearchDialog extends BaseDialog{
         node.node.x = node.x;
         node.node.y = node.y;
         if(node.children != null){
-            for(LayoutNode child : node.children){
-                copyInfo(child);
-            }
+            Structs.each(child -> copyInfo(child), node.children);
         }
     }
 

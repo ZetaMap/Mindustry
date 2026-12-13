@@ -91,9 +91,9 @@ public class Control implements ApplicationListener, Loadable{
                     diag.cont.add(
                     """
                     You are playing the [accent]alpha[] version of Mindustry v9. There is [accent]no new content[], only internal changes.
-                    
+
                     You will experience crashes and other unstable behavior. Most Java mods will not work.
-                    
+
                     Save data may randomly get deleted or corrupted. [accent]Make sure you back up your save before playing.[]
                     Unless you know what you're doing, play the stable (v8) version instead.
                     """).growX().wrap().maxWidth(Math.min(graphics.getWidth() / Scl.scl(1f) - Scl.scl(10f), Scl.scl(600f))).labelAlign(Align.center);
@@ -162,6 +162,11 @@ public class Control implements ApplicationListener, Loadable{
             Effect.shake(5, 6, Core.camera.position.x, Core.camera.position.y);
             //the restart dialog can show info for any number of scenarios
             Call.gameOver(event.winner);
+
+            //save the campaign gameover state immediately
+            if(state.isCampaign() && !net.client() && !headless && saves.getCurrent() != null){
+                saves.getCurrent().save();
+            }
         });
 
         //add player when world loads regardless
@@ -195,11 +200,8 @@ public class Control implements ApplicationListener, Loadable{
             checkAutoUnlocks();
 
             if(e.content instanceof SectorPreset){
-                for(TechNode node : TechTree.all){
-                    if(!node.content.unlocked() && node.objectives.contains(o -> o instanceof SectorComplete sec && sec.preset == e.content) && !node.objectives.contains(o -> !o.complete())){
-                        ui.hudfrag.showToast(new TextureRegionDrawable(node.content.uiIcon), iconLarge, bundle.get("available"));
-                    }
-                }
+                TechTree.all.each(node -> !node.content.unlocked() && node.objectives.contains(o -> o instanceof SectorComplete sec && sec.preset == e.content) && node.objectives.allMatch(UnlockCondition::complete),
+                    node -> ui.hudfrag.showToast(new TextureRegionDrawable(node.content.uiIcon), iconLarge, bundle.get("available")));
             }
         });
 
@@ -210,17 +212,6 @@ public class Control implements ApplicationListener, Loadable{
                 Vars.state.run(60f * 2f, () -> {
                     ui.campaignComplete.show(e.sector.planet);
                 });
-            }
-        });
-
-        //delete save on campaign game over
-        Events.on(GameOverEvent.class, e -> {
-            if(state.isCampaign() && !net.client() && !headless){
-
-                //save gameover state immediately
-                if(saves.getCurrent() != null){
-                    saves.getCurrent().save();
-                }
             }
         });
 
@@ -265,12 +256,9 @@ public class Control implements ApplicationListener, Loadable{
                     boolean anyBuilds = false;
                     float maxDelay = 0f;
 
-                    for(var build : state.rules.defaultTeam.data().buildings){
-                        //some blocks need to be configured later once everything is built
-                        if(build.block.delayLandingConfig){
-                            toBePlacedConfigs.add(new Object[]{build, build.config()});
-                        }
-                    }
+                    //some blocks need to be configured later once everything is built
+                    state.rules.defaultTeam.data().buildings
+                         .each(build -> build.block.delayLandingConfig, build -> toBePlacedConfigs.add(new Object[]{build, build.config()}));
 
                     for(var build : state.rules.defaultTeam.data().buildings.copy()){
                         if(!(build instanceof CoreBuild) && !build.block.privileged){
@@ -321,28 +309,22 @@ public class Control implements ApplicationListener, Loadable{
             }
             forcePlaceAll();
         });
-        Events.on(HostEvent.class, e -> forcePlaceAll());
         Events.on(HostEvent.class, e -> {
+            forcePlaceAll();
             state.set(State.playing);
         });
     }
 
     private void forcePlaceAll(){
         //force set buildings when a save is done or map is hosted, to prevent desyncs
-        for(var build : toBePlaced){
-            placeLandBuild(build);
-        }
+        toBePlaced.each(this::placeLandBuild);
 
         configurePlaced();
         toBePlaced.clear();
     }
 
     private void configurePlaced(){
-        for(Object[] obj : toBePlacedConfigs){
-            Building build = (Building)obj[0];
-            Object config = obj[1];
-            build.configureAny(config);
-        }
+        toBePlacedConfigs.each(obj -> ((Building)obj[0]).configureAny(obj[1]));
         toBePlacedConfigs.clear();
     }
 
@@ -379,11 +361,8 @@ public class Control implements ApplicationListener, Loadable{
     public void checkAutoUnlocks(){
         if(net.client()) return;
 
-        for(TechNode node : TechTree.all){
-            if(!node.content.unlocked() && (node.parent == null || node.parent.content.unlocked()) && node.requirements.length == 0 && !node.objectives.contains(o -> !o.complete())){
-                node.content.unlock();
-            }
-        }
+        TechTree.all.each(node -> !node.content.unlocked() && (node.parent == null || node.parent.content.unlocked()) && node.requirements.length == 0 && node.objectives.allMatch(UnlockCondition::complete),
+                          node -> node.content.unlock());
     }
 
     void createPlayer(){
@@ -535,15 +514,13 @@ public class Control implements ApplicationListener, Loadable{
                             logic.reset();
 
                             //now, load a fresh save; the old one was only used to grab previous building data
-                            playNewSector(origin, sector, reloader, new WorldParams(){{
-                                corePositionOverride = spawnPos;
-                            }}, () -> {
+                            var params = new WorldParams();
+                            params.corePositionOverride = spawnPos;
+                            playNewSector(origin, sector, reloader, params, () -> {
                                 var teamData = state.rules.defaultTeam.data();
 
                                 //all the derelicts from the new save have to be removed.
-                                for(var generatedDerelict : Team.derelict.data().buildings.<Building>toArray(Building.class)){
-                                    generatedDerelict.tile.remove();
-                                }
+                                Structs.each(generatedDerelict -> generatedDerelict.tile.remove(), Team.derelict.data().buildings.<Building>toArray(Building.class));
 
                                 //retain old derelicts from the previous save.
                                 for(var build : previousDerelicts){
@@ -554,12 +531,10 @@ public class Control implements ApplicationListener, Loadable{
                                 }
 
                                 //all the derelict power graphs are invalid
-                                for(var build : previousBuildings){
-                                    if(build.power != null){
-                                        build.power.graph = new PowerGraph();
-                                        build.power.links.clear();
-                                    }
-                                }
+                                Structs.each(build -> build.power != null, build -> {
+                                    build.power.graph = new PowerGraph();
+                                    build.power.links.clear();
+                                }, previousBuildings);
 
                                 //copy over all buildings from the previous save, retaining config and health, and making them derelict
                                 for(var build : previousBuildings){
@@ -572,11 +547,7 @@ public class Control implements ApplicationListener, Loadable{
                                     }
                                 }
 
-                                for(var build : previousBuildings){
-                                    if(build.isValid()){
-                                        build.updateProximity();
-                                    }
-                                }
+                                Structs.each(Building::isValid, Building::updateProximity, previousBuildings);
 
                                 //carry over all previous plans that don't already have the corresponding block at their position
                                 for(var plan : previousPlans){
@@ -654,9 +625,7 @@ public class Control implements ApplicationListener, Loadable{
             }
         }
 
-        for(Music music : assets.getAll(Music.class, new Seq<>())){
-            music.stop();
-        }
+        assets.getAll(Music.class, new Seq<>()).each(Music::stop);
 
         net.dispose();
     }

@@ -43,7 +43,7 @@ public class ContinuousLaserBulletType extends ContinuousBulletType{
 
     @Override
     public void draw(Bullet b){
-        float fout = Mathf.clamp(b.time > b.lifetime - fadeTime ? 1f - (b.time - (lifetime - fadeTime)) / fadeTime : 1f);
+        float fout = fadeOut(b);
         float realLength = Damage.findLength(b, length * fout, laserAbsorb, pierceCap);
         float rot = b.rotation();
 
@@ -79,7 +79,11 @@ public class ContinuousLaserBulletType extends ContinuousBulletType{
 
     @Override
     public float currentLength(Bullet b){
-        float fout = Mathf.clamp(b.time > b.lifetime - fadeTime ? 1f - (b.time - (lifetime - fadeTime)) / fadeTime : 1f);
-        return length * fout;
+        return length * fadeOut(b);
+    }
+
+    /** @return the fraction of the length during the fade out at the end of the lifetime. */
+    public float fadeOut(Bullet b){
+        return Mathf.clamp(b.time > b.lifetime - fadeTime ? 1f - (b.time - (lifetime - fadeTime)) / fadeTime : 1f);
     }
 }

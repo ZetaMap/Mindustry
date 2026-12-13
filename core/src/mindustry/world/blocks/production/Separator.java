@@ -42,9 +42,7 @@ public class Separator extends Block{
         for(var r : results) sum[0] += r.amount;
 
         stats.add(Stat.output, table -> {
-            for(ItemStack stack : results){
-                table.add(StatValues.displayItemPercent(stack.item, (int)((float)stack.amount / sum[0] * 100), true)).padRight(5);
-            }
+            Structs.each(stack -> table.add(StatValues.displayItemPercent(stack.item, (int)((float)stack.amount / sum[0] * 100), true)).padRight(5), results);
         });
         stats.add(Stat.productionTime, craftTime / 60f, StatUnit.seconds);
     }

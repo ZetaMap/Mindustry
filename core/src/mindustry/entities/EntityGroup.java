@@ -80,7 +80,7 @@ public class EntityGroup<T extends Entityc> implements Iterable<T>{
     public void update(Boolf<T> filter){
         for(index = 0; index < array.size; index++){
             var item = array.items[index];
-            if(filter.get(item)) array.items[index].update();
+            if(filter.get(item)) item.update();
         }
     }
 

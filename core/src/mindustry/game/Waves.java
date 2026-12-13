@@ -278,13 +278,13 @@ public class Waves{
         };
 
         if(airOnly){
-            species = Structs.filter(UnitType[].class, species, v -> v[0].flying);
+            species = Structs.filter(species, v -> !v[0].flying);
         }
 
         if(naval){
-            species = Structs.filter(UnitType[].class, species, v -> v[0].flying || v[0].naval);
+            species = Structs.filter(species, v -> !v[0].flying && !v[0].naval);
         }else{
-            species = Structs.filter(UnitType[].class, species, v -> !v[0].naval);
+            species = Structs.filter(species, v -> v[0].naval);
         }
 
         UnitType[][] fspec = species;

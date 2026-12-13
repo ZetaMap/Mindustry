@@ -199,11 +199,7 @@ public class UnitFactory extends UnitBlock{
 
     @Override
     public void getPlanConfigs(Seq<UnlockableContent> options){
-        for(var plan : plans){
-            if(!plan.unit.isBanned()){
-                options.add(plan.unit);
-            }
-        }
+        plans.each(plan -> !plan.unit.isBanned(), plan -> options.add(plan.unit));
     }
 
     public static class UnitPlan{
@@ -468,7 +464,7 @@ public class UnitFactory extends UnitBlock{
         @Override
         public boolean acceptItem(Building source, Item item){
             return currentPlan != -1 && items.get(item) < getMaximumAccepted(item) &&
-                Structs.contains(plans.get(currentPlan).requirements, stack -> stack.item == item);
+                ItemStack.contains(plans.get(currentPlan).requirements, item);
         }
 
         public @Nullable UnitType unit(){

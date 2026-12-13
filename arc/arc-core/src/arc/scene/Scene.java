@@ -513,29 +513,7 @@ public class Scene implements InputProcessor{
      * @see #cancelTouchFocus()
      */
     public void cancelTouchFocus(Element actor){
-        InputEvent event = Pools.obtain(InputEvent.class, InputEvent::new);
-        event.type = (InputEventType.touchUp);
-        event.stageX = (Integer.MIN_VALUE);
-        event.stageY = (Integer.MIN_VALUE);
-
-        // Cancel all current touch focuses for the specified listener, allowing for concurrent modification, and never cancel the
-        // same focus twice.
-        SnapshotSeq<TouchFocus> touchFocuses = this.touchFocuses;
-        TouchFocus[] items = touchFocuses.begin();
-        for(int i = 0, n = touchFocuses.size; i < n; i++){
-            TouchFocus focus = items[i];
-            if(focus.listenerActor != actor) continue;
-            if(!touchFocuses.remove(focus, true)) continue; // Touch focus already gone.
-            event.targetActor = focus.target;
-            event.listenerActor = focus.listenerActor;
-            event.pointer = (focus.pointer);
-            event.keyCode = (focus.button);
-            focus.listener.handle(event);
-            // Cannot return TouchFocus to pool, as it may still be in use (eg if cancelTouchFocus is called from touchDragged).
-        }
-        touchFocuses.end();
-
-        Pools.free(event);
+        cancelTouchFocus(focus -> focus.listenerActor == actor);
     }
 
     /**
@@ -553,18 +531,21 @@ public class Scene implements InputProcessor{
      * @see #cancelTouchFocus()
      */
     public void cancelTouchFocusExcept(EventListener exceptListener, Element exceptActor){
+        cancelTouchFocus(focus -> focus.listener != exceptListener || focus.listenerActor != exceptActor);
+    }
+
+    private void cancelTouchFocus(Boolf<TouchFocus> cancel){
         InputEvent event = Pools.obtain(InputEvent.class, InputEvent::new);
         event.type = (InputEventType.touchUp);
         event.stageX = (Integer.MIN_VALUE);
         event.stageY = (Integer.MIN_VALUE);
 
-        // Cancel all current touch focuses except for the specified listener, allowing for concurrent modification, and never
-        // cancel the same focus twice.
+        // Cancel the touch focuses, allowing for concurrent modification, and never cancel the same focus twice.
         SnapshotSeq<TouchFocus> touchFocuses = this.touchFocuses;
         TouchFocus[] items = touchFocuses.begin();
         for(int i = 0, n = touchFocuses.size; i < n; i++){
             TouchFocus focus = items[i];
-            if(focus.listener == exceptListener && focus.listenerActor == exceptActor) continue;
+            if(!cancel.get(focus)) continue;
             if(!touchFocuses.remove(focus, true)) continue; // Touch focus already gone.
             event.targetActor = focus.target;
             event.listenerActor = focus.listenerActor;

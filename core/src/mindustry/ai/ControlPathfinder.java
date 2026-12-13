@@ -461,11 +461,7 @@ public class ControlPathfinder implements Runnable{
             cluster = dim2[cy * cwidth + cx] = new Cluster();
         }else{
             //reset data
-            for(var p : cluster.portals){
-                if(p != null){
-                    p.clear();
-                }
-            }
+            Structs.each(p -> p != null, p -> p.clear(), cluster.portals);
         }
 
         PathCost cost = idToCost(pathCost);
@@ -954,7 +950,7 @@ public class ControlPathfinder implements Runnable{
             //every N iterations, check the time spent - this prevents extra calls to nano time, which itself is slow
             if(nsToRun >= 0 && (counter++) >= updateStepInterval){
                 counter = 0;
-                if(Time.timeSinceNanos(start) >= nsToRun){
+                if(Time.sinceNanos(start) >= nsToRun){
                     return;
                 }
             }
@@ -1170,7 +1166,7 @@ public class ControlPathfinder implements Runnable{
         //use existing request if it exists.
         if(request != null && (request.destination == destPos ||
             //can only recompute path only twice a second, unless it's far away
-            (Time.timeSinceMillis(request.lastRecomputeTime) < 1000 && Mathf.dst(destX, destY, request.destination % ww, request.destination / ww) <= 4f))){
+            (Time.sinceMillis(request.lastRecomputeTime) < 1000 && Mathf.dst(destX, destY, request.destination % ww, request.destination / ww) <= 4f))){
             request.lastUpdateId = state.updateId;
 
             Tile initialTileOn = tileOn;
@@ -1491,6 +1487,16 @@ public class ControlPathfinder implements Runnable{
     }
 
     private void updateClustersComplete(int clusterIndex){
+        eachCluster(clusterIndex, (team, pathCost, cx, cy, cluster) -> updateCluster(team, pathCost, cx, cy));
+    }
+
+    private void updateClustersInner(int clusterIndex){
+        eachCluster(clusterIndex, (team, pathCost, cx, cy, cluster) -> updateInnerEdges(team, pathCost, cx, cy, cluster));
+    }
+
+    private void eachCluster(int clusterIndex, ClusterUpdater updater){
+        int cx = clusterIndex % cwidth, cy = clusterIndex / cwidth;
+
         for(int team = 0; team < clusters.length; team++){
             var dim1 = clusters[team];
             if(dim1 != null){
@@ -1499,8 +1505,8 @@ public class ControlPathfinder implements Runnable{
                     if(dim2 != null){
                         var cluster = dim2[clusterIndex];
                         if(cluster != null){
-                            updateCluster(team, pathCost, clusterIndex % cwidth, clusterIndex / cwidth);
-                            clusterChanged(team, pathCost, clusterIndex % cwidth, clusterIndex / cwidth);
+                            updater.update(team, pathCost, cx, cy, cluster);
+                            clusterChanged(team, pathCost, cx, cy);
                         }
                     }
                 }
@@ -1508,22 +1514,8 @@ public class ControlPathfinder implements Runnable{
         }
     }
 
-    private void updateClustersInner(int clusterIndex){
-        for(int team = 0; team < clusters.length; team++){
-            var dim1 = clusters[team];
-            if(dim1 != null){
-                for(int pathCost = 0; pathCost < dim1.length; pathCost++){
-                    var dim2 = dim1[pathCost];
-                    if(dim2 != null){
-                        var cluster = dim2[clusterIndex];
-                        if(cluster != null){
-                            updateInnerEdges(team, pathCost, clusterIndex % cwidth, clusterIndex / cwidth, cluster);
-                            clusterChanged(team, pathCost, clusterIndex % cwidth, clusterIndex / cwidth);
-                        }
-                    }
-                }
-            }
-        }
+    private interface ClusterUpdater{
+        void update(int team, int pathCost, int cx, int cy, Cluster cluster);
     }
 
     @Override
@@ -1552,7 +1544,7 @@ public class ControlPathfinder implements Runnable{
                     clustersToUpdate.clear();
 
                     //periodically check for invalidated paths
-                    if(Time.timeSinceMillis(lastInvalidCheck) > invalidateCheckInterval){
+                    if(Time.sinceMillis(lastInvalidCheck) > invalidateCheckInterval){
                         lastInvalidCheck = Time.millis();
 
                         var it = invalidRequests.iterator();
@@ -1596,9 +1588,7 @@ public class ControlPathfinder implements Runnable{
                         }
 
                         //the recalculation is done next update, so multiple path requests in the same batch don't end up removing and recalculating the field multiple times.
-                        for(var request : requestsToRecalculate){
-                            queue.post(() -> recalculatePath(request));
-                        }
+                        requestsToRecalculate.each(request -> queue.post(() -> recalculatePath(request)));
                         requestsToRecalculate.clear();
                     }
 

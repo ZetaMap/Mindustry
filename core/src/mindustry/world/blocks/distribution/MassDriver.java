@@ -87,16 +87,21 @@ public class MassDriver extends Block{
     public void drawPlace(int x, int y, int rotation, boolean valid){
         super.drawPlace(x, y, rotation, valid);
 
+        drawPlaceLink(this, x, y, range);
+    }
+
+    /** Draws the range of a driver being placed, and a dotted line from the selected driver of the same block if it is in range. */
+    public static void drawPlaceLink(Block block, int x, int y, float range){
         Drawf.dashCircle(x * tilesize, y * tilesize, range, Pal.accent);
 
         //check if a mass driver is selected while placing this driver
         if(!control.input.config.isShown()) return;
         Building selected = control.input.config.getSelected();
-        if(selected == null || selected.block != this || !selected.within(x * tilesize, y * tilesize, range)) return;
+        if(selected == null || selected.block != block || !selected.within(x * tilesize, y * tilesize, range)) return;
 
         //if so, draw a dotted line towards it while it is in range
         float sin = Mathf.absin(Vars.state.time, 6f, 1f);
-        Tmp.v1.set(x * tilesize + offset, y * tilesize + offset).sub(selected.x, selected.y).limit((size / 2f + 1) * tilesize + sin + 0.5f);
+        Tmp.v1.set(x * tilesize + block.offset, y * tilesize + block.offset).sub(selected.x, selected.y).limit((block.size / 2f + 1) * tilesize + sin + 0.5f);
         float x2 = x * tilesize - Tmp.v1.x, y2 = y * tilesize - Tmp.v1.y,
             x1 = selected.x + Tmp.v1.x, y1 = selected.y + Tmp.v1.y;
         int segs = (int)(selected.dst(x * tilesize, y * tilesize) / tilesize);
@@ -106,6 +111,47 @@ public class MassDriver extends Block{
         Lines.stroke(2f, Pal.placing);
         Lines.dashLine(x1, y1, x2, y2, segs);
         Draw.reset();
+    }
+
+    /** Draws the links of a configured driver: from the drivers waiting to shoot at it, and to its target. */
+    public static void drawLinks(Building build, Iterable<Building> shooters, @Nullable Building target, float range){
+        float sin = Mathf.absin(Vars.state.time, 6f, 1f);
+        float x = build.x, y = build.y, radius = (build.tile.block().size / 2f + 1) * tilesize + sin - 2f, arrowLength = build.block.size * tilesize + sin;
+
+        Draw.color(Pal.accent);
+        Lines.stroke(1f);
+        Drawf.circles(x, y, radius, Pal.accent);
+
+        for(var shooter : shooters){
+            Drawf.circles(shooter.x, shooter.y, radius, Pal.place);
+            Drawf.arrow(shooter.x, shooter.y, x, y, arrowLength, 4f + sin, Pal.place);
+        }
+
+        if(target != null){
+            Drawf.circles(target.x, target.y, (target.block.size / 2f + 1) * tilesize + sin - 2f, Pal.place);
+            Drawf.arrow(x, y, target.x, target.y, arrowLength, 4f + sin);
+        }
+
+        Drawf.dashCircle(x, y, range, Pal.accent);
+    }
+
+    /** Links the configured driver to the tapped building if it can, or unlinks it. @return whether the tap should go on to the other building. */
+    public static boolean tapLink(Building build, int link, Building other, boolean linkable){
+        if(build == other){
+            if(link == -1) build.deselect();
+            build.configure(-1);
+            return false;
+        }
+
+        if(link == other.pos()){
+            build.configure(-1);
+            return false;
+        }else if(linkable){
+            build.configure(other.pos());
+            return false;
+        }
+
+        return true;
     }
 
     public static class DriverBulletData implements Poolable{
@@ -264,43 +310,12 @@ public class MassDriver extends Block{
 
         @Override
         public void drawConfigure(){
-            float sin = Mathf.absin(Vars.state.time, 6f, 1f);
-
-            Draw.color(Pal.accent);
-            Lines.stroke(1f);
-            Drawf.circles(x, y, (tile.block().size / 2f + 1) * tilesize + sin - 2f, Pal.accent);
-
-            for(var shooter : waitingShooters){
-                Drawf.circles(shooter.x, shooter.y, (tile.block().size / 2f + 1) * tilesize + sin - 2f, Pal.place);
-                Drawf.arrow(shooter.x, shooter.y, x, y, size * tilesize + sin, 4f + sin, Pal.place);
-            }
-
-            if(linkValid()){
-                Building target = Vars.state.world.build(link);
-                Drawf.circles(target.x, target.y, (target.block.size / 2f + 1) * tilesize + sin - 2f, Pal.place);
-                Drawf.arrow(x, y, target.x, target.y, size * tilesize + sin, 4f + sin);
-            }
-
-            Drawf.dashCircle(x, y, range, Pal.accent);
+            drawLinks(this, waitingShooters, linkValid() ? Vars.state.world.build(link) : null, range);
         }
 
         @Override
         public boolean onConfigureBuildTapped(Building other){
-            if(this == other){
-                if(link == -1) deselect();
-                configure(-1);
-                return false;
-            }
-
-            if(link == other.pos()){
-                configure(-1);
-                return false;
-            }else if(other.block == block && other.dst(tile) <= range && other.team == team){
-                configure(other.pos());
-                return false;
-            }
-
-            return true;
+            return tapLink(this, link, other, other.block == block && other.dst(tile) <= range && other.team == team);
         }
 
         @Override

@@ -216,9 +216,7 @@ public class PowerGraph{
     public void update(){
         if(!consumers.isEmpty() && consumers.first().cheating()){
             //when cheating, just set status to 1
-            for(Building tile : consumers){
-                tile.power.status = 1f;
-            }
+            consumers.each(tile -> tile.power.status = 1f);
 
             lastPowerNeeded = lastPowerProduced = 1f;
             return;
@@ -268,9 +266,7 @@ public class PowerGraph{
         //other entity should be removed as the graph was merged
         if(graph.entity != null) graph.entity.remove();
 
-        for(Building tile : graph.all){
-            add(tile);
-        }
+        graph.all.each(tile -> add(tile));
         checkAdd();
     }
 
@@ -321,11 +317,7 @@ public class PowerGraph{
             Building child = queue.removeFirst();
             add(child);
             checkAdd();
-            for(Building next : child.getPowerConnections(outArray2)){
-                if(closedSet.add(next.pos())){
-                    queue.addLast(next);
-                }
-            }
+            child.getPowerConnections(outArray2).each(next -> closedSet.add(next.pos()), next -> queue.addLast(next));
         }
     }
 

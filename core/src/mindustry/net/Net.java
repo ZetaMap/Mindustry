@@ -199,9 +199,7 @@ public class Net{
      * Closes the server.
      */
     public void closeServer(){
-        for(NetConnection con : getConnections()){
-            Call.kick(con, KickReason.serverClose);
-        }
+        Structs.each(getConnections(), con -> Call.kick(con, KickReason.serverClose));
 
         provider.closeServer();
         server = false;
@@ -220,9 +218,7 @@ public class Net{
         provider.disconnectClient();
         server = false;
         active = false;
-        for(var stream : streams){
-            stream.value.close();
-        }
+        streams.eachValue(stream -> stream.close());
         currentStream = null;
     }
 
@@ -416,25 +412,17 @@ public class Net{
 
         /** Sends a packet to a specific list of clients. */
         default void sendAllServer(Object object, Iterable<NetConnection> connections, boolean reliable){
-            for(NetConnection con : connections){
-                con.send(object, reliable);
-            }
+            Structs.each(connections, con -> con.send(object, reliable));
         }
 
         /** Sends a packet to all connected clients. */
         default void sendAllServer(Object object, boolean reliable){
-            for(NetConnection con : getConnections()){
-                con.send(object, reliable);
-            }
+            Structs.each(getConnections(), con -> con.send(object, reliable));
         }
 
         /** Sends a packet to all connected clients, except the specified one. */
         default void sendExceptServer(NetConnection except, Object object, boolean reliable){
-            for(NetConnection con : getConnections()){
-                if(con != except){
-                    con.send(object, reliable);
-                }
-            }
+            Structs.each(getConnections(), con -> con != except, con -> con.send(object, reliable));
         }
 
         /** Connect to a server. */

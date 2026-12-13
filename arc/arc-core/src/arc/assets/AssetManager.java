@@ -125,9 +125,7 @@ public class AssetManager implements Disposable{
     public synchronized <T> Seq<T> getAll(Class<T> type, Seq<T> out){
         ObjectMap<String, RefCountedContainer> assetsByType = assets.get(type);
         if(assetsByType != null){
-            for(ObjectMap.Entry<String, RefCountedContainer> asset : assetsByType.entries()){
-                out.add((T)asset.value.object);
-            }
+            assetsByType.each((fileName, container) -> out.add((T)container.object));
         }
         return out;
     }
@@ -160,11 +158,7 @@ public class AssetManager implements Disposable{
     /** Returns true if an asset with the specified name is loading, queued to be loaded, or has been loaded. */
     public synchronized boolean contains(String fileName){
         if(tasks.size > 0 && tasks.first().assetDesc.fileName.equals(fileName)) return true;
-
-        for(int i = 0; i < loadQueue.size; i++)
-            if(loadQueue.get(i).fileName.equals(fileName)) return true;
-
-        return isLoaded(fileName);
+        return loadQueue.contains(desc -> desc.fileName.equals(fileName)) || isLoaded(fileName);
     }
 
     /** Returns true if an asset with the specified name and type is loading, queued to be loaded, or has been loaded. */
@@ -174,12 +168,7 @@ public class AssetManager implements Disposable{
             if(assetDesc.type == type && assetDesc.fileName.equals(fileName)) return true;
         }
 
-        for(int i = 0; i < loadQueue.size; i++){
-            AssetDescriptor assetDesc = loadQueue.get(i);
-            if(assetDesc.type == type && assetDesc.fileName.equals(fileName)) return true;
-        }
-
-        return isLoaded(fileName, type);
+        return loadQueue.contains(desc -> desc.type == type && desc.fileName.equals(fileName)) || isLoaded(fileName, type);
     }
 
     /**
@@ -234,9 +223,7 @@ public class AssetManager implements Disposable{
         // remove any dependencies (or just decrement their ref count).
         Seq<String> dependencies = assetDependencies.get(fileName);
         if(dependencies != null){
-            for(String dependency : dependencies){
-                if(isLoaded(dependency)) unload(dependency);
-            }
+            dependencies.each(this::isLoaded, this::unload);
         }
         // remove dependencies if ref count < 0
         if(assetRef.count <= 0){
@@ -250,12 +237,7 @@ public class AssetManager implements Disposable{
      */
     public synchronized <T> boolean containsAsset(T asset){
         ObjectMap<String, RefCountedContainer> assetsByType = assets.get(asset.getClass());
-        if(assetsByType == null) return false;
-        for(String fileName : assetsByType.keys()){
-            T otherAsset = (T)assetsByType.get(fileName).object;
-            if(otherAsset == asset || asset.equals(otherAsset)) return true;
-        }
-        return false;
+        return assetsByType != null && Structs.contains(assetsByType.values(), c -> c.object == asset || asset.equals(c.object));
     }
 
     /**
@@ -771,9 +753,7 @@ public class AssetManager implements Disposable{
             // for each asset, figure out how often it was referenced
             dependencyCount.clear();
             Seq<String> assets = assetTypes.keys().toSeq();
-            for(String asset : assets){
-                dependencyCount.put(asset, 0);
-            }
+            assets.each(asset -> dependencyCount.put(asset, 0));
 
             for(String asset : assets){
                 Seq<String> dependencies = assetDependencies.get(asset);
@@ -786,11 +766,7 @@ public class AssetManager implements Disposable{
             }
 
             // only dispose of assets that are root assets (not referenced)
-            for(String asset : assets){
-                if(dependencyCount.get(asset, 0) == 0){
-                    unload(asset);
-                }
-            }
+            assets.each(asset -> dependencyCount.get(asset, 0) == 0, this::unload);
         }
 
         this.assets.clear();
@@ -839,10 +815,7 @@ public class AssetManager implements Disposable{
 
             if(dependencies != null){
                 sb.append(", deps: [");
-                for(String dep : dependencies){
-                    sb.append(dep);
-                    sb.append(",");
-                }
+                dependencies.each(dep -> sb.append(dep).append(','));
                 sb.append("]");
             }
             sb.append("\n");

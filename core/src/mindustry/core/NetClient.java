@@ -235,11 +235,7 @@ public class NetClient implements ApplicationListener{
     @Remote(targets = Loc.server, variants = Variant.both)
     public static void clientBinaryPacketReliable(String type, byte[] contents){
         var arr = netClient.customBinaryPacketHandlers.get(type);
-        if(arr != null){
-            for(var c : arr){
-                c.get(contents);
-            }
-        }
+        if(arr != null) arr.each(c -> c.get(contents));
     }
 
     @Remote(targets = Loc.server, variants = Variant.both, unreliable = true)
@@ -250,11 +246,7 @@ public class NetClient implements ApplicationListener{
     @Remote(targets = Loc.server, variants = Variant.both)
     public static void clientPacketReliable(String type, String contents){
         var arr = netClient.customPacketHandlers.get(type);
-        if(arr != null){
-            for(Cons<String> c : arr){
-                c.get(contents);
-            }
-        }
+        if(arr != null) arr.each(c -> c.get(contents));
     }
 
     @Remote(targets = Loc.server, variants = Variant.both, unreliable = true)
@@ -334,7 +326,7 @@ public class NetClient implements ApplicationListener{
     public static void sendChatMessage(Player player, String message){
 
         //do not receive chat messages from clients that are too young or not registered
-        if(net.server() && player != null && player.con != null && (Time.timeSinceMillis(player.con.connectTime) < 500 || !player.con.hasConnected || !player.isAdded())) return;
+        if(net.server() && player != null && player.con != null && (Time.sinceMillis(player.con.connectTime) < 500 || !player.con.hasConnected || !player.isAdded())) return;
 
         //detect and kick for foul play
         if(player != null && player.con != null && !player.con.chatRate.allow(2000, netServer.config.chatSpamLimit)){
@@ -407,7 +399,7 @@ public class NetClient implements ApplicationListener{
 
     @Remote(variants = Variant.one)
     public static void pingResponse(long time){
-        netClient.ping = Time.timeSinceMillis(time);
+        netClient.ping = Time.sinceMillis(time);
     }
 
     @Remote(variants = Variant.one)
@@ -466,10 +458,8 @@ public class NetClient implements ApplicationListener{
     @Remote(called = Loc.server, variants = Variant.both, unreliable = true)
     public static void updateMarkerText(int id, LogicMarkerControl type, boolean fetch, String text){
         var marker = state.markers.get(id);
-        if(marker != null){
-            if(type == LogicMarkerControl.flushText){
-                marker.setText(text, fetch);
-            }
+        if(marker != null && type == LogicMarkerControl.flushText){
+            marker.setText(text, fetch);
         }
     }
 
@@ -700,7 +690,7 @@ public class NetClient implements ApplicationListener{
                 sync();
 
                 //timeout if UDP snapshot packets are not received for a while
-                if(lastSnapshotTimestamp > 0 && Time.timeSinceMillis(lastSnapshotTimestamp) > entitySnapshotTimeout){
+                if(lastSnapshotTimestamp > 0 && Time.sinceMillis(lastSnapshotTimestamp) > entitySnapshotTimeout){
                     Log.err("Timed out after not received UDP snapshots.");
                     quiet = true;
                     ui.showErrorMessage("@disconnect.snapshottimeout");
@@ -857,18 +847,15 @@ public class NetClient implements ApplicationListener{
 
     String getUsid(String ip){
         //consistently use the latter part of an IP, if possible
-        if(ip.contains("/")){
-            ip = ip.substring(ip.indexOf("/") + 1);
-        }
+        ip = ip.substring(ip.indexOf('/') + 1);
 
-        if(Core.settings.getString("usid-" + ip, null) != null){
-            return Core.settings.getString("usid-" + ip, null);
-        }else{
+        String key = "usid-" + ip, usid = Core.settings.getString(key, null);
+        if(usid == null){
             byte[] bytes = new byte[8];
             new Rand().nextBytes(bytes);
-            String result = new String(Base64Coder.encode(bytes));
-            Core.settings.put("usid-" + ip, result);
-            return result;
+            usid = new String(Base64Coder.encode(bytes));
+            Core.settings.put(key, usid);
         }
+        return usid;
     }
 }

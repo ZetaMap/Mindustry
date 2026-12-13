@@ -261,7 +261,7 @@ public class Units{
 
     /** Returns the closest target enemy. First, units are checked, then tile entities. */
     public static Teamc closestTarget(Team team, float x, float y, float range, Boolf<Unit> unitPred){
-        return closestTarget(team, x, y, range, unitPred, t -> true);
+        return closestTarget(team, x, y, range, unitPred, Structs.always());
     }
 
     /** Returns the closest target enemy. First, units are checked, then tile entities. */

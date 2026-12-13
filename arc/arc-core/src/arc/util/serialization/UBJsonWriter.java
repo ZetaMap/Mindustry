@@ -92,25 +92,10 @@ public class UBJsonWriter implements JsonWriter{
      */
     @Override
     public UBJsonWriter name(String name){
-        try{
-            if(current == null || current.array) throw new IllegalStateException("Current item must be an object.");
-            byte[] bytes = name.getBytes(Strings.utf8);
-            if(bytes.length <= Byte.MAX_VALUE){
-                out.writeByte('i');
-                out.writeByte(bytes.length);
-            }else if(bytes.length <= Short.MAX_VALUE){
-                out.writeByte('I');
-                out.writeShort(bytes.length);
-            }else{
-                out.writeByte('l');
-                out.writeInt(bytes.length);
-            }
-            out.write(bytes);
-            named = true;
-            return this;
-        }catch(IOException ex){
-            throw new SerializationException(ex);
-        }
+        if(current == null || current.array) throw new IllegalStateException("Current item must be an object.");
+        writeSized(name);
+        named = true;
+        return this;
     }
 
     /**
@@ -242,19 +227,8 @@ public class UBJsonWriter implements JsonWriter{
     public UBJsonWriter value(String value){
         try{
             checkName();
-            byte[] bytes = value.getBytes(Strings.utf8);
             out.writeByte('S');
-            if(bytes.length <= Byte.MAX_VALUE){
-                out.writeByte('i');
-                out.writeByte(bytes.length);
-            }else if(bytes.length <= Short.MAX_VALUE){
-                out.writeByte('I');
-                out.writeShort(bytes.length);
-            }else{
-                out.writeByte('l');
-                out.writeInt(bytes.length);
-            }
-            out.write(bytes);
+            writeSized(value);
             return this;
         }catch(IOException ex){
             throw new SerializationException(ex);
@@ -445,20 +419,7 @@ public class UBJsonWriter implements JsonWriter{
             out.writeByte('S');
             out.writeByte('#');
             value(values.length);
-            for(int i = 0, n = values.length; i < n; i++){
-                byte[] bytes = values[i].getBytes(Strings.utf8);
-                if(bytes.length <= Byte.MAX_VALUE){
-                    out.writeByte('i');
-                    out.writeByte(bytes.length);
-                }else if(bytes.length <= Short.MAX_VALUE){
-                    out.writeByte('I');
-                    out.writeShort(bytes.length);
-                }else{
-                    out.writeByte('l');
-                    out.writeInt(bytes.length);
-                }
-                out.write(bytes);
-            }
+            Structs.each(this::writeSized, values);
             pop(true);
             return this;
         }catch(IOException ex){
@@ -524,6 +485,25 @@ public class UBJsonWriter implements JsonWriter{
                 if(!named) throw new IllegalStateException("Name must be set.");
                 named = false;
             }
+        }
+    }
+
+    private void writeSized(String string){
+        try{
+            byte[] bytes = string.getBytes(Strings.utf8);
+            if(bytes.length <= Byte.MAX_VALUE){
+                out.writeByte('i');
+                out.writeByte(bytes.length);
+            }else if(bytes.length <= Short.MAX_VALUE){
+                out.writeByte('I');
+                out.writeShort(bytes.length);
+            }else{
+                out.writeByte('l');
+                out.writeInt(bytes.length);
+            }
+            out.write(bytes);
+        }catch(IOException e){
+            throw new SerializationException(e);
         }
     }
 

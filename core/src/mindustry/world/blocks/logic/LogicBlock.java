@@ -453,11 +453,7 @@ public class LogicBlock extends Block{
         public void removeFromProximity(){
             super.removeFromProximity();
 
-            for(var link : executor.links){
-                if(!link.enabled && link.lastDisabler == this){
-                    link.enabled = true;
-                }
-            }
+            Structs.each(link -> !link.enabled && link.lastDisabler == this, link -> link.enabled = true, executor.links);
         }
 
         @Override
@@ -484,17 +480,12 @@ public class LogicBlock extends Block{
 
             if(!checkedDuplicates){
                 checkedDuplicates = true;
-                var removal = new IntSet();
-                var removeLinks = new Seq<LogicLink>();
-                for(var link : links){
+                //keeps the first link to each building
+                var linked = new IntSet();
+                links.removeAll(link -> {
                     var build = state.world.build(link.x, link.y);
-                    if(build != null){
-                        if(!removal.add(build.id)){
-                            removeLinks.add(link);
-                        }
-                    }
-                }
-                links.removeAll(removeLinks);
+                    return build != null && !linked.add(build.id);
+                });
             }
 
             //check for previously invalid links to add after configuration

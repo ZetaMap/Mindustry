@@ -188,6 +188,38 @@ public class Structs{
         return true;
     }
 
+    public static <T> float sumf(Iterable<T> array, Floatf<T> summer){
+        float sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
+    public static <T> float sumf(T[] array, Floatf<T> summer){
+        float sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
+    public static <T> int sum(Iterable<T> array, Intf<T> summer){
+        int sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
+    public static <T> int sum(T[] array, Intf<T> summer){
+        int sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
     public static <T> int max(Iterable<T> array, Intf<T> intifier){
         boolean first = true;
         int index = 0;
@@ -387,9 +419,10 @@ public class Structs{
         }
     }
 
-    /** Alias of {@link #forEach}. */
     public static <T> void each(Iterable<T> i, Cons<T> cons){
-        forEach(i, cons);
+        for(T t : i){
+            cons.get(t);
+        }
     }
 
     public static <T> void each(Iterable<T> i, Boolf<T> pred, Cons<T> cons){
@@ -398,10 +431,10 @@ public class Structs{
         }
     }
 
+    /** @deprecated use {@link #each(Iterable, Cons)} instead. */
+    @Deprecated
     public static <T> void forEach(Iterable<T> i, Cons<T> cons){
-        for(T t : i){
-            cons.get(t);
-        }
+        each(i, cons);
     }
 
     public static <T> T findMin(T[] arr, Comparator<T> comp){

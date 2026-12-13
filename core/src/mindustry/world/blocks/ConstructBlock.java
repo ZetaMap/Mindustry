@@ -121,7 +121,7 @@ public class ConstructBlock extends Block{
     }
 
     static boolean shouldPlay(){
-        if(Time.timeSinceMillis(lastPlayed) >= 32){
+        if(Time.sinceMillis(lastPlayed) >= 32){
             lastPlayed = Time.millis();
             return true;
         }else{
@@ -130,7 +130,7 @@ public class ConstructBlock extends Block{
     }
 
     static float calcPitch(boolean up){
-        if(Time.timeSinceMillis(lastTime) < 16 * 30){
+        if(Time.sinceMillis(lastTime) < 16 * 30){
             lastTime = Time.millis();
             pitchSeq ++;
             if(pitchSeq > 30){

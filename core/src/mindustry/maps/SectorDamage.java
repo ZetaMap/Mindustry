@@ -99,9 +99,7 @@ public class SectorDamage{
 
         //kill every core if damage is maximum
         if(fraction >= 1){
-            for(Building c : state.rules.defaultTeam.cores().copy()){
-                c.tile.remove();
-            }
+            state.rules.defaultTeam.cores().copy().each(c -> c.tile.remove());
         }
 
         float falloff = (fraction) / (Math.max(world.width, world.height) * Mathf.sqrt2);

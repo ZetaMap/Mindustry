@@ -85,17 +85,13 @@ public final class PingPongBuffer{
      * Restores buffer OpenGL parameters. Could be useful in case of OpenGL context loss.
      */
     public void rebind(){
-        // FBOs might be null if the instance wasn't initialized with #resize(int, int) yet.
-        if(buffer1 != null){
-            Texture texture = buffer1.texture;
-            texture.setWrap(wrapU, wrapV);
-            texture.setFilter(filterMin, filterMag);
-        }
-        if(buffer2 != null){
-            Texture texture = buffer2.texture;
-            texture.setWrap(wrapU, wrapV);
-            texture.setFilter(filterMin, filterMag);
-        }
+        rebind(buffer1.texture);
+        rebind(buffer2.texture);
+    }
+
+    public void rebind(Texture texture){
+        texture.setWrap(wrapU, wrapV);
+        texture.setFilter(filterMin, filterMag);
     }
 
     /**

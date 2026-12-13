@@ -15,11 +15,7 @@ public class HoverPart extends DrawPart{
 
     @Override
     public void draw(PartParams params){
-        float z = Draw.z();
-        if(layer > 0) Draw.z(layer);
-        if(under && turretShading) Draw.z(z - 0.0001f);
-
-        Draw.z(Draw.z() + layerOffset);
+        float z = applyLayer(layer, layerOffset);
 
         int len = mirror && params.sideOverride == -1 ? 2 : 1;
 

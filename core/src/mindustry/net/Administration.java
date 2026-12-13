@@ -54,7 +54,7 @@ public class Administration{
             long resetTime = netServer.config.messageRateLimit * 1000L;
             if(netServer.config.antiSpam && !player.isLocal() && !player.admin){
                 //prevent people from spamming messages quickly
-                if(resetTime > 0 && Time.timeSinceMillis(player.getInfo().lastMessageTime) < resetTime){
+                if(resetTime > 0 && Time.sinceMillis(player.getInfo().lastMessageTime) < resetTime){
                     //supress message
                     player.sendMessage("[scarlet]You may only send messages every " + netServer.config.messageRateLimit + " seconds.");
                     player.getInfo().messageInfractions ++;
@@ -68,7 +68,7 @@ public class Administration{
                 }
 
                 //prevent players from sending the same message twice in the span of 10 seconds
-                if(message.equals(player.getInfo().lastSentMessage) && Time.timeSinceMillis(player.getInfo().lastMessageTime) < 1000 * 10){
+                if(message.equals(player.getInfo().lastSentMessage) && Time.sinceMillis(player.getInfo().lastMessageTime) < 1000 * 10){
                     player.sendMessage("[scarlet]You may not send the same message twice.");
                     return null;
                 }
@@ -313,7 +313,7 @@ public class Administration{
 
         var set = encounteredIDsForIp.get(address, IdEncounterInfo::new);
         //clear encountered list every hour
-        if(Time.timeSinceMillis(set.initialTime) > 1000L * 60 * 60 * netServer.config.uuidChangeTimePeriod){
+        if(Time.sinceMillis(set.initialTime) > 1000L * 60 * 60 * netServer.config.uuidChangeTimePeriod){
             set.ids.clear();
             set.initialTime = Time.millis();
         }
@@ -331,11 +331,7 @@ public class Administration{
      */
     public Seq<PlayerInfo> getAdmins(){
         Seq<PlayerInfo> result = new Seq<>();
-        for(PlayerInfo info : playerInfo.values()){
-            if(info.admin){
-                result.add(info);
-            }
-        }
+        Structs.each(playerInfo.values(), info -> info.admin, info -> result.add(info));
         return result;
     }
 
@@ -344,11 +340,7 @@ public class Administration{
      */
     public Seq<PlayerInfo> getBanned(){
         Seq<PlayerInfo> result = new Seq<>();
-        for(PlayerInfo info : playerInfo.values()){
-            if(info.banned){
-                result.add(info);
-            }
-        }
+        Structs.each(playerInfo.values(), info -> info.banned, info -> result.add(info));
         return result;
     }
 
@@ -453,11 +445,7 @@ public class Administration{
     public ObjectSet<PlayerInfo> searchNames(String name){
         ObjectSet<PlayerInfo> result = new ObjectSet<>();
 
-        for(PlayerInfo info : playerInfo.values()){
-            if(info.names.contains(n -> n.toLowerCase().contains(name.toLowerCase()) || Strings.stripColors(n).trim().toLowerCase().contains(name))){
-                result.add(info);
-            }
-        }
+        Structs.each(playerInfo.values(), info -> info.names.contains(n -> n.toLowerCase().contains(name.toLowerCase()) || Strings.stripColors(n).trim().toLowerCase().contains(name)), result::add);
 
         return result;
     }
@@ -579,9 +567,7 @@ public class Administration{
             }
         }
 
-        for(PlayerInfo info : playerInfo.values()){
-            for(String ip : info.ips) indexIP(ip, info);
-        }
+        Structs.each(playerInfo.values(), info -> info.ips.each(ip -> indexIP(ip, info)));
     }
 
     public static class PlayerInfo implements AllowSerialization{

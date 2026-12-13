@@ -295,9 +295,7 @@ public class FloorRenderer{
             meshes[layer.id] = null;
         }
 
-        for(CacheLayer layer : used){
-            meshes[layer.id] = cacheChunkLayer(cx, cy, layer, ignoreWalls);
-        }
+        used.each(layer -> meshes[layer.id] = cacheChunkLayer(cx, cy, layer, ignoreWalls));
     }
 
     private ChunkMesh cacheChunkLayer(int cx, int cy, CacheLayer layer, boolean ignoreWalls){
@@ -355,11 +353,7 @@ public class FloorRenderer{
         if(cache != null){
             for(var x : cache){
                 for(var y : x){
-                    for(var mesh : y){
-                        if(mesh != null){
-                            mesh.dispose();
-                        }
-                    }
+                    Structs.each(mesh -> mesh != null, mesh -> mesh.dispose(), y);
                 }
             }
         }

@@ -12,13 +12,6 @@ public class ObjectMapNode extends MapNode{
         map = (ObjectMap<Object, Object>)value;
     }
 
-    void snapshot(){
-        context.record(map, null, () -> {
-            ObjectMap<Object, Object> copy = map.copy();
-            return () -> map.set(copy);
-        });
-    }
-
     @Override
     protected @Nullable Class<?> keyType(){
         return type.keyType;
@@ -36,13 +29,13 @@ public class ObjectMapNode extends MapNode{
 
     @Override
     protected void put(Object key, @Nullable Object value){
-        snapshot();
+        context.snapshot(map);
         map.put(key, value);
     }
 
     @Override
     protected void remove(Object key){
-        snapshot();
+        context.snapshot(map);
         map.remove(key);
     }
 }

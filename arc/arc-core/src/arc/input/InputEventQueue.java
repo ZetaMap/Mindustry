@@ -97,17 +97,11 @@ public class InputEventQueue implements InputProcessor{
                     i += q[i];
                     break;
                 case KEY_DOWN:
-                    i++;
-                    break;
                 case KEY_UP:
-                    i++;
-                    break;
                 case KEY_TYPED:
                     i++;
                     break;
                 case TOUCH_DOWN:
-                    i += 4;
-                    break;
                 case TOUCH_UP:
                     i += 4;
                     break;
@@ -115,8 +109,6 @@ public class InputEventQueue implements InputProcessor{
                     i += 3;
                     break;
                 case MOUSE_MOVED:
-                    i += 2;
-                    break;
                 case SCROLLED:
                     i += 2;
                     break;

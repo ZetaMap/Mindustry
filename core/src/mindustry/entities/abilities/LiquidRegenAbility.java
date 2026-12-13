@@ -44,7 +44,7 @@ public class LiquidRegenAbility extends Ability{
                             Puddle puddle = Puddles.get(tile);
                             if(puddle != null && puddle.liquid == liquid){
                                 float fractionTaken = Math.min(puddle.amount, (slurpSpeed * Time.delta));
-                                puddle.amount -= Math.min(puddle.amount, slurpSpeed * Time.delta);
+                                puddle.amount -= fractionTaken;
                                 unit.heal(fractionTaken * regenPerSlurp);
                                 healed = true;
                             }

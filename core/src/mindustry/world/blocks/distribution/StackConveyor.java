@@ -75,12 +75,13 @@ public class StackConveyor extends Block implements Autotiler{
             if(state == stateLoad){ //standard conveyor mode
                 return otherblock.outputsItems() && lookingAtEither(tile, rotation, otherx, othery, otherrot, otherblock);
             }else if(state == stateUnload){ //router mode
+                Building other = Vars.state.world.build(otherx, othery);
                 return otherblock.acceptsItems &&
                     (!otherblock.noSideBlend || lookingAtEither(tile, rotation, otherx, othery, otherrot, otherblock)) &&
                     (notLookingAt(tile, rotation, otherx, othery, otherrot, otherblock) ||
                     (otherblock instanceof StackConveyor && facing(otherx, othery, otherrot, tile.x, tile.y))) &&
-                    !(Vars.state.world.build(otherx, othery) instanceof StackConveyorBuild s && s.state == stateUnload) &&
-                    !(Vars.state.world.build(otherx, othery) instanceof StackConveyorBuild s2 && s2.state == stateMove &&
+                    !(other instanceof StackConveyorBuild s && s.state == stateUnload) &&
+                    !(other instanceof StackConveyorBuild s2 && s2.state == stateMove &&
                         !facing(otherx, othery, otherrot, tile.x, tile.y));
             }
         }
@@ -251,11 +252,7 @@ public class StackConveyor extends Block implements Autotiler{
             //update other conveyor state when this conveyor's state changes
             if(state != lastState){
                 proxUpdating = true;
-                for(Building near : proximity){
-                    if(!(near instanceof StackConveyorBuild b && b.proxUpdating && b.state != stateUnload)){
-                        near.onProximityUpdate();
-                    }
-                }
+                proximity.each(near -> !(near instanceof StackConveyorBuild b && b.proxUpdating && b.state != stateUnload), Building::onProximityUpdate);
                 proxUpdating = false;
             }
         }

@@ -27,20 +27,11 @@ public class UnitBindStatement extends LogicStatement{
             b.image(Icon.pencilSmall);
             b.clicked(() -> showSelectTable(b, (t, hide) -> {
                 t.row();
-                t.table(i -> {
-                    i.left();
-                    int c = 0;
-                    for(UnitType item : Vars.content.units()){
-                        if(!item.unlockedNow() || item.isHidden() || !item.logicControllable) continue;
-                        i.button(new TextureRegionDrawable(item.uiIcon), Styles.flati, iconSmall, () -> {
-                            type = "@" + item.name;
-                            field.setText(type);
-                            hide.run();
-                        }).size(40f);
-
-                        if(++c % 6 == 0) i.row();
-                    }
-                }).colspan(3).width(240f).left();
+                t.table(i -> contentIcons(i.left(), Vars.content.units(), unit -> unit.unlockedNow() && !unit.isHidden() && unit.logicControllable, unit -> {
+                    type = "@" + unit.name;
+                    field.setText(type);
+                    hide.run();
+                })).colspan(3).width(240f).left();
             }));
         }, Styles.logict, () -> {
         }).size(40f).padLeft(-2).color(table.color);

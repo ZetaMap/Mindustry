@@ -84,10 +84,8 @@ public class AIController implements UnitController{
     }
 
     public void stopShooting(){
-        for(var mount : unit.mounts){
-            //ignore mount controllable stats too, they should not shoot either
-            mount.shoot = false;
-        }
+        //ignore mount controllable stats too, they should not shoot either
+        Structs.each(mount -> mount.shoot = false, unit.mounts);
     }
 
     @Nullable
@@ -224,7 +222,7 @@ public class AIController implements UnitController{
 
                 if(unit.type.autoDropBombs && !shoot){
                     if(bomberTarget == null || !bomberTarget.isAdded() || !bomberTarget.within(unit, unit.hitSize/2f + ((Sized)bomberTarget).hitSize()/2f)){
-                        bomberTarget = Units.closestTarget(unit.team, unit.x, unit.y, unit.hitSize, u -> !u.isFlying(), t -> true);
+                        bomberTarget = Units.closestTarget(unit.team, unit.x, unit.y, unit.hitSize, u -> !u.isFlying(), Structs.always());
                     }
                     shoot = bomberTarget != null;
                 }
@@ -366,6 +364,29 @@ public class AIController implements UnitController{
         vec.setLength(speed);
 
         unit.movePref(vec);
+    }
+
+    /** Moves to the ore, and mines it once in range. */
+    public void moveToMine(@Nullable Tile ore){
+        if(ore == null) return;
+
+        moveTo(ore, unit.type.mineRange / 2f, 20f);
+
+        if(unit.within(ore, unit.type.mineRange) && unit.validMine(ore)){
+            unit.mineTile = ore;
+        }
+    }
+
+    /** Gives the carried items to the core if it is in range. */
+    public boolean depositItems(Building core){
+        if(!unit.within(core, unit.type.range)) return false;
+
+        if(core.acceptStack(unit.stack.item, unit.stack.amount, unit) > 0){
+            Call.transferItemTo(unit, unit.stack.item, unit.stack.amount, unit.x, unit.y, core);
+        }
+
+        unit.clearItem();
+        return true;
     }
 
     public void moveTo(Position target, float circleLength){

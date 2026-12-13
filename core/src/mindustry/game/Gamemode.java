@@ -51,7 +51,7 @@ public enum Gamemode{
     }
 
     Gamemode(boolean hidden, Cons<Rules> rules){
-         this(hidden, rules, m -> true);
+         this(hidden, rules, Structs.always());
     }
 
     Gamemode(Cons<Rules> rules, Boolf<Map> validator){

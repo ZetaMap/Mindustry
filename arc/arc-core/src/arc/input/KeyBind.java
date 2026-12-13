@@ -33,9 +33,7 @@ public class KeyBind{
     }
 
     public static void resetAll(){
-        for(KeyBind def : all){
-            def.resetToDefault();
-        }
+        all.each(KeyBind::resetToDefault);
     }
 
     protected KeyBind(String name, KeybindValue defaultValue, String category){

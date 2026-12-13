@@ -45,21 +45,7 @@ public class Button extends Table implements Disableable{
     public Button(){
         initialize();
         this.style = scene.getStyle(ButtonStyle.class);
-
-        Drawable background;
-        if(isPressed() && !isDisabled()){
-            background = style.down == null ? style.up : style.down;
-        }else{
-            if(isDisabled() && style.disabled != null)
-                background = style.disabled;
-            else if(isChecked && style.checked != null)
-                background = (isOver() && style.checkedOver != null) ? style.checkedOver : style.checked;
-            else if(isOver() && style.over != null)
-                background = style.over;
-            else
-                background = style.up;
-        }
-        setBackground(background);
+        updateBackground();
     }
 
     public Button(Drawable up){
@@ -184,7 +170,10 @@ public class Button extends Table implements Disableable{
     public void setStyle(ButtonStyle style){
         if(style == null) throw new IllegalArgumentException("style cannot be null.");
         this.style = style;
+        updateBackground();
+    }
 
+    private void updateBackground(){
         Drawable background;
         if(isPressed() && !isDisabled()){
             background = style.down == null ? style.up : style.down;

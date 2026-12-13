@@ -230,13 +230,11 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
                 loader.dispose();
                 loader = null;
                 SoundPriority.init();
-                for(ApplicationListener listener : modules){
-                    listener.init();
-                }
+                Structs.each(ApplicationListener::init, modules);
                 mods.eachClass(Mod::init);
                 finished = true;
                 Events.fire(new ClientLoadEvent());
-                Log.info("Total time to load: @ms", Time.timeSinceMillis(beginTime));
+                Log.info("Total time to load: @ms", Time.sinceMillis(beginTime));
                 clientLoaded = true;
                 super.resize(graphics.getWidth(), graphics.getHeight());
                 app.post(() -> app.post(() -> app.post(() -> app.post(() -> {
@@ -270,9 +268,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
         }
         PerfCounter.other.add(rawUpdate);
 
-        for(var counter : PerfCounter.all){
-            counter.checkUpdate();
-        }
+        Structs.each(counter -> counter.checkUpdate(), PerfCounter.all);
     }
 
     @Override

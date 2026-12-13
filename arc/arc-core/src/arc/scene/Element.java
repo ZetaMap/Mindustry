@@ -891,11 +891,7 @@ public class Element{
 
     /** Fakes a click event on all ClickListeners. */
     public void fireClick(){
-        for(EventListener listener : getListeners()){
-            if(listener instanceof ClickListener){
-                ((ClickListener)listener).clicked(new InputEvent(), -1, -1);
-            }
-        }
+        getListeners().each(listener -> listener instanceof ClickListener, (ClickListener listener) -> listener.clicked(new InputEvent(), -1, -1));
     }
 
     /** Adds a click listener. */

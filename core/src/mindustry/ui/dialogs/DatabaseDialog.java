@@ -67,13 +67,7 @@ public class DatabaseDialog extends BaseDialog{
         if(allTabs == null){
             Seq<Content>[] allContent = Vars.content.getContentMap();
             ObjectSet<UnlockableContent> all = new ObjectSet<>();
-            for(var contents : allContent){
-                for(var content : contents){
-                    if(content instanceof UnlockableContent u){
-                        all.addAll(u.databaseTabs);
-                    }
-                }
-            }
+            Structs.each(contents -> contents.each(content -> content instanceof UnlockableContent, (UnlockableContent u) -> all.addAll(u.databaseTabs)), allContent);
             allTabs = all.toSeq().sort();
             allTabs.insert(0, Planets.sun);
         }

@@ -86,9 +86,7 @@ public class MapGenerateDialog extends BaseDialog{
         }
 
         buttons.button("@editor.randomize", Icon.refresh, () -> {
-            for(GenerateFilter filter : filters){
-                filter.randomize();
-            }
+            filters.each(GenerateFilter::randomize);
             update();
         });
 
@@ -273,9 +271,7 @@ public class MapGenerateDialog extends BaseDialog{
                 @Override
                 public void draw(){
                     super.draw();
-                    for(var filter : filters){
-                        filter.draw(this);
-                    }
+                    filters.each(filter -> filter.draw(this));
                 }
             };
             preview.addListener(new InputListener(){
@@ -501,11 +497,8 @@ public class MapGenerateDialog extends BaseDialog{
             return;
         }
 
-        Seq<GenerateFilter> copy = new Seq<>(filters.size);
         //copy filters so preview generation doesn't race with UI edits
-        for(var filter : filters){
-            copy.add(filter.copy());
-        }
+        Seq<GenerateFilter> copy = filters.map(GenerateFilter::copy);
 
         generating = true;
         updateQueued = false;

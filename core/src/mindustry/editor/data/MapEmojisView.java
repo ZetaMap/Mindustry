@@ -5,6 +5,7 @@ import arc.graphics.g2d.TextureAtlas.*;
 import arc.scene.style.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.mod.*;
@@ -25,9 +26,7 @@ public class MapEmojisView implements AssetView{
         int i = 0;
         int cols = Math.max(1, (int)(Core.graphics.getWidth() * 0.9f / Scl.scl(70f)));
 
-        for(var emoji : all){
-            if(diag.searchString != null && !emoji.name.toLowerCase().contains(diag.searchString)) continue;
-
+        for(var emoji : Structs.selectView(all, emoji -> diag.matchesSearch(emoji.name))){
             table.button(new TextureRegionDrawable(emoji.findRegion()), Styles.grayTogglei, 48f, () -> {
                 if(selected.contains(emoji)){
                     selected.remove(emoji);
@@ -79,16 +78,14 @@ public class MapEmojisView implements AssetView{
         }).size(190f, 64f);
 
         buttons.button("@asset.emoji.delete", Icon.trash, () -> {
-            for(var rem : selected){
-                state.data.getEmojis().remove(rem);
-            }
+            selected.each(rem -> state.data.getEmojis().remove(rem));
             state.data.reloadEmojis();
             selected.clear();
             diag.rebuild();
         }).size(190f, 64f).with(t -> {
             t.visible(() -> {
                 t.setText(Core.bundle.format("asset.emoji.delete", selected.size));
-                return selected.notEmpty();
+                return selected.any();
             });
         });
     }

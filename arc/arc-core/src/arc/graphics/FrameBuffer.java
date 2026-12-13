@@ -207,9 +207,7 @@ public class FrameBuffer implements Disposable{
     }
 
     protected void disposeTextures(){
-        for(Texture texture : textureAttachments){
-            texture.dispose();
-        }
+        textureAttachments.each(Texture::dispose);
         textureAttachments.clear();
     }
 

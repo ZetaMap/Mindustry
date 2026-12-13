@@ -351,21 +351,13 @@ public class PixmapPacker implements Disposable{
      */
     @Override
     public synchronized void dispose(){
-        for(Page page : pages){
-            if(page.texture == null){
-                page.image.dispose();
-            }
-        }
+        pages.each(page -> page.texture == null, page -> page.image.dispose());
         disposed = true;
     }
 
     /** Disposes all images, regardless of whether they have a texture. */
     public void forceDispose(){
-        for(Page page : pages){
-            if(page.image != null){
-                page.image.dispose();
-            }
-        }
+        pages.each(page -> page.image != null, page -> page.image.dispose());
         disposed = true;
     }
 

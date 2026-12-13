@@ -188,9 +188,7 @@ public class RegenProjector extends Block{
             super.drawSelect();
 
             Drawf.dashSquare(baseColor, x, y, range * tilesize);
-            for(var target : targets){
-                Drawf.selected(target, Tmp.c1.set(baseColor).a(Mathf.absin(Vars.state.time, 4f, 1f)));
-            }
+            targets.each(target -> Drawf.selected(target, Tmp.c1.set(baseColor).a(Mathf.absin(Vars.state.time, 4f, 1f))));
         }
 
         @Override

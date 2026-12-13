@@ -421,15 +421,8 @@ public class TextField extends Element implements Disableable{
         String text = this.text;
         int textLength = text.length();
 
-        StringBuilder buffer = new StringBuilder();
-        for(int i = 0; i < textLength; i++){
-            char c = text.charAt(i);
-            buffer.append(data.hasGlyph(c) ? c : ' ');
-        }
-        String newDisplayText = buffer.toString();
-
         if(passwordMode && data.hasGlyph(passwordCharacter)){
-            if(passwordBuffer == null) passwordBuffer = new StringBuilder(newDisplayText.length());
+            if(passwordBuffer == null) passwordBuffer = new StringBuilder(textLength);
             if(passwordBuffer.length() > textLength)
                 passwordBuffer.setLength(textLength);
             else{
@@ -437,8 +430,14 @@ public class TextField extends Element implements Disableable{
                     passwordBuffer.append(passwordCharacter);
             }
             displayText = passwordBuffer;
-        }else
-            displayText = newDisplayText;
+        }else{
+            StringBuilder buffer = new StringBuilder(textLength);
+            for(int i = 0; i < textLength; i++){
+                char c = text.charAt(i);
+                buffer.append(data.hasGlyph(c) ? c : ' ');
+            }
+            displayText = buffer.toString();
+        }
 
         layout.setText(font, displayText.toString().replace('\n', ' ').replace('\r', ' '));
         glyphPositions.clear();
@@ -459,7 +458,7 @@ public class TextField extends Element implements Disableable{
         visibleTextStart = Math.min(visibleTextStart, glyphPositions.size);
         visibleTextEnd = Mathf.clamp(visibleTextEnd, visibleTextStart, glyphPositions.size);
 
-        if(selectionStart > newDisplayText.length()) selectionStart = textLength;
+        if(selectionStart > textLength) selectionStart = textLength;
     }
 
     private void blink(){

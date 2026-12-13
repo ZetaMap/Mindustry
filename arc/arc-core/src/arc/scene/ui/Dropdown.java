@@ -217,7 +217,7 @@ public class Dropdown<T> extends Table implements Disableable{
 
     void choose(T item){
         list.hide();
-        if(Objects.equals(item, selected)) return;
+        if(Structs.eq(item, selected)) return;
 
         selected = item;
         updateLabel();
@@ -451,7 +451,7 @@ public class Dropdown<T> extends Table implements Disableable{
 
             @Override
             public boolean isChecked(){
-                return Objects.equals(items.get(index), selected);
+                return Structs.eq(items.get(index), selected);
             }
         }
     }

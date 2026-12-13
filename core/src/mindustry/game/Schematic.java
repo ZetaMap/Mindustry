@@ -42,9 +42,7 @@ public class Schematic implements Publishable, Comparable<Schematic>{
         ItemSeq requirements = new ItemSeq();
 
         tiles.each(t -> {
-            for(ItemStack stack : t.block.requirements){
-                requirements.add(stack.item, stack.amount);
-            }
+            Structs.each(stack -> requirements.add(stack.item, stack.amount), t.block.requirements);
         });
 
         return requirements;

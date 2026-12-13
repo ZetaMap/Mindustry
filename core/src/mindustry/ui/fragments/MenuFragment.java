@@ -266,8 +266,7 @@ public class MenuFragment{
     }
 
     private void buttons(Table t, MenuButton... buttons){
-        for(MenuButton b : buttons){
-            if(b == null) continue;
+        for(MenuButton b : Structs.selectView(buttons, Structs::notNull)){
             Button[] out = {null};
             out[0] = t.button(b.text, b.icon, Styles.flatToggleMenut, () -> {
                 if(currentMenu == out[0]){

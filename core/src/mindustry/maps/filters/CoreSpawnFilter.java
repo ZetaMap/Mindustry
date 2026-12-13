@@ -1,6 +1,7 @@
 package mindustry.maps.filters;
 
 import arc.struct.*;
+import arc.util.*;
 import mindustry.core.*;
 import mindustry.gen.*;
 import mindustry.world.*;
@@ -27,11 +28,7 @@ public class CoreSpawnFilter extends GenerateFilter{
     @Override
     public void apply(World world, GenerateInput in){
         IntSeq spawns = new IntSeq();
-        for(Tile tile : world){
-            if(tile.team() == state.rules.defaultTeam && tile.block() instanceof CoreBlock && tile.isCenter()){
-                spawns.add(tile.pos());
-            }
-        }
+        Structs.each(world, tile -> tile.team() == state.rules.defaultTeam && tile.block() instanceof CoreBlock && tile.isCenter(), tile -> spawns.add(tile.pos()));
 
         spawns.shuffle();
 

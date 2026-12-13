@@ -74,9 +74,7 @@ public class DataAudioLoader{
             Sounds.unregisterSound(sound);
         }
 
-        for(var music : loadedMusic){
-            music.dispose();
-        }
+        loadedMusic.each(music -> music.dispose());
 
         if(!Vars.headless){
            for(String reg : registered){

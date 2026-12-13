@@ -135,7 +135,7 @@ public class Sound extends AudioSource{
 
         if(handle == 0 || bus == null) return -1;
 
-        if((checkFrame && Time.timeSinceMillis(lastTimePlayed) <= minInterval)){
+        if((checkFrame && Time.sinceMillis(lastTimePlayed) <= minInterval)){
             //when a sound was already played this frame, intensify the volume of the last played voice instead of playing a new one
             if(volume > lastVolume){
                 Core.audio.set(lastVoice, pan, lastVolume = Math.max(lastVolume, Math.min(lastVolume + volume, volume * 1.25f)));
@@ -193,9 +193,7 @@ public class Sound extends AudioSource{
      * Automatically uses the "sfxvolume" setting.
      */
     public int at(float x, float y, float pitch, float volume, boolean checkFrame){
-        float vol = calcVolume(x, y) * volume;
-        if(vol < 0.005f) return -1; //discard
-        return play(vol, pitch, calcPan(x, y), false, checkFrame);
+        return at(x, y, pitch, volume, checkFrame, bus);
     }
 
     /**
@@ -203,9 +201,13 @@ public class Sound extends AudioSource{
      * Automatically uses the "sfxvolume" setting.
      */
     public int at(float x, float y, float pitch, float volume, AudioBus bus){
+        return at(x, y, pitch, volume, true, bus);
+    }
+
+    public int at(float x, float y, float pitch, float volume, boolean checkFrame, AudioBus bus){
         float vol = calcVolume(x, y) * volume;
         if(vol < 0.005f) return -1; //discard
-        return play(vol, pitch, calcPan(x, y), false, true, bus);
+        return play(vol, pitch, calcPan(x, y), false, checkFrame, bus);
     }
 
     /**

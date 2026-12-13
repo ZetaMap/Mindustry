@@ -136,17 +136,9 @@ public class HudFragment{
 
         blocksOut.clear();
         // Favorites first
-        for(Block block : Vars.content.blocks()){
-            if(isFavorite(block)){
-                blocksOut.add(block);
-            }
-        }
+        Vars.content.blocks().each(block -> isFavorite(block), block -> blocksOut.add(block));
 
-        for(Block block : Vars.content.blocks()){
-            if(!isFavorite(block)){
-                blocksOut.add(block);
-            }
-        }
+        Vars.content.blocks().each(block -> !isFavorite(block), block -> blocksOut.add(block));
         blocksOut.sort((b1, b2) -> {
             // These two block should stay at the top
             if(b1 == Blocks.removeOre || b1 == Blocks.removeWall) return -1;
@@ -727,7 +719,7 @@ public class HudFragment{
 
     private void scheduleToast(Runnable run){
         long duration = (int)(3.5 * 1000);
-        long since = Time.timeSinceMillis(lastToast);
+        long since = Time.sinceMillis(lastToast);
         if(since > duration){
             lastToast = Time.millis();
             run.run();
@@ -738,7 +730,7 @@ public class HudFragment{
     }
 
     public boolean hasToast(){
-        return Time.timeSinceMillis(lastToast) < 3.5f * 1000f;
+        return Time.sinceMillis(lastToast) < 3.5f * 1000f;
     }
 
     public void showToast(String text){

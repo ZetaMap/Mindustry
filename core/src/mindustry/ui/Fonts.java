@@ -220,9 +220,7 @@ public class Fonts{
 
         stringIcons.put("alphachan", stringIcons.get("alphaaaa"));
 
-        for(Team team : Team.baseTeams){
-            team.emoji = stringIcons.get(team.name, "");
-        }
+        Structs.each(team -> team.emoji = stringIcons.get(team.name, ""), Team.baseTeams);
     }
 
     public static void loadModContentIcons(){
@@ -267,9 +265,7 @@ public class Fonts{
 
         stringIcons.put("alphachan", stringIcons.get("alphaaaa"));
 
-        for(Team team : Team.baseTeams){
-            team.emoji = stringIcons.get(team.name, "");
-        }
+        Structs.each(team -> team.emoji = stringIcons.get(team.name, ""), Team.baseTeams);
     }
 
     /** Called from a static context for use in the loading screen.*/

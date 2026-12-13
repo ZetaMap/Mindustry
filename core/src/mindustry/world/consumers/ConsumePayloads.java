@@ -28,9 +28,7 @@ public class ConsumePayloads extends Consume{
     @Override
     public void trigger(Building build){
         float mult = multiplier.get(build);
-        for(PayloadStack stack : payloads){
-            build.getPayloads().remove(stack.item, Math.round(stack.amount * mult));
-        }
+        payloads.each(stack -> build.getPayloads().remove(stack.item, Math.round(stack.amount * mult)));
     }
 
     @Override

@@ -135,9 +135,7 @@ public class StatValues{
 
     public static StatValue liquids(float timePeriod, boolean perSecond, LiquidStack... stacks){
         return table -> {
-            for(var stack : stacks){
-                table.add(displayLiquid(stack.liquid, stack.amount * (60f / timePeriod), perSecond)).padRight(5);
-            }
+            Structs.each(stack -> table.add(displayLiquid(stack.liquid, stack.amount * (60f / timePeriod), perSecond)).padRight(5), stacks);
         };
     }
 
@@ -147,17 +145,13 @@ public class StatValues{
 
     public static StatValue items(boolean displayName, ItemStack... stacks){
         return table -> {
-            for(ItemStack stack : stacks){
-                table.add(displayItem(stack.item, stack.amount, displayName)).padRight(5);
-            }
+            Structs.each(stack -> table.add(displayItem(stack.item, stack.amount, displayName)).padRight(5), stacks);
         };
     }
 
     public static StatValue items(float timePeriod, ItemStack... stacks){
         return table -> {
-            for(ItemStack stack : stacks){
-                table.add(displayItem(stack.item, stack.amount, timePeriod, true)).padRight(5);
-            }
+            Structs.each(stack -> table.add(displayItem(stack.item, stack.amount, timePeriod, true)).padRight(5), stacks);
         };
     }
 
@@ -351,48 +345,15 @@ public class StatValues{
     }
 
     public static StatValue blocks(Attribute attr, boolean floating, float scale, boolean startZero, boolean checkFloors){
-        return table -> table.table(c -> {
-            Runnable[] rebuild = {null};
-            Map[] lastMap = {null};
-
-            rebuild[0] = () -> {
-                c.clearChildren();
-                c.left();
-
-                if(state.isGame()){
-                    var blocks = Vars.content.blocks()
-                    .select(block -> (!checkFloors || block instanceof Floor) && state.indexer.isBlockPresent(block) && block.attributes.get(attr) != 0 && !((block instanceof Floor f && f.isDeep()) && !floating))
-                    .with(s -> s.sort(f -> f.attributes.get(attr)));
-
-                    if(blocks.any()){
-                        int i = 0;
-                        for(var block : blocks){
-
-                            blockEfficiency(block, block.attributes.get(attr) * scale, startZero).display(c);
-                            if(++i % 5 == 0){
-                                c.row();
-                            }
-                        }
-                    }else{
-                        c.add("@none.inmap");
-                    }
-                }else{
-                    c.add("@stat.showinmap");
+        return table -> table.table(c -> mapBlocks(c, attr, floating, checkFloors, blocks -> {
+            int i = 0;
+            for(var block : blocks){
+                blockEfficiency(block, block.attributes.get(attr) * scale, startZero).display(c);
+                if(++i % 5 == 0){
+                    c.row();
                 }
-            };
-
-            rebuild[0].run();
-
-            //rebuild when map changes.
-            c.update(() -> {
-                Map current = state.isGame() ? state.map : null;
-
-                if(current != lastMap[0]){
-                    rebuild[0].run();
-                    lastMap[0] = current;
-                }
-            });
-        });
+            }
+        }));
     }
 
     public static StatValue blocks(Attribute attr, boolean floating, float scaleEff, float scaleAmount, @Nullable Seq<ItemStack> outputs, float timePeriod, boolean startZero, boolean checkFloors){
@@ -400,66 +361,69 @@ public class StatValues{
             if(table.getCells().size > 0) table.getCells().peek().growX();
             table.row();
 
-            table.table(c -> {
-                Runnable[] rebuild = {null};
-                Map[] lastMap = {null};
+            table.table(c -> mapBlocks(c, attr, floating, checkFloors, blocks -> {
+                for(var block : blocks){
+                    c.table(Styles.grayPanel, b -> {
+                        float efficiency = 1f + block.attributes.get(attr) * scaleEff;
 
-                rebuild[0] = () -> {
-                    c.clearChildren();
-                    c.left();
+                        b.image(block.uiIcon).size(40f).pad(10f).left().scaling(Scaling.fit);
+                        b.table(center -> {
+                            center.left();
 
-                    if(state.isGame()){
-                        var blocks = Vars.content.blocks()
-                        .select(block -> (!checkFloors || block instanceof Floor) && state.indexer.isBlockPresent(block) && block.attributes.get(attr) != 0 && !((block instanceof Floor f && f.isDeep()) && !floating))
-                        .with(s -> s.sort(f -> f.attributes.get(attr)));
+                            if(outputs != null && outputs.any()){
+                                for(ItemStack output : outputs){
+                                    float scaled = output.amount * (1f + block.attributes.get(attr) * scaleAmount);
 
-                        if(blocks.any()){
-                            for(var block : blocks){
-                                c.table(Styles.grayPanel, b -> {
-                                    float efficiency = 1f + block.attributes.get(attr) * scaleEff;
-
-                                    b.image(block.uiIcon).size(40f).pad(10f).left().scaling(Scaling.fit);
-                                    b.table(center -> {
-                                        center.left();
-
-                                        if(outputs != null && outputs.any()){
-                                            for(ItemStack output : outputs){
-                                                float scaled = output.amount * (1f + block.attributes.get(attr) * scaleAmount);
-
-                                                center.table(it -> {
-                                                it.left();
-                                                it.add(displayItem(output.item, scaled, timePeriod / efficiency , true)).left().padLeft(6f);
-                                                }).padRight(8f);
-                                            }
-                                        }else{
-                                            center.add("@none");
-                                        }
-                                    }).left().grow();
-                                    b.add((efficiency < 1f ? "[negstat]" : "[stat]") + Core.bundle.format("stat.efficiency", fixValue(efficiency * 100f))).right().pad(10f).padRight(15f);
-
-                                }).growX().pad(5).row();
+                                    center.table(it -> {
+                                        it.left();
+                                        it.add(displayItem(output.item, scaled, timePeriod / efficiency , true)).left().padLeft(6f);
+                                    }).padRight(8f);
+                                }
+                            }else{
+                                center.add("@none");
                             }
-                        }else{
-                            c.add("@none.inmap");
-                        }
-                    }else{
-                        c.add("@stat.showinmap");
-                    }
-                };
+                        }).left().grow();
+                        b.add((efficiency < 1f ? "[negstat]" : "[stat]") + Core.bundle.format("stat.efficiency", fixValue(efficiency * 100f))).right().pad(10f).padRight(15f);
 
-                rebuild[0].run();
-
-                //rebuild when map changes.
-                c.update(() -> {
-                    Map current = state.isGame() ? state.map : null;
-
-                    if(current != lastMap[0]){
-                        rebuild[0].run();
-                        lastMap[0] = current;
-                    }
-                });
-            }).growX().colspan(table.getColumns()).row();
+                    }).growX().pad(5).row();
+                }
+            })).growX().colspan(table.getColumns()).row();
         };
+    }
+
+    public static void mapBlocks(Table c, Attribute attr, boolean floating, boolean checkFloors, Cons<Seq<Block>> display){
+        Map[] lastMap = {null};
+
+        Runnable rebuild = () -> {
+            c.clearChildren();
+            c.left();
+
+            if(state.isGame()){
+                var blocks = Vars.content.blocks()
+                .select(block -> (!checkFloors || block instanceof Floor) && state.indexer.isBlockPresent(block) && block.attributes.get(attr) != 0 && !((block instanceof Floor f && f.isDeep()) && !floating))
+                .with(s -> s.sort(f -> f.attributes.get(attr)));
+
+                if(blocks.any()){
+                    display.get(blocks);
+                }else{
+                    c.add("@none.inmap");
+                }
+            }else{
+                c.add("@stat.showinmap");
+            }
+        };
+
+        rebuild.run();
+
+        //rebuild when map changes.
+        c.update(() -> {
+            Map current = state.isGame() ? state.map : null;
+
+            if(current != lastMap[0]){
+                rebuild.run();
+                lastMap[0] = current;
+            }
+        });
     }
 
     public static StatValue content(Seq<UnlockableContent> list){
@@ -511,9 +475,7 @@ public class StatValues{
             table.row();
             table.table(c -> {
                 int i = 0;
-                for(Block block : content.blocks()){
-                    if(!filter.get(block)) continue;
-
+                for(Block block : Structs.selectView(content.blocks(), filter)){
                     c.table(Styles.grayPanel, b -> {
                         b.image(block.uiIcon).size(40).pad(10f).left().scaling(Scaling.fit);
                         b.table(info -> {
@@ -536,9 +498,7 @@ public class StatValues{
         return table -> {
             table.row();
             table.table(c -> {
-                for(Liquid liquid : content.liquids()){
-                    if(!filter.get(liquid)) continue;
-
+                for(Liquid liquid : Structs.selectView(content.liquids(), filter)){
                     c.table(Styles.grayPanel, b -> {
                         b.image(liquid.uiIcon).size(40).pad(10f).left().scaling(Scaling.fit).with(i -> withTooltip(i, liquid, false));;
                         b.table(info -> {
@@ -603,9 +563,7 @@ public class StatValues{
         return table -> {
             table.row();
             table.table(c -> {
-                for(Liquid liquid : content.liquids()){
-                    if(!filter.get(liquid)) continue;
-
+                for(Liquid liquid : Structs.selectView(content.liquids(), filter)){
                     c.table(Styles.grayPanel, b -> {
                         b.image(liquid.uiIcon).size(40).pad(10f).left().scaling(Scaling.fit).with(i -> withTooltip(i, liquid, false));
                         b.table(info -> {
@@ -939,9 +897,7 @@ public class StatValues{
                         bt.row();
 
                         Table sc = new Table();
-                        for(BulletType spawn : type.spawnBullets){
-                            if(spawn.showStats) ammo(ObjectMap.of(t, spawn), true, false).display(sc);
-                        }
+                        type.spawnBullets.each(spawn -> spawn.showStats, spawn -> ammo(ObjectMap.of(t, spawn), true, false).display(sc));
                         Collapser coll = new Collapser(sc, true);
                         coll.setDuration(0.1f);
 

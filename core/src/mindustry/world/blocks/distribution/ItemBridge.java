@@ -140,7 +140,7 @@ public class ItemBridge extends Block{
             float h = (link.y == y ? tilesize : Math.abs(link.y - y) * tilesize - tilesize);
             Lines.rect((x + link.x) / 2f * tilesize - w / 2f, (y + link.y) / 2f * tilesize - h / 2f, w, h);
 
-            Draw.rect("bridge-arrow", link.x * tilesize + Geometry.d4(rot).x * tilesize, link.y * tilesize + Geometry.d4(rot).y * tilesize, link.absoluteRelativeTo(x, y) * 90);
+            Draw.rect("bridge-arrow", link.x * tilesize + Geometry.d4(rot).x * tilesize, link.y * tilesize + Geometry.d4(rot).y * tilesize, rot * 90);
         }
         Draw.reset();
     }
@@ -261,9 +261,8 @@ public class ItemBridge extends Block{
 
         @Override
         public void drawSelect(){
-            if(linkValid(tile, state.world.tile(link))){
-                drawInput(state.world.tile(link));
-            }
+            Tile other = state.world.tile(link);
+            if(linkValid(tile, other)) drawInput(other);
 
             incoming.each(pos -> drawInput(state.world.tile(pos)));
 

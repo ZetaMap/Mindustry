@@ -397,9 +397,7 @@ public class Maps{
 
     private void createAllPreviews(){
         Core.app.post(() -> {
-            for(Map map : previewList){
-                createNewPreview(map, e -> Core.app.post(() -> map.texture = Core.assets.get("sprites/error.png")));
-            }
+            previewList.each(map -> createNewPreview(map, e -> Core.app.post(() -> map.texture = Core.assets.get("sprites/error.png"))));
             previewList.clear();
         });
     }

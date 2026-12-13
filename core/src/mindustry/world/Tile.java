@@ -85,11 +85,7 @@ public class Tile implements Position, QuadTreeObject, Displayable{
 
     /** Return relative rotation to a coordinate. Returns -1 if the coordinate is not near this tile. */
     public byte relativeTo(int cx, int cy){
-        if(x == cx && y == cy - 1) return 1;
-        if(x == cx && y == cy + 1) return 3;
-        if(x == cx - 1 && y == cy) return 0;
-        if(x == cx + 1 && y == cy) return 2;
-        return -1;
+        return relativeTo(x, y, cx, cy);
     }
 
     public static byte relativeTo(int x, int y, int cx, int cy){
@@ -112,27 +108,9 @@ public class Tile implements Position, QuadTreeObject, Displayable{
     }
 
     public byte absoluteRelativeTo(int cx, int cy){
-
-        //very straightforward for odd sizes
-        if(block.size % 2 == 1){
-            if(Math.abs(x - cx) > Math.abs(y - cy)){
-                if(x <= cx - 1) return 0;
-                if(x >= cx + 1) return 2;
-            }else{
-                if(y <= cy - 1) return 1;
-                if(y >= cy + 1) return 3;
-            }
-        }else{ //need offsets here
-            if(Math.abs(x - cx + 0.5f) > Math.abs(y - cy + 0.5f)){
-                if(x+0.5f <= cx - 1) return 0;
-                if(x+0.5f >= cx + 1) return 2;
-            }else{
-                if(y+0.5f <= cy - 1) return 1;
-                if(y+0.5f >= cy + 1) return 3;
-            }
-        }
-
-        return -1;
+        //very straightforward for odd sizes, the center of even sizes is offset by half a tile
+        float offset = block.size % 2 == 1 ? 0f : 0.5f;
+        return (byte)relativeTo(x + offset, y + offset, cx, cy);
     }
 
     /**
@@ -481,17 +459,7 @@ public class Tile implements Position, QuadTreeObject, Displayable{
      * The result contains all linked tiles, including this tile itself.
      */
     public void getLinkedTiles(Cons<Tile> cons){
-        if(block.isMultiblock()){
-            int size = block.size, o = block.sizeOffset;
-            for(int dx = 0; dx < size; dx++){
-                for(int dy = 0; dy < size; dy++){
-                    Tile other = state.world.tile(x + dx + o, y + dy + o);
-                    if(other != null) cons.get(other);
-                }
-            }
-        }else{
-            cons.get(this);
-        }
+        getLinkedTilesAs(block, cons);
     }
 
     /**
@@ -659,9 +627,7 @@ public class Tile implements Position, QuadTreeObject, Displayable{
             }
 
             //update proximity, since multiblock was just removed
-            for(Building t : tileSet){
-                t.updateProximity();
-            }
+            tileSet.each(Building::updateProximity);
         }
 
         if(block.hasBuilding()){
@@ -884,9 +850,7 @@ public class Tile implements Position, QuadTreeObject, Displayable{
             }
         }
 
-        for(var external : tileSet){
-            reflowPower(team, external);
-        }
+        tileSet.each(external -> reflowPower(team, external));
 
         //update power graphs in a second pass
         for(int pos : positions){

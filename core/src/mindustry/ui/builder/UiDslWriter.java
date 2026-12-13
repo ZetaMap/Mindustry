@@ -40,18 +40,8 @@ public class UiDslWriter{
         sb.append(child.type.name());
 
         UiKey shorthandKey = shorthandType(child.type);
-        Entry shorthand = null;
-        for(Entry e : child.entries){
-            if(e.key == shorthandKey && e.value instanceof String){
-                shorthand = e;
-                break;
-            }
-        }
-
-        Seq<Entry> rest = new Seq<>();
-        for(Entry e : child.entries){
-            if(e != shorthand) rest.add(e);
-        }
+        Entry shorthand = child.entries.find(e -> e.key == shorthandKey && e.value instanceof String);
+        Seq<Entry> rest = child.entries.select(e -> e != shorthand);
 
         if(shorthand != null){
             sb.append(": ").append(formatValue(shorthand.value));

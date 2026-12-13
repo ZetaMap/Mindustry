@@ -279,15 +279,9 @@ public class MinimapRenderer{
 
         //TODO autoscale markers
         state.rules.objectives.eachRunning(obj -> {
-            for(var marker : obj.markers){
-                if(marker.minimap != -1){
-                    marker.draw(1);
-                }
-            }
+            Structs.each(marker -> marker.minimap != -1, marker -> marker.draw(1), obj.markers);
         });
-        for(var marker : state.markers.mapMarkers){
-            marker.draw(1);
-        }
+        state.markers.mapMarkers.each(marker -> marker.draw(1));
         Draw.reset();
 
         Draw.trans(Tmp.m2);
@@ -334,9 +328,7 @@ public class MinimapRenderer{
 
     public void updateAll(){
         if(pixmap.isDisposed() || texture.isDisposed()) return;
-        for(Tile tile : state.world){
-            pixmap.set(tile.x, pixmap.height - 1 - tile.y, colorFor(tile));
-        }
+        state.world.eachTile(tile -> pixmap.set(tile.x, pixmap.height - 1 - tile.y, colorFor(tile)));
         texture.draw(pixmap);
     }
 

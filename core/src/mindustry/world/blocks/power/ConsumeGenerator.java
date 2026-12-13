@@ -137,8 +137,9 @@ public class ConsumeGenerator extends PowerGenerator{
             }
 
             //make sure the multiplier doesn't change when there is nothing to consume while it's still running
-            if(filterItem != null && valid && itemDurationMultipliers.size > 0 && filterItem.getConsumed(this) != null){
-                itemDurationMultiplier = itemDurationMultipliers.get(filterItem.getConsumed(this), 1);
+            Item consumed;
+            if(filterItem != null && valid && itemDurationMultipliers.size > 0 && (consumed = filterItem.getConsumed(this)) != null){
+                itemDurationMultiplier = itemDurationMultipliers.get(consumed, 1);
             }
 
             //take in items periodically

@@ -112,9 +112,7 @@ public class PlaySoundStatement extends LogicStatement{
         Seq<String> categoryNames = categories.keys().toSeq().sort();
         categoryNames.insert(0, "all");
 
-        for(var seq : categories.values()){
-            seq.sortComparing(a -> a.name);
-        }
+        Structs.each(categories.values(), seq -> seq.sortComparing(a -> a.name));
 
         String current = id.startsWith("@sfx-") ? id.substring(5) : id;
         String currentCategory = "all";

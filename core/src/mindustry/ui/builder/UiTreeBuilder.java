@@ -58,9 +58,7 @@ public class UiTreeBuilder{
                 if(cell == null) continue; // unknown/unsupported node - skip for forward compat
 
                 for(Entry d : defaults) applyCellProp(cell, d.key, d.value);
-                for(Entry e : node.entries){
-                    if(!(e.value instanceof NodeBuilder)) applyCellProp(cell, e.key, e.value);
-                }
+                node.entries.each(e -> !(e.value instanceof NodeBuilder), e -> applyCellProp(cell, e.key, e.value));
 
                 String id = node.str(UiKey.id);
                 if(id != null){

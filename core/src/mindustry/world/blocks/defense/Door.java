@@ -78,11 +78,7 @@ public class Door extends Wall{
         public void onProximityRemoved(){
             super.onProximityRemoved();
 
-            for(Building b : proximity){
-                if(b instanceof DoorBuild d){
-                    d.updateChained();
-                }
-            }
+            proximity.each(b -> b instanceof DoorBuild, (DoorBuild d) -> d.updateChained());
         }
 
         @Override

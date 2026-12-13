@@ -32,9 +32,7 @@ public class ConsumePayloadDynamic extends Consume{
     @Override
     public void trigger(Building build){
         float mult = multiplier.get(build);
-        for(PayloadStack stack : payloads.get(build)){
-            build.getPayloads().remove(stack.item, Math.round(stack.amount * mult));
-        }
+        payloads.get(build).each(stack -> build.getPayloads().remove(stack.item, Math.round(stack.amount * mult)));
     }
 
     @Override

@@ -1,5 +1,6 @@
 package mindustry.service;
 
+import arc.util.*;
 import static mindustry.Vars.*;
 
 public enum SStat{
@@ -40,9 +41,7 @@ public enum SStat{
         service.setStat(name(), amount);
         service.storeStats();
 
-        for(Achievement a : Achievement.all){
-            a.checkCompletion();
-        }
+        Structs.each(Achievement::checkCompletion, Achievement.all);
     }
 
     public void add(int amount){

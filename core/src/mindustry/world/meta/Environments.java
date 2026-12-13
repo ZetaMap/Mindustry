@@ -1,6 +1,7 @@
 package mindustry.world.meta;
 
 import arc.func.*;
+import arc.util.*;
 
 import java.util.*;
 
@@ -25,9 +26,7 @@ public final class Environments{
         if(envs.length == 0) return none;
 
         long[] words = new long[(Env.all.size + 63) >>> 6];
-        for(Env env : envs){
-            words[env.id >>> 6] |= 1L << (env.id & 63);
-        }
+        Structs.each(env -> words[env.id >>> 6] |= 1L << (env.id & 63), envs);
         return new Environments(words, false);
     }
 

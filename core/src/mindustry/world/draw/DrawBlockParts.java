@@ -15,9 +15,7 @@ public class DrawBlockParts extends DrawBlock{
 
     @Override
     public void getRegionsToOutline(Block block, Seq<TextureRegion> out){
-        for(var part : parts){
-            part.getOutlines(out);
-        }
+        parts.each(part -> part.getOutlines(out));
     }
 
     @Override
@@ -44,9 +42,7 @@ public class DrawBlockParts extends DrawBlock{
     public void load(Block block){
         preview = Core.atlas.find(block.name + "-preview");
 
-        for(var part : parts){
-            part.load(block.name);
-        }
+        parts.each(part -> part.load(block.name));
     }
 
     @Override

@@ -103,9 +103,7 @@ public class TypeIO{
             if(p.length > 255) throw new ArcRuntimeException("Array size too large: " + p.length);
             write.b(point2ArrayType);
             write.b(p.length);
-            for(Point2 point2 : p){
-                write.i(point2.pack());
-            }
+            Structs.each(point2 -> write.i(point2.pack()), p);
         }else if(object instanceof TechNode map){
             write.b(techNodeType);
             write.b((byte)map.content.getContentType().ordinal());
@@ -169,9 +167,7 @@ public class TypeIO{
 
             write.b(objectArrayType);
             write.i(objs.length);
-            for(Object obj : objs){
-                writeObject(write, obj);
-            }
+            Structs.each(obj -> writeObject(write, obj), objs);
         }else if(object instanceof UnitCommand command){
             write.b(unitCommandType);
             write.s(command.id);
@@ -440,9 +436,7 @@ public class TypeIO{
 
     public static void writeAbilities(Writes write, Ability[] abilities){
         write.b(abilities.length);
-        for(var a : abilities){
-            write.f(a.data);
-        }
+        Structs.each(a -> write.f(a.data), abilities);
     }
 
     static final Ability[] noAbilities = {};
@@ -686,9 +680,7 @@ public class TypeIO{
             return;
         }
         write.s((short)plans.length);
-        for(BuildPlan plan : plans){
-            writePlan(write, plan);
-        }
+        Structs.each(plan -> writePlan(write, plan), plans);
     }
 
     public static BuildPlan[] readPlans(Reads read){
@@ -817,11 +809,7 @@ public class TypeIO{
 
             write.b(count);
 
-            for(var stance : content.unitStances()){
-                if(ai.hasStance(stance)){
-                    writeStance(write, stance);
-                }
-            }
+            content.unitStances().each(stance -> ai.hasStance(stance), stance -> writeStance(write, stance));
 
         }else if(control instanceof AssemblerAI){  //hate
             write.b(5);
@@ -1087,9 +1075,7 @@ public class TypeIO{
 
     public static void writeItemStacks(Writes write, ItemStack[] stacks){
         write.s(stacks.length);
-        for(ItemStack stack : stacks){
-            writeItems(write, stack);
-        }
+        Structs.each(stack -> writeItems(write, stack), stacks);
     }
 
     public static ItemStack[] readItemStacks(Reads read){
@@ -1336,9 +1322,7 @@ public class TypeIO{
 
     public static void writeStrings(Writes write, String[] strings){
         write.b(strings.length);
-        for(String s : strings){
-            writeString(write, s);
-        }
+        Structs.each(s -> writeString(write, s), strings);
     }
 
     public static String[] readStrings(Reads read){
@@ -1355,9 +1339,7 @@ public class TypeIO{
         write.b(strings.length);
         for(String[] string : strings){
             write.b(string.length);
-            for(String s : string){
-                writeString(write, s);
-            }
+            Structs.each(s -> writeString(write, s), string);
         }
     }
 

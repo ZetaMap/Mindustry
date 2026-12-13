@@ -92,7 +92,7 @@ public class MapBenchmark{
         Log.info("[Benchmark] Warming up...");
         long warmupStart = Time.millis();
         ServerHarness.ticks(warmupTicks);
-        Log.info("[Benchmark] Warmup took @ms.", Time.timeSinceMillis(warmupStart));
+        Log.info("[Benchmark] Warmup took @ms.", Time.sinceMillis(warmupStart));
 
         Recording recording = null;
         if(jfrFile != null){

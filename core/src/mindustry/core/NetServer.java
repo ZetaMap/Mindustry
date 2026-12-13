@@ -62,13 +62,7 @@ public class NetServer implements ApplicationListener{
             //find team with minimum amount of players and auto-assign player to that.
             TeamData re = state.teams.getActive().min(data -> {
                 if((state.rules.waveTeam == data.team && state.rules.waves) || !data.hasCore() || data.team == Team.derelict || !data.team.rules().protectCores) return Integer.MAX_VALUE;
-
-                int count = 0;
-                for(Player other : players){
-                    if(other.team() == data.team && other != player){
-                        count++;
-                    }
-                }
+                int count = Structs.count(players, other -> other.team() == data.team && other != player);
                 return (float)count + Mathf.random(-0.1f, 0.1f); //if several have the same playercount pick random
             });
             return re == null ? null : re.team;
@@ -81,27 +75,25 @@ public class NetServer implements ApplicationListener{
 
     /** Handles an incorrect command response. Returns text that will be sent to player. Override for customisation. */
     public InvalidCommandHandler invalidHandler = (player, response) -> {
-        if(response.type == ResponseType.manyArguments){
-            return "[scarlet]Too many arguments. Usage:[lightgray] " + response.command.text + "[gray] " + response.command.paramText;
-        }else if(response.type == ResponseType.fewArguments){
-            return "[scarlet]Too few arguments. Usage:[lightgray] " + response.command.text + "[gray] " + response.command.paramText;
-        }else{ //unknown command
-            int minDst = 0;
-            Command closest = null;
+        if(response.type == ResponseType.manyArguments || response.type == ResponseType.fewArguments){
+            return "[scarlet]Too " + (response.type == ResponseType.manyArguments ? "many" : "few") + " arguments. Usage:[lightgray] " + response.command.text + "[gray] " + response.command.paramText;
+        }
 
-            for(Command command : netServer.clientCommands.getCommandList()){
-                int dst = Strings.levenshtein(command.text, response.runCommand);
-                if(dst < 3 && (closest == null || dst < minDst)){
-                    minDst = dst;
-                    closest = command;
-                }
+        //unknown command, suggest the first closest one
+        int minDst = 3;
+        Command closest = null;
+        for(Command command : netServer.clientCommands.getCommandList()){
+            int dst = Strings.levenshtein(command.text, response.runCommand);
+            if(dst < minDst){
+                minDst = dst;
+                closest = command;
             }
+        }
 
-            if(closest != null){
-                return "[scarlet]Unknown command. Did you mean \"[lightgray]" + closest.text + "[]\"?";
-            }else{
-                return "[scarlet]Unknown command. Check [lightgray]/help[scarlet].";
-            }
+        if(closest != null){
+            return "[scarlet]Unknown command. Did you mean \"[lightgray]" + closest.text + "[]\"?";
+        }else{
+            return "[scarlet]Unknown command. Check [lightgray]/help[scarlet].";
         }
     };
 
@@ -243,23 +235,17 @@ public class NetServer implements ApplicationListener{
             boolean preventDuplicates = headless && netServer.admins.isStrict();
 
             if(preventDuplicates){
-                if(state.entities.player.contains(p -> Strings.stripColors(p.name).trim().equalsIgnoreCase(Strings.stripColors(packet.name).trim()))){
+                String name = Strings.stripColors(packet.name).trim();
+                if(state.entities.player.contains(p -> Strings.stripColors(p.name).trim().equalsIgnoreCase(name))){
                     con.kick(KickReason.nameInUse);
                     return;
                 }
 
-                if(state.entities.player.contains(player -> player.uuid().equals(packet.uuid) || player.usid().equals(packet.usid))){
+                if(state.entities.player.contains(player -> player.uuid().equals(packet.uuid) || player.usid().equals(packet.usid)) ||
+                    Structs.contains(net.getConnections(), otherCon -> otherCon != con && uuid.equals(otherCon.uuid))){
                     con.uuid = packet.uuid;
                     con.kick(KickReason.idInUse);
                     return;
-                }
-
-                for(var otherCon : net.getConnections()){
-                    if(otherCon != con && uuid.equals(otherCon.uuid)){
-                        con.uuid = packet.uuid;
-                        con.kick(KickReason.idInUse);
-                        return;
-                    }
                 }
             }
 
@@ -442,7 +428,7 @@ public class NetServer implements ApplicationListener{
                     }else{
                         Timekeeper vtime = cooldowns.get(player.uuid(), () -> Timekeeper.ofSeconds(config.voteCooldown));
 
-                        if(!vtime.get()){
+                        if(!vtime.exceeded()){
                             player.sendMessage("[scarlet]You must wait " + config.voteCooldown/60 + " minutes between votekicks.");
                             return;
                         }
@@ -510,7 +496,7 @@ public class NetServer implements ApplicationListener{
             if(player.isLocal()){
                 player.sendMessage("[scarlet]Re-synchronizing as the host is pointless.");
             }else{
-                if(Time.timeSinceMillis(player.getInfo().lastSyncTime) < 1000 * 5){
+                if(Time.sinceMillis(player.getInfo().lastSyncTime) < 1000 * 5){
                     player.sendMessage("[scarlet]You may only /sync every 5 seconds.");
                     return;
                 }
@@ -567,9 +553,7 @@ public class NetServer implements ApplicationListener{
     public void sendTexture(String name, byte[] pngData){
         var stream = new ByteArrayOutputStream();
         NetworkIO.packTexture(stream, name, pngData);
-        for(NetConnection con : net.getConnections()){
-            con.sendStreamAsync(new TextureStream(), stream);
-        }
+        Structs.each(net.getConnections(), con -> con.sendStreamAsync(new TextureStream(), stream));
     }
 
     /** Removes a texture previously sent with {@link #sendTexture(NetConnection, String, byte[])} from a single client.
@@ -667,11 +651,8 @@ public class NetServer implements ApplicationListener{
 
     @Remote(targets = Loc.client)
     public static void serverPacketReliable(Player player, String type, String contents){
-        if(netServer.customPacketHandlers.containsKey(type)){
-            for(Cons2<Player, String> c : netServer.customPacketHandlers.get(type)){
-                c.get(player, contents);
-            }
-        }
+        var handlers = netServer.customPacketHandlers.get(type);
+        if(handlers != null) handlers.each(c -> c.get(player, contents));
     }
 
     @Remote(targets = Loc.client, unreliable = true)
@@ -681,11 +662,8 @@ public class NetServer implements ApplicationListener{
 
     @Remote(targets = Loc.client)
     public static void serverBinaryPacketReliable(Player player, String type, byte[] contents){
-        if(netServer.customBinaryPacketHandlers.containsKey(type)){
-            for(var c : netServer.customBinaryPacketHandlers.get(type)){
-                c.get(player, contents);
-            }
-        }
+        var handlers = netServer.customBinaryPacketHandlers.get(type);
+        if(handlers != null) handlers.each(c -> c.get(player, contents));
     }
 
     @Remote(targets = Loc.client, unreliable = true)
@@ -695,12 +673,8 @@ public class NetServer implements ApplicationListener{
 
     @Remote(targets = Loc.client)
     public static void clientLogicDataReliable(Player player, String channel, Object value){
-        Seq<Cons2<Player, Object>> handlers = netServer.logicClientDataHandlers.get(channel);
-        if(handlers != null){
-            for(Cons2<Player, Object> handler : handlers){
-                handler.get(player, value);
-            }
-        }
+        var handlers = netServer.logicClientDataHandlers.get(channel);
+        if(handlers != null) handlers.each(handler -> handler.get(player, value));
     }
 
     @Remote(targets = Loc.client, unreliable = true)
@@ -714,27 +688,27 @@ public class NetServer implements ApplicationListener{
 
     public static void syncBuilding(Building build){
         if(build == null) return;
-        netServer.syncStream.reset();
-        netServer.dataStreamWrites.i(build.pos());
-        netServer.dataStreamWrites.s(build.block.id);
-        build.writeSync(netServer.dataStreamWrites);
-
-        Call.blockSnapshot((short)1, netServer.syncStream.toByteArray());
-        netServer.syncStream.reset();
+        Call.blockSnapshot((short)1, blockSnapshot(build));
     }
 
     @Remote(targets = Loc.client, priority = PacketPriority.low, unreliable = true)
     public static void requestBlockSnapshot(Player player, int pos){
         Building build = state.world.build(pos);
         if(build != null && build.team == player.team()){
-            netServer.syncStream.reset();
-            netServer.dataStreamWrites.i(build.pos());
-            netServer.dataStreamWrites.s(build.block.id);
-            build.writeSync(netServer.dataStreamWrites);
-
-            Call.blockSnapshot(player.con, (short)1, netServer.syncStream.toByteArray());
-            netServer.syncStream.reset();
+            Call.blockSnapshot(player.con, (short)1, blockSnapshot(build));
         }
+    }
+
+    /** @return a snapshot of this building alone. */
+    protected static byte[] blockSnapshot(Building build){
+        netServer.syncStream.reset();
+        netServer.dataStreamWrites.i(build.pos());
+        netServer.dataStreamWrites.s(build.block.id);
+        build.writeSync(netServer.dataStreamWrites);
+
+        byte[] bytes = netServer.syncStream.toByteArray();
+        netServer.syncStream.reset();
+        return bytes;
     }
 
     //sent from the client to the server in batches with the same incrementing groupId
@@ -844,7 +818,7 @@ public class NetServer implements ApplicationListener{
             unit.aim(pointerX, pointerY, true);
             unit.mineTile = mining;
 
-            long elapsed = Math.min(Time.timeSinceMillis(con.lastReceivedClientTime), 1500);
+            long elapsed = Math.min(Time.sinceMillis(con.lastReceivedClientTime), 1500);
             float maxSpeed = unit.speed();
 
             float maxMove = elapsed / 1000f * 60f * maxSpeed * 1.1f;
@@ -1029,12 +1003,7 @@ public class NetServer implements ApplicationListener{
     public boolean isWaitingForPlayers(){
         if(state.is(State.menu)) return false;
         if(state.rules.pvp && !state.gameOver){
-            int used = 0;
-            for(TeamData t : state.teams.getActive()){
-                if(state.entities.player.count(p -> p.team() == t.team) > 0){
-                    used++;
-                }
-            }
+            int used = state.teams.getActive().count(t -> state.entities.player.count(p -> p.team() == t.team) > 0);
             return used < 2;
         }
         return false;
@@ -1093,9 +1062,7 @@ public class NetServer implements ApplicationListener{
     }
 
     public void kickAll(KickReason reason){
-        for(NetConnection con : net.getConnections()){
-            con.kick(reason);
-        }
+        Structs.each(net.getConnections(), con -> con.kick(reason));
     }
 
     /** Sends a block snapshot to all players. */
@@ -1182,10 +1149,8 @@ public class NetServer implements ApplicationListener{
         int sent = 0;
         tempConnections.clear();
 
-        for(Player player : players){
-            //player.con must not be null here (the players seq must ONLY contain non-local connected clients)
-            tempConnections.add(player.con);
-        }
+        //player.con must not be null here (the players seq must ONLY contain non-local connected clients)
+        players.each(player -> tempConnections.add(player.con));
 
         for(Syncc entity : state.entities.sync){
             if(entity.isSyncHidden(team)){
@@ -1285,21 +1250,19 @@ public class NetServer implements ApplicationListener{
         for(int i = 1; i < str.length(); i++){
             if(str.charAt(i) == ']'){
                 String color = str.substring(1, i);
+                Color result = Colors.get(color.toLowerCase());
+                if(result == null) result = Colors.get(color.toUpperCase());
 
-                if(Colors.get(color.toUpperCase()) != null || Colors.get(color.toLowerCase()) != null){
-                    Color result = (Colors.get(color.toLowerCase()) == null ? Colors.get(color.toUpperCase()) : Colors.get(color.toLowerCase()));
-                    if(result.a < 1f){
-                        return str.substring(i + 1);
-                    }
-                }else{
+                if(result == null){
                     try{
-                        Color result = Color.valueOf(color);
-                        if(result.a < 1f){
-                            return str.substring(i + 1);
-                        }
+                        result = Color.valueOf(color);
                     }catch(Exception e){
                         return str;
                     }
+                }
+
+                if(result.a < 1f){
+                    return str.substring(i + 1);
                 }
             }
         }
@@ -1315,7 +1278,7 @@ public class NetServer implements ApplicationListener{
                 }
             });
 
-            if(Time.timeSinceMillis(snapshotSyncTime) >= interval){
+            if(Time.sinceMillis(snapshotSyncTime) >= interval){
                 snapshotSyncTime = Time.millis();
 
                 writeStateSnapshot();

@@ -198,7 +198,7 @@ public class Schematics implements Loadable{
     public FrameBuffer getBuffer(Schematic schematic){
         //dispose unneeded previews to prevent memory outage errors.
         //only runs every 2 seconds
-        if(mobile && Time.timeSinceMillis(lastClearTime) > 1000 * 2 && previews.size > maxPreviewsMobile){
+        if(mobile && Time.sinceMillis(lastClearTime) > 1000 * 2 && previews.size > maxPreviewsMobile){
             Seq<Schematic> keys = previews.orderedKeys().copy();
             for(int i = 0; i < previews.size - maxPreviewsMobile; i++){
                 //dispose and remove unneeded previews
@@ -491,11 +491,7 @@ public class Schematics implements Loadable{
                 //if(seq.contains(t -> !t.block().alwaysReplace && !t.synthetic())){
                 //    return;
                 //}
-                for(var t : seq){
-                    if(t.block() != Blocks.air){
-                        t.remove();
-                    }
-                }
+                seq.each(t -> t.block() != Blocks.air, t -> t.remove());
             }
 
             tile.setBlock(st.block, team, st.rotation);
@@ -596,9 +592,7 @@ public class Schematics implements Loadable{
                 for(var entry : nameMap){
                     var inner = new IntMap<Content>();
                     contentMap.put(entry.key, inner);
-                    for(var ce : entry.value){
-                        inner.put(ce.value, content.getByName(ContentType.all[entry.key], ce.key));
-                    }
+                    entry.value.each((name, id) -> inner.put(id, content.getByName(ContentType.all[entry.key], name)));
                 }
                 read = new Reads(stream){
                     @Override
@@ -723,9 +717,7 @@ public class Schematics implements Loadable{
         schem.height = input.height;
         Pools.freeAll(schem.tiles);
         schem.tiles.clear();
-        for(Stile tile : input.tiles){
-            schem.tiles.add(Pools.obtain(Stile.class, Stile::new).set(tile));
-        }
+        input.tiles.each(tile -> schem.tiles.add(Pools.obtain(Stile.class, Stile::new).set(tile)));
 
         int ox = schem.width/2, oy = schem.height/2;
 

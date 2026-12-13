@@ -104,11 +104,7 @@ public class SectorPreset extends UnlockableContent{
         if(sector != null && sector.preset == this){
             sector.preset = null;
         }
-        for(var other : shieldSectors){
-            if(other.shieldTarget == sector){
-                other.shieldTarget = null;
-            }
-        }
+        shieldSectors.each(other -> other.shieldTarget == sector, other -> other.shieldTarget = null);
     }
 
     @Override
@@ -119,9 +115,7 @@ public class SectorPreset extends UnlockableContent{
 
     public void assignShieldTargets(){
         //note that sectors can only have one visual shield target
-        for(var other : shieldSectors){
-            other.shieldTarget = sector;
-        }
+        shieldSectors.each(other -> other.shieldTarget = sector);
     }
 
     @Override

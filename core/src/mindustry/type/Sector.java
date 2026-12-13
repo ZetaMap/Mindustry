@@ -50,26 +50,17 @@ public class Sector{
 
     public Seq<Sector> near(){
         tmpSeq1.clear();
-        for(Ptile tile : tile.tiles){
-            tmpSeq1.add(planet.getSector(tile));
-        }
+        Structs.each(tile -> tmpSeq1.add(planet.getSector(tile)), tile.tiles);
 
         return tmpSeq1;
     }
 
     public void near(Cons<Sector> cons){
-        for(Ptile tile : tile.tiles){
-            cons.get(planet.getSector(tile));
-        }
+        Structs.each(tile -> cons.get(planet.getSector(tile)), tile.tiles);
     }
 
     public boolean isNear(Sector other){
-        for(var tile : tile.tiles){
-            if(planet.getSector(tile) == other){
-                return true;
-            }
-        }
-        return false;
+        return Structs.contains(tile.tiles, t -> planet.getSector(t) == other);
     }
 
     /** @return whether this sector can be landed on at all.
@@ -100,7 +91,7 @@ public class Sector{
         }
 
         if(info.resources.contains(u -> u == null)){
-            info.resources = info.resources.select(u -> u != null);
+            info.resources = info.resources.select(Structs::notNull);
         }
     }
 
@@ -247,9 +238,7 @@ public class Sector{
         }
 
         Tmp.v33.setZero();
-        for(Vec3 c : corners){
-            Tmp.v33.add(c);
-        }
+        Structs.each(c -> Tmp.v33.add(c), corners);
         //v33 is now the center of this shape
         Vec3 center = Tmp.v33.scl(1f / corners.length).cpy();
         //radius of circle

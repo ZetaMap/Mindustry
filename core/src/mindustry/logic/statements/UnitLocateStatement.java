@@ -57,20 +57,11 @@ public class UnitLocateStatement extends LogicStatement{
                         b.image(Icon.pencilSmall);
                         b.clicked(() -> showSelectTable(b, (t, hide) -> {
                             t.row();
-                            t.table(i -> {
-                                i.left();
-                                int c = 0;
-                                for(Item item : Vars.content.items()){
-                                    if(!item.unlockedNow()) continue;
-                                    i.button(new TextureRegionDrawable(item.uiIcon), Styles.flati, iconSmall, () -> {
-                                        ore = "@" + item.name;
-                                        build(table);
-                                        hide.run();
-                                    }).size(40f);
-
-                                    if(++c % 6 == 0) i.row();
-                                }
-                            }).colspan(3).width(240f).left();
+                            t.table(i -> contentIcons(i.left(), Vars.content.items(), Item::unlockedNow, item -> {
+                                ore = "@" + item.name;
+                                build(table);
+                                hide.run();
+                            })).colspan(3).width(240f).left();
                         }));
                     }, Styles.logict, () -> {
                     }).size(40f).padLeft(-2).color(table.color);

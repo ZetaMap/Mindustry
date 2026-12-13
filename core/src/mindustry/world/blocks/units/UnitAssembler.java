@@ -112,9 +112,7 @@ public class UnitAssembler extends PayloadBlock{
         for(int i = 0; i < plans.size; i++){
             var req = plans.get(i).liquidReq;
             if(req != null && req.length > 0){
-                for(var stack : req){
-                    addLiquidBar(stack.liquid);
-                }
+                Structs.each(stack -> addLiquidBar(stack.liquid), req);
                 planLiquids = true;
             }
         }
@@ -187,9 +185,7 @@ public class UnitAssembler extends PayloadBlock{
             }
 
             if(plan.liquidReq != null){
-                for(LiquidStack stack : plan.liquidReq){
-                    if(stack.liquid.id < liquidFilter.length) liquidFilter[stack.liquid.id] = true;
-                }
+                Structs.each(stack -> stack.liquid.id < liquidFilter.length, stack -> liquidFilter[stack.liquid.id] = true, plan.liquidReq);
             }
         }
     }
@@ -396,9 +392,7 @@ public class UnitAssembler extends PayloadBlock{
         @Override
         public void drawSelect(){
             super.drawSelect();
-            for(var module : modules){
-                Drawf.selected(module, Pal.accent);
-            }
+            modules.each(module -> Drawf.selected(module, Pal.accent));
 
             Drawf.dashRect(Tmp.c1.set(Pal.accent).lerp(Pal.remove, invalidWarmup), getRect(Tmp.r1, x, y, rotation));
         }
@@ -736,8 +730,8 @@ public class UnitAssembler extends PayloadBlock{
 
         @Override
         public boolean acceptItem(Building source, Item item){
-            return plan().itemReq != null && items.get(item) < getMaximumAccepted(item) &&
-                    Structs.contains(plan().itemReq, stack -> stack.item == item);
+            var req = plan().itemReq;
+            return req != null && items.get(item) < getMaximumAccepted(item) && ItemStack.contains(req, item);
         }
 
         @Override
@@ -761,9 +755,7 @@ public class UnitAssembler extends PayloadBlock{
 
             write.f(progress);
             write.b(units.size);
-            for(var unit : units){
-                write.i(unit.id);
-            }
+            units.each(unit -> write.i(unit.id));
 
             blocks.write(write);
             TypeIO.writeVecNullable(write, commandPos);

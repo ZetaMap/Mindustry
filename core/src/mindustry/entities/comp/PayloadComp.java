@@ -61,9 +61,7 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
 
     @Override
     public void remove(){
-        for(Payload pay : payloads){
-            pay.remove();
-        }
+        payloads.each(Payload::remove);
         payloads.clear();
     }
 
@@ -239,14 +237,9 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
         table.clear();
         table.top().left();
 
-        float pad = 0;
         float items = payloads.size;
-        if(itemSize * items + pad * items > width){
-            pad = (width - (itemSize) * items) / items;
-        }
+        float pad = itemSize * items > width ? (width - itemSize * items) / items : 0f;
 
-        for(Payload p : payloads){
-            table.image(p.icon()).size(itemSize).padRight(pad);
-        }
+        payloads.each(p -> table.image(p.icon()).size(itemSize).padRight(pad));
     }
 }

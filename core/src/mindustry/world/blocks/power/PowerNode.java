@@ -105,9 +105,7 @@ public class PowerNode extends PowerBlock{
             }
 
             //set new
-            for(Point2 p : value){
-                configurations.get(Integer.class).get(tile, Point2.pack(p.x + tile.tileX(), p.y + tile.tileY()));
-            }
+            Structs.each(p -> configurations.get(Integer.class).get(tile, Point2.pack(p.x + tile.tileX(), p.y + tile.tileY())), value);
         });
     }
 

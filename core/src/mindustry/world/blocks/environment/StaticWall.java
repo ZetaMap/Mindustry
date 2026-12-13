@@ -115,11 +115,7 @@ public class StaticWall extends Prop{
         int size = large.width / 2;
         split = large.split(size, size);
         if(split != null){
-            for(var arr : split){
-                for(var reg : arr){
-                    reg.scale = region.scale;
-                }
-            }
+            Structs.each(arr -> Structs.each(reg -> reg.scale = region.scale, arr), split);
         }
 
         if(autotile){

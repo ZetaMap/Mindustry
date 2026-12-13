@@ -198,7 +198,7 @@ public class NetSessionTests extends NetTestBase{
     /** The server ignores chat from connections that are younger than half a second. */
     private static void awaitChatAllowed(){
         ServerHarness.waitUntilSeconds("the connection to be old enough to chat",
-            () -> !state.entities.player.isEmpty() && arc.util.Time.timeSinceMillis(state.entities.player.first().con.connectTime) > 600, 10);
+            () -> !state.entities.player.isEmpty() && arc.util.Time.sinceMillis(state.entities.player.first().con.connectTime) > 600, 10);
     }
 
     /** Waits for a dialog on the client that shows the text of this bundle key, such as the reason for a kick. */

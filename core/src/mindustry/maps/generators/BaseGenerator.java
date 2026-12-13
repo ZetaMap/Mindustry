@@ -65,9 +65,7 @@ public class BaseGenerator{
 
             //fill core with every type of item (even non-material)
             Building entity = tile.build;
-            for(Item item : content.items()){
-                entity.items.add(item, entity.block.itemCapacity);
-            }
+            content.items().each(item -> entity.items.add(item, entity.block.itemCapacity));
         }
 
         for(int i = 0; i < passes; i++){

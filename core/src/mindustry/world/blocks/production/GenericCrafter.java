@@ -157,9 +157,7 @@ public class GenericCrafter extends Block{
             removeBar("liquid");
 
             //then display output buffer
-            for(var stack : outputLiquids){
-                addLiquidBar(stack.liquid);
-            }
+            Structs.each(stack -> addLiquidBar(stack.liquid), outputLiquids);
         }
 
         if(displayOutputRate){

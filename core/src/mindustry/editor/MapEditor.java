@@ -6,6 +6,7 @@ import arc.graphics.*;
 import arc.math.*;
 import arc.math.geom.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.content.*;
 import mindustry.core.*;
 import mindustry.entities.units.*;
@@ -90,9 +91,7 @@ public class MapEditor{
             tiles.seti(i, newTile);
         }
 
-        for(var build : builds){
-            tiles.tile(build.tileX(), build.tileY()).setBlock(build.block, build.team, build.rotation, () -> build);
-        }
+        builds.each(build -> tiles.tile(build.tileX(), build.tileY()).setBlock(build.block, build.team, build.rotation, () -> build));
 
         renderer.resize(state.world.width, state.world.height);
     }
@@ -134,7 +133,7 @@ public class MapEditor{
     }
 
     public void drawBlocks(int x, int y){
-        drawBlocks(x, y, false, false, tile -> true);
+        drawBlocks(x, y, false, false, Structs.always());
     }
 
     public void drawBlocks(int x, int y, Boolf<Tile> tester){
@@ -258,11 +257,7 @@ public class MapEditor{
             tile.data = (byte)rotation;
         }
 
-        for(Tile tile : state.world){
-            if(tile.block() != Blocks.cliff && tile.block().isStatic()){
-                tile.setBlock(Blocks.air);
-            }
-        }
+        Structs.each(state.world, tile -> tile.block() != Blocks.cliff && tile.block().isStatic(), tile -> tile.setBlock(Blocks.air));
         editor.flushOp();
     }
 

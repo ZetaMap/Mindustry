@@ -114,11 +114,11 @@ public class Sorter extends Block{
             Building to;
 
             if(((item == sortItem) != invert) == enabled){
+                to = nearby(dir);
                 //prevent 3-chains
-                if(isSame(source) && isSame(nearby(dir))){
+                if(isSame(source) && isSame(to)){
                     return null;
                 }
-                to = nearby(dir);
             }else{
                 Building a = nearby(Mathf.mod(dir - 1, 4));
                 Building b = nearby(Mathf.mod(dir + 1, 4));

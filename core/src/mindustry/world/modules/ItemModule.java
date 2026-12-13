@@ -224,9 +224,7 @@ public class ItemModule extends BlockModule{
     }
 
     public void add(Iterable<ItemStack> stacks){
-        for(ItemStack stack : stacks){
-            add(stack.item, stack.amount);
-        }
+        Structs.each(stacks, stack -> add(stack.item, stack.amount));
     }
 
     public void add(ItemSeq stacks){

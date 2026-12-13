@@ -367,13 +367,7 @@ public class SchematicsDialog extends BaseDialog{
     void checkTags(){
         ObjectSet<String> encountered = new ObjectSet<>();
         encountered.addAll(tags);
-        for(Schematic s : schematics.all()){
-            for(var tag : s.labels){
-                if(encountered.add(tag)){
-                    tags.add(tag);
-                }
-            }
-        }
+        schematics.all().each(s -> s.labels.each(tag -> encountered.add(tag), tag -> tags.add(tag)));
     }
 
     //adds any new tags found to the global tag list

@@ -402,9 +402,7 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
         }
 
         //clear radius around each room
-        for(Room room : roomseq){
-            erase(room.x, room.y, room.radius);
-        }
+        roomseq.each(room -> erase(room.x, room.y, room.radius));
 
         //randomly connect rooms together
         int connections = rand.random(Math.max(rooms - 1, 1), rooms + 3);
@@ -412,11 +410,8 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
             roomseq.random(rand).connect(roomseq.random(rand));
         }
 
-        for(Room room : roomseq){
-            spawn.connect(room);
-        }
-
         Room fspawn = spawn;
+        roomseq.each(room -> fspawn.connect(room));
 
         cells(1);
 
@@ -437,9 +432,7 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
 
         //create water pathway if the map is flooded
         if(naval){
-            for(Room room : enemies){
-                room.connectLiquid(spawn);
-            }
+            enemies.each(room -> room.connectLiquid(fspawn));
         }
 
         distort(10f, 6f);
@@ -729,17 +722,11 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
         }
 
         //remove invalid ores
-        for(Tile tile : world){
-            if(tile.overlay().needsSurface && !tile.floor().hasSurface()){
-                tile.setOverlay(Blocks.air);
-            }
-        }
+        Structs.each(world, tile -> tile.overlay().needsSurface && !tile.floor().hasSurface(), tile -> tile.setOverlay(Blocks.air));
 
         Schematics.placeLaunchLoadout(spawn.x, spawn.y);
 
-        for(Room espawn : enemies){
-            world.getn(espawn.x, espawn.y).setOverlay(Blocks.spawn);
-        }
+        enemies.each(espawn -> world.getn(espawn.x, espawn.y).setOverlay(Blocks.spawn));
 
         if(sector.hasEnemyBase()){
             basegen.generate(world, enemies.map(r -> world.getn(r.x, r.y)), world.tile(spawn.x, spawn.y), state.rules.waveTeam, sector, difficulty);

@@ -8,6 +8,7 @@ import arc.scene.ui.*;
 import arc.scene.ui.TextButton.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.*;
 import mindustry.game.*;
 import mindustry.gen.*;
@@ -148,9 +149,7 @@ public class MapLocalesDialog extends BaseDialog{
 
             t.button("@add", Icon.add, () -> {
                 if(applytoall){
-                    for(var locale : locales.values()){
-                        locale.put(name.getText(), value.getText());
-                    }
+                    Structs.each(locales.values(), locale -> locale.put(name.getText(), value.getText()));
                 }else{
                     locales.get(selectedLocale).put(name.getText(), value.getText());
                 }
@@ -273,9 +272,7 @@ public class MapLocalesDialog extends BaseDialog{
                     // remove button
                     t.button(Icon.trash, Styles.emptyi, () -> {
                         if(applytoall){
-                            for(var bundle : locales.values()){
-                                bundle.remove(propKey[0]);
-                            }
+                            Structs.each(locales.values(), bundle -> bundle.remove(propKey[0]));
                         }else{
                             props.remove(propKey[0]);
                         }
@@ -380,11 +377,7 @@ public class MapLocalesDialog extends BaseDialog{
                 t.defaults().size(450f, 60f).left();
 
                 t.button("@locales.addtoother", Icon.add, Styles.flatt, () -> {
-                    for(var bundle : locales.values()){
-                        if(!bundle.containsKey(key)){
-                            bundle.put(key, value);
-                        }
-                    }
+                    Structs.each(locales.values(), bundle -> !bundle.containsKey(key), bundle -> bundle.put(key, value));
 
                     saved = false;
                     updateCard(card, key, value);
@@ -651,9 +644,7 @@ public class MapLocalesDialog extends BaseDialog{
 
         var codes = new ObjectIntMap<>(Iconc.codes);
 
-        for(var name : codes.keys()){
-            if(!name.toLowerCase().contains(search)) codes.remove(name);
-        }
+        Structs.each(codes.keys(), name -> !name.toLowerCase().contains(search), name -> codes.remove(name));
 
         if(codes.size > 0) table.image().colspan(cols).growX().width(-1f).height(3f).color(Pal.accent).row();
 
@@ -706,9 +697,7 @@ public class MapLocalesDialog extends BaseDialog{
     private String writeBundles(){
         StringBuilder data = new StringBuilder();
 
-        for(var locale : locales.keys()){
-            data.append(locale).append(":\n").append(writeLocale(locale));
-        }
+        Structs.each(locales.keys(), locale -> data.append(locale).append(":\n").append(writeLocale(locale)));
 
         return data.toString();
     }

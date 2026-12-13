@@ -1,5 +1,7 @@
 package mindustry.ui.layout;
 
+import arc.util.*;
+
 public interface TreeLayout{
     void layout(TreeNode root);
 
@@ -23,11 +25,7 @@ public interface TreeLayout{
             if(children == null) return width;
             if(cachedWidth > 0) return cachedWidth;
 
-            float cWidth = 0;
-            for(T node : children){
-                cWidth += node.calcWidth();
-            }
-            return cachedWidth = Math.max(width, cWidth);
+            return cachedWidth = Math.max(width, Structs.sumf(children, TreeNode::calcWidth));
         }
     }
 }

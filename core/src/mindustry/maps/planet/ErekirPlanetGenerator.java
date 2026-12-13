@@ -411,11 +411,7 @@ public class ErekirPlanetGenerator extends PlanetGenerator{
             }
         }
 
-        for(Tile tile : world){
-            if(tile.overlay().needsSurface && !tile.floor().hasSurface()){
-                tile.setOverlay(Blocks.air);
-            }
-        }
+        Structs.each(world, tile -> tile.overlay().needsSurface && !tile.floor().hasSurface(), tile -> tile.setOverlay(Blocks.air));
 
         decoration(0.017f);
 

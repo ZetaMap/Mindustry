@@ -320,11 +320,7 @@ public class DesktopInput extends InputHandler{
                     camera.bounds(Tmp.r1);
                     selectedUnits.set(selectedCommandUnits(Tmp.r1.x, Tmp.r1.y, Tmp.r1.width, Tmp.r1.height).removeAll(u -> !u.type.controlSelectGlobal));
                 }else {
-                    for(var unit : player.team().data().units){
-                        if(unit.isCommandable() && unit.type.controlSelectGlobal){
-                            selectedUnits.add(unit);
-                        }
-                    }
+                    player.team().data().units.each(unit -> unit.isCommandable() && unit.type.controlSelectGlobal, unit -> selectedUnits.add(unit));
                 }
             }
 
@@ -335,22 +331,14 @@ public class DesktopInput extends InputHandler{
                     camera.bounds(Tmp.r1);
                     selectedUnits.set(selectedCommandUnits(Tmp.r1.x, Tmp.r1.y, Tmp.r1.width, Tmp.r1.height, u -> u instanceof Payloadc));
                 }else {
-                    for(var unit : player.team().data().units){
-                        if(unit.isCommandable() && unit instanceof Payloadc){
-                            selectedUnits.add(unit);
-                        }
-                    }
+                    player.team().data().units.each(unit -> unit.isCommandable() && unit instanceof Payloadc, unit -> selectedUnits.add(unit));
                 }
             }
 
             if(input.keyTap(Binding.selectAllUnitFactories)){
                 selectedUnits.clear();
                 commandBuildings.clear();
-                for(var build : player.team().data().buildings){
-                    if(build.isCommandable()){
-                        commandBuildings.add(build);
-                    }
-                }
+                player.team().data().buildings.each(build -> build.isCommandable(), build -> commandBuildings.add(build));
                 if(input.keyDown(Binding.selectAcrossScreen)){
                     camera.bounds(Tmp.r1);
                     commandBuildings.retainAll(b -> Tmp.r1.overlaps(b.x - (b.hitSize() /2), b.y - (b.hitSize() /2), b.hitSize(), b.hitSize()));
@@ -373,11 +361,7 @@ public class DesktopInput extends InputHandler{
 
                         IntSeq selectedUnitIds = selectedUnits.mapInt(u -> u.id);
                         if(Core.settings.getBool("distinctcontrolgroups", true)){
-                            for(IntSeq cg : controlGroups){
-                                if(cg != null){
-                                    cg.removeAll(selectedUnitIds);
-                                }
-                            }
+                            Structs.each(cg -> cg != null, cg -> cg.removeAll(selectedUnitIds), controlGroups);
                         }
                         group.addAll(selectedUnitIds);
                     }
@@ -404,7 +388,7 @@ public class DesktopInput extends InputHandler{
                         });
 
                         //double tap to center camera
-                        if(lastCtrlGroup == i && Time.timeSinceMillis(lastCtrlGroupSelectMillis) < 400){
+                        if(lastCtrlGroup == i && Time.sinceMillis(lastCtrlGroupSelectMillis) < 400){
                             float totalX = 0, totalY = 0;
                             for(Unit unit : selectedUnits){
                                 totalX += unit.x;
@@ -726,7 +710,7 @@ public class DesktopInput extends InputHandler{
             }else if(!checkConfigTap() && selected != null && !tryRepairDerelict(selected)){
                 //only begin shooting if there's no cursor event
                 if(!tryTapPlayer(Core.input.mouseWorld().x, Core.input.mouseWorld().y) && !tileTapped(selected.build) && !player.unit().activelyBuilding() && !droppingItem
-                    && !(tryStopMine(selected) || (!settings.getBool("doubletapmine") || selected == prevSelected && Time.timeSinceMillis(selectMillis) < 500) && tryBeginMine(selected)) && !Core.scene.hasKeyboard()){
+                    && !(tryStopMine(selected) || (!settings.getBool("doubletapmine") || selected == prevSelected && Time.sinceMillis(selectMillis) < 500) && tryBeginMine(selected)) && !Core.scene.hasKeyboard()){
                     player.shooting = shouldShoot;
                 }
             }else if(!Core.scene.hasKeyboard()){ //if it's out of bounds, shooting is just fine
@@ -1022,8 +1006,8 @@ public class DesktopInput extends InputHandler{
             }
 
             if(Core.input.keyDown(Binding.pickupCargo)
-            && Time.timeSinceMillis(lastPayloadKeyHoldMillis) > 20
-            && Time.timeSinceMillis(lastPayloadKeyTapMillis) > 200){
+            && Time.sinceMillis(lastPayloadKeyHoldMillis) > 20
+            && Time.sinceMillis(lastPayloadKeyTapMillis) > 200){
                 tryPickupPayload();
                 lastPayloadKeyHoldMillis = Time.millis();
             }
@@ -1034,8 +1018,8 @@ public class DesktopInput extends InputHandler{
             }
 
             if(Core.input.keyDown(Binding.dropCargo)
-            && Time.timeSinceMillis(lastPayloadKeyHoldMillis) > 20
-            && Time.timeSinceMillis(lastPayloadKeyTapMillis) > 200){
+            && Time.sinceMillis(lastPayloadKeyHoldMillis) > 20
+            && Time.sinceMillis(lastPayloadKeyTapMillis) > 200){
                 tryDropPayload();
                 lastPayloadKeyHoldMillis = Time.millis();
             }

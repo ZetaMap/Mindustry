@@ -24,9 +24,7 @@ public class DrawMulti extends DrawBlock{
 
     @Override
     public void getRegionsToOutline(Block block, Seq<TextureRegion> out){
-        for(var draw : drawers){
-            draw.getRegionsToOutline(block, out);
-        }
+        Structs.each(draw -> draw.getRegionsToOutline(block, out), drawers);
     }
 
     @Override
@@ -52,17 +50,13 @@ public class DrawMulti extends DrawBlock{
 
     @Override
     public void load(Block block){
-        for(var draw : drawers){
-            draw.load(block);
-        }
+        Structs.each(draw -> draw.load(block), drawers);
     }
 
     @Override
     public TextureRegion[] icons(Block block){
         var result = new Seq<TextureRegion>();
-        for(var draw : drawers){
-            result.addAll(draw.icons(block));
-        }
+        Structs.each(draw -> result.addAll(draw.icons(block)), drawers);
         return result.toArray(TextureRegion.class);
     }
 }

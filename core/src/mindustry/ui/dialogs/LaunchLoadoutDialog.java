@@ -47,11 +47,7 @@ public class LaunchLoadoutDialog extends BaseDialog{
         //hide nonsensical items
         ItemSeq launch = universe.getLaunchResources();
         if(sector.planet.allowLaunchLoadout){
-            for(var item : content.items()){
-                if(!item.isOnPlanet(sector.planet)){
-                    launch.set(item, 0);
-                }
-            }
+            content.items().each(item -> !item.isOnPlanet(sector.planet), item -> launch.set(item, 0));
             universe.updateLaunchResources(launch);
         }
 
@@ -70,17 +66,11 @@ public class LaunchLoadoutDialog extends BaseDialog{
                 resources.clear();
                 if(destination.preset != null){
                     var rules = destination.preset.generator.map.rules();
-                    for(var stack : rules.loadout){
-                        if(stack.item.isOnPlanet(sector.planet)){
-                            resources.add(stack.item, stack.amount);
-                        }
-                    }
+                    rules.loadout.each(stack -> stack.item.isOnPlanet(sector.planet), stack -> resources.add(stack.item, stack.amount));
                 }
 
             }else if(getMax()){
-                for(Item item : content.items()){
-                    resources.set(item, Mathf.clamp(sitems.get(item) - schems.get(item), 0, capacity));
-                }
+                content.items().each(item -> resources.set(item, Mathf.clamp(sitems.get(item) - schems.get(item), 0, capacity)));
             }
 
             universe.updateLaunchResources(resources);
@@ -189,9 +179,7 @@ public class LaunchLoadoutDialog extends BaseDialog{
                 if(destination.allowLaunchSchematics() || schematics.getDefaultLoadout(core) == null){
                     for(var entry : schematics.getLoadouts()){
                         if(entry.key.size <= core.size){
-                            for(Schematic s : entry.value){
-                                handler.get(s);
-                            }
+                            entry.value.each(s -> handler.get(s));
                         }
                     }
                 }else{

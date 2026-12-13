@@ -1,11 +1,13 @@
 package mindustry.core;
 
 import arc.*;
+import arc.assets.*;
 import arc.assets.loaders.*;
 import arc.assets.loaders.MusicLoader.*;
 import arc.assets.loaders.SoundLoader.*;
 import arc.audio.*;
 import arc.files.*;
+import arc.func.*;
 import arc.struct.*;
 import arc.util.*;
 import mindustry.*;
@@ -28,15 +30,11 @@ public class FileTree implements FileHandleResolver{
 
     /** Gets an asset file.*/
     public Fi get(String path, boolean safe){
-        if(files.containsKey(path)){
-            return files.get(path);
-        }else if(files.containsKey("/" + path)){
-            return files.get("/" + path);
-        }else if(Core.files == null && !safe){ //headless
-            return Fi.get(path);
-        }else{
-            return Core.files.internal(path);
-        }
+        Fi file = files.get(path);
+        if(file == null) file = files.get("/" + path);
+        if(file != null) return file;
+        //headless
+        return Core.files == null && !safe ? Fi.get(path) : Core.files.internal(path);
     }
 
     /** Clears all mod files.*/
@@ -56,18 +54,7 @@ public class FileTree implements FileHandleResolver{
     public Sound loadSound(String soundName){
         if(Vars.headless) return Sounds.none;
 
-        return loadedSounds.get(soundName, () -> {
-            String name = "sounds/" + soundName;
-            String path = getAudioPath(name);
-
-            var sound = new Sound();
-
-            if(path == null) return sound;
-            var desc = Core.assets.load(path, Sound.class, new SoundParameter(sound));
-            desc.errored = Throwable::printStackTrace;
-
-            return sound;
-        });
+        return loadAudio(loadedSounds, "sounds/", soundName, Sound.class, Sound::new, SoundParameter::new);
     }
 
     /**
@@ -77,24 +64,25 @@ public class FileTree implements FileHandleResolver{
     public Music loadMusic(String musicName){
         if(Vars.headless) return new Music();
 
-        return loadedMusic.get(musicName, () -> {
-            String name = "music/" + musicName;
-            String path = getAudioPath(name);
+        return loadAudio(loadedMusic, "music/", musicName, Music.class, Music::new, MusicParameter::new);
+    }
 
-            var music = new Music();
+    private <T> T loadAudio(ObjectMap<String, T> cache, String folder, String fileName, Class<T> type, Prov<T> create, Func<T, AssetLoaderParameters<T>> parameter){
+        return cache.get(fileName, () -> {
+            T audio = create.get();
+            String path = getAudioPath(folder + fileName);
 
-            if(path == null) return music;
-            var desc = Core.assets.load(path, Music.class, new MusicParameter(music));
-            desc.errored = Throwable::printStackTrace;
+            if(path != null){
+                Core.assets.load(path, type, parameter.get(audio)).errored = Throwable::printStackTrace;
+            }
 
-            return music;
+            return audio;
         });
     }
 
     public static @Nullable String getAudioPath(String name){
-        Fi ogg = Vars.tree.get(name + ".ogg"), mp3 = Vars.tree.get(name + ".mp3");
-        if(ogg.exists()) return name + ".ogg";
-        if(mp3.exists()) return name + ".mp3";
+        if(Vars.tree.get(name + ".ogg").exists()) return name + ".ogg";
+        if(Vars.tree.get(name + ".mp3").exists()) return name + ".mp3";
 
         Log.warn("Audio file not found: @ (.mp3 or .ogg)", name);
         return null;

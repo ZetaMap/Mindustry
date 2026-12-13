@@ -34,20 +34,12 @@ public class BuildPlan implements Position, QuadTreeObject{
 
     /** This creates a build plan. */
     public BuildPlan(int x, int y, int rotation, Block block){
-        this.x = x;
-        this.y = y;
-        if(block != null) this.rotation = block.planRotation(rotation);
-        this.block = block;
-        this.breaking = false;
+        set(x, y, rotation, block);
     }
 
     /** This creates a build plan with a config. */
     public BuildPlan(int x, int y, int rotation, Block block, Object config){
-        this.x = x;
-        this.y = y;
-        if(block != null) this.rotation = block.planRotation(rotation);
-        this.block = block;
-        this.breaking = false;
+        set(x, y, rotation, block);
         this.config = config;
     }
 

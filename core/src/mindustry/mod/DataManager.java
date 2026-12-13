@@ -70,9 +70,7 @@ public class DataManager{
         contentToPack.removeAll(u -> imagesWithHashes.contains(hashes.get(u)));
 
         ObjectMap<String, ImageAsset> imageMap = new ObjectMap<>();
-        for(var image : images){
-            imageMap.put(DataImagePacker.regionPrefix + image.name, image);
-        }
+        images.each(image -> imageMap.put(DataImagePacker.regionPrefix + image.name, image));
         int[] packed = {0};
         ObjectMap<String, PixmapRegion> imagePixmaps = new ObjectMap<>();
         PixmapRegion error = new PixmapRegion(Pixmaps.blankPixmap());
@@ -221,9 +219,7 @@ public class DataManager{
 
         if(newAssets.isEmpty()) return;
 
-        for(var asset : newAssets){
-            assets.get(asset.getType(), Seq::new).add(asset);
-        }
+        newAssets.each(asset -> assets.get(asset.getType(), Seq::new).add(asset));
 
         soundLoader.load(getSounds(), getMusic());
 

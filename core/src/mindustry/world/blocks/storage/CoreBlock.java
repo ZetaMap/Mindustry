@@ -103,9 +103,7 @@ public class CoreBlock extends StorageBlock{
         if(!net.client()){
             Unit unit = spawnType.create(tile.team());
             //reset reload so that the player can't shoot immediately
-            for(var mount : unit.mounts){
-                mount.reload = mount.weapon.reload;
-            }
+            Structs.each(mount -> mount.reload = mount.weapon.reload, unit.mounts);
             unit.set(core);
             unit.rotation(90f);
             unit.impulse(0f, 3f);
@@ -755,11 +753,7 @@ public class CoreBlock extends StorageBlock{
         public void onProximityUpdate(){
             super.onProximityUpdate();
 
-            for(Building other : state.teams.cores(team)){
-                if(other.tile != tile){
-                    this.items = other.items;
-                }
-            }
+            state.teams.cores(team).each(other -> other.tile != tile, other -> this.items = other.items);
             state.teams.registerCore(this);
 
             storageCapacity = itemCapacity + proximity.sum(e -> owns(e) ? e.block.itemCapacity : 0);
@@ -774,14 +768,10 @@ public class CoreBlock extends StorageBlock{
             }
 
             if(!state.generating){
-                for(Item item : content.items()){
-                    items.set(item, Math.min(items.get(item), storageCapacity));
-                }
+                content.items().each(item -> items.set(item, Math.min(items.get(item), storageCapacity)));
             }
 
-            for(CoreBuild other : state.teams.cores(team)){
-                other.storageCapacity = storageCapacity;
-            }
+            state.teams.cores(team).each(other -> other.storageCapacity = storageCapacity);
         }
 
         @Override
@@ -853,20 +843,16 @@ public class CoreBlock extends StorageBlock{
         public void onRemoved(){
             int totalCapacity = proximity.sum(e -> e.items != null && e.items == items ? e.block.itemCapacity : 0);
 
-            proximity.each(e -> owns(e) && e.items == items && owns(e), t -> {
+            proximity.each(e -> owns(e) && e.items == items, t -> {
                 StorageBuild ent = (StorageBuild)t;
                 ent.linkedCore = null;
                 ent.items = new ItemModule();
-                for(Item item : content.items()){
-                    ent.items.set(item, (int)Math.min(ent.block.itemCapacity, items.get(item) * (float)ent.block.itemCapacity / totalCapacity));
-                }
+                content.items().each(item -> ent.items.set(item, (int)Math.min(ent.block.itemCapacity, items.get(item) * (float)ent.block.itemCapacity / totalCapacity)));
             });
 
             state.teams.unregisterCore(this);
 
-            for(CoreBuild other : state.teams.cores(team)){
-                other.onProximityUpdate();
-            }
+            state.teams.cores(team).each(CoreBuild::onProximityUpdate);
         }
 
         @Override

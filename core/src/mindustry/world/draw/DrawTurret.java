@@ -43,15 +43,9 @@ public class DrawTurret extends DrawBlock{
 
     @Override
     public void getRegionsToOutline(Block block, Seq<TextureRegion> out){
-        for(var part : parts){
-            part.getOutlines(out);
-        }
+        parts.each(part -> part.getOutlines(out));
 
-        for(var parts : ammoParts.values()){
-            for(var part : parts){
-                part.getOutlines(out);
-            }
-        }
+        Structs.each(ammoParts.values(), parts -> Structs.each(part -> part.getOutlines(out), parts));
 
         if(block.region.found() && !(block.outlinedIcon > 0 && block.outlinedIcon < block.getGeneratedIcons().length && block.getGeneratedIcons()[block.outlinedIcon].equals(block.region))){
             out.add(block.region);

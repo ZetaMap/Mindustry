@@ -214,18 +214,13 @@ public class Effect{
     }
 
     public static void floorDust(float x, float y, float size){
-        Tile tile = state.world.tileWorld(x, y);
-        if(tile != null){
-            Color color = tile.getFloorColor();
-            Fx.unitLand.at(x, y, size, color);
-        }
+        floorDustAngle(Fx.unitLand, x, y, size);
     }
 
     public static void floorDustAngle(Effect effect, float x, float y, float angle){
         Tile tile = state.world.tileWorld(x, y);
         if(tile != null){
-            Color color = tile.getFloorColor();
-            effect.at(x, y, angle, color);
+            effect.at(x, y, angle, tile.getFloorColor());
         }
     }
 
@@ -317,10 +312,10 @@ public class Effect{
         }
 
         public void scaled(float lifetime, Cons<EffectContainer> cons){
-            if(innerContainer == null) innerContainer = new EffectContainer();
             if(time <= lifetime){
-                innerContainer.set(id, color, time, lifetime, rotation, x, y, data);
-                cons.get(innerContainer);
+                EffectContainer inner = inner();
+                inner.set(id, color, time, lifetime, rotation, x, y, data);
+                cons.get(inner);
             }
         }
 

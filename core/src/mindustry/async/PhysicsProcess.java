@@ -237,7 +237,7 @@ public class PhysicsProcess implements AsyncProcess{
                 }
             }
 
-            maxPhysicsTime = Math.max(maxPhysicsTime, Time.timeSinceNanos(begin));
+            maxPhysicsTime = Math.max(maxPhysicsTime, Time.sinceNanos(begin));
         }
 
         public static class PhysicsBody implements QuadTreeObject{

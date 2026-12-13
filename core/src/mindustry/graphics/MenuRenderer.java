@@ -174,11 +174,7 @@ public class MenuRenderer implements Disposable{
         shadows.begin(Color.clear);
         Draw.color(Color.black);
 
-        for(Tile tile : state.world){
-            if(tile.block() != Blocks.air){
-                Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
-            }
-        }
+        Structs.each(state.world, tile -> tile.block() != Blocks.air, tile -> Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1));
 
         Draw.color();
         shadows.end();
@@ -188,20 +184,14 @@ public class MenuRenderer implements Disposable{
         Core.batch = batch = new CacheBatch(new SpriteCache(width * height * 6, false));
         batch.beginCache();
 
-        for(Tile tile : state.world){
-            tile.floor().drawBase(tile);
-        }
+        state.world.eachTile(tile -> tile.floor().drawBase(tile));
 
-        for(Tile tile : state.world){
-            tile.overlay().drawBase(tile);
-        }
+        state.world.eachTile(tile -> tile.overlay().drawBase(tile));
 
         cacheFloor = batch.endCache();
         batch.beginCache();
 
-        for(Tile tile : state.world){
-            tile.block().drawBase(tile);
-        }
+        state.world.eachTile(tile -> tile.block().drawBase(tile));
 
         cacheWall = batch.endCache();
 

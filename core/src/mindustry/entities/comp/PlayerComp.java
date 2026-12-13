@@ -75,7 +75,7 @@ abstract class PlayerComp implements UnitController, Entityc, Syncc, Timerc, Dra
 
     public Seq<BuildPlan> getPreviewPlans(){
         long timeToCommit = 100; //ms needed after first plan is received to "commit" the plans.
-        if(Time.timeSinceMillis(lastPreviewPlanTimestamp) >= timeToCommit && receivingNewPlanGroup){
+        if(Time.sinceMillis(lastPreviewPlanTimestamp) >= timeToCommit && receivingNewPlanGroup){
             receivingNewPlanGroup = false;
             previewPlansDirty = true;
             previewPlansCurrent.set(previewPlansAssembling);
@@ -398,7 +398,7 @@ abstract class PlayerComp implements UnitController, Entityc, Syncc, Timerc, Dra
         float clip = unit.type.hitSize * 2f;
         if(!Core.camera.bounds(Tmp.r1).overlaps(x - clip/2f, y - clip/2f, clip, clip)) return;
 
-        if(name == null || unit.inFogTo(Vars.player.team())) return;
+        if(unit.inFogTo(Vars.player.team())) return;
 
         Draw.z(Layer.playerName);
         float z = Drawf.text();

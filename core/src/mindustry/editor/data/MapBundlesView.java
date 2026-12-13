@@ -27,9 +27,7 @@ public class MapBundlesView implements AssetView{
         var bundles = state.data.getBundles();
 
         list.defaults().pad(4f);
-        for(var bundle : bundles){
-            if(diag.searchString != null && !bundle.name.toLowerCase().contains(diag.searchString)) continue;
-
+        for(var bundle : Structs.selectView(bundles, bundle -> diag.matchesSearch(bundle.name))){
             Fi file = bundle.getCacheFile();
 
             if(file == null){
@@ -58,64 +56,13 @@ public class MapBundlesView implements AssetView{
                 b.getLabel().setAlignment(Align.left, Align.left);
             }).disabled(v -> file == null);
 
-            list.button(Icon.refresh, Styles.graySquarei, Vars.iconMed, () -> {
-                Cons<String> handler = str -> {
-                    bundle.updateData(str.getBytes(Strings.utf8));
-                    diag.rebuild();
-                };
+            list.button(Icon.refresh, Styles.graySquarei, Vars.iconMed, () -> diag.showTextImport(str -> {
+                bundle.updateData(str.getBytes(Strings.utf8));
+                diag.rebuild();
+            }, "properties", "txt")).size(h);
 
-                BaseDialog dialog = new BaseDialog("@editor.import");
-                dialog.cont.pane(p -> {
-                    p.margin(10f);
-                    p.table(Tex.button, t -> {
-                        TextButtonStyle style = Styles.flatt;
-                        t.defaults().size(280f, 60f).left();
-                        t.row();
-                        t.button("@load.clipboard", Icon.copy, style, () -> {
-                            dialog.hide();
-                            handler.get(Core.app.getClipboardText());
-                        }).marginLeft(12f).disabled(b -> Core.app.getClipboardText() == null);
-                        t.row();
-                        t.button("@import.file", Icon.download, style, () -> FileChooser.open("properties", "txt").submit(f -> {
-                            dialog.hide();
-                            handler.get(f.readString());
-                        })).marginLeft(12f);
-                        t.row();
-                    });
-                });
-
-                dialog.addCloseButton();
-                dialog.show();
-            }).size(h);
-
-            list.button(Icon.export, Styles.graySquarei, Vars.iconMed, () -> {
-                BaseDialog dialog = new BaseDialog("@editor.export");
-                dialog.addCloseButton();
-                dialog.cont.pane(p -> {
-                    p.margin(10f);
-                    p.table(Tex.button, t -> {
-                        TextButtonStyle style = Styles.flatt;
-                        t.defaults().size(280f, 60f).left();
-                        t.row();
-                        t.button("@copy.clipboard", Icon.copy, style, () -> {
-                            dialog.hide();
-                            try{
-                                Core.app.setClipboardText(file.readString());
-                                ui.showInfoFade("@copied");
-                            }catch(Exception e){
-                                ui.showException(e);
-                            }
-                        }).marginLeft(12f).disabled(b -> Core.app.getClipboardText() == null);
-                        t.row();
-                        t.button("@export.file", Icon.export, style, () -> {
-                            dialog.hide();
-                            FileChooser.export(bundle.name, "properties", file::copyTo);
-                        }).marginLeft(12f);
-                        t.row();
-                    });
-                });
-                dialog.show();
-            }).size(h).disabled(file == null);
+            list.button(Icon.export, Styles.graySquarei, Vars.iconMed, () -> diag.showTextExport(file::readString, bundle.name, "properties", file::copyTo))
+                .size(h).disabled(file == null);
 
             list.button(Icon.trash, Styles.graySquarei, iconMed, () -> {
                 ui.showConfirm("@asset.delete.confirm",  () -> {

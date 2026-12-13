@@ -41,8 +41,9 @@ public class Version{
         commitHash = map.get("commitHash", "unknown");
         buildDate = map.get("buildDate", "unknown");
         isSteam = modifier.contains("steam");
-        if(map.get("build").contains(".")){
-            String[] split = map.get("build").split("\\.");
+        String buildName = map.get("build");
+        if(buildName.contains(".")){
+            String[] split = buildName.split("\\.");
             try{
                 build = Integer.parseInt(split[0]);
                 revision = Integer.parseInt(split[1]);
@@ -51,7 +52,7 @@ public class Version{
                 build = -1;
             }
         }else{
-            build = Strings.canParseInt(map.get("build")) ? Integer.parseInt(map.get("build")) : -1;
+            build = Strings.parseInt(buildName, -1);
         }
     }
 
@@ -82,6 +83,6 @@ public class Version{
         if(build == -1){
             return "custom build";
         }
-        return (type.equals("official") ? modifier : type) + " build " + build + (revision == 0 ? "" : "." + revision) + (commitHash.equals("unknown") ? "" : " (" + commitHash + ")");
+        return (type.equals("official") ? modifier : type) + " build " + buildString() + (commitHash.equals("unknown") ? "" : " (" + commitHash + ")");
     }
 }

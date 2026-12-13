@@ -25,11 +25,7 @@ public class MultiBulletType extends BulletType{
 
     @Override
     public float estimateDPS(){
-        float sum = 0f;
-        for(var b : bullets){
-            sum += b.estimateDPS();
-        }
-        return sum;
+        return Structs.sumf(bullets, BulletType::estimateDPS);
     }
 
     @Override

@@ -142,10 +142,8 @@ public class WaveGraph extends Table{
 
                 Draw.color(Pal.accent);
                 for(int i = 0; i < values.length; i++){
-                    int sum = 0;
-                    for(UnitType type : used.orderedItems()){
-                        sum += values[i][type.id];
-                    }
+                    int[] row = values[i];
+                    int sum = used.orderedItems().sum(type -> row[type.id]);
 
                     float cx = graphX + (i+from) * spacing, cy = graphY + sum * graphH / maxY;
                     linePoint(cx, cy);
@@ -157,10 +155,8 @@ public class WaveGraph extends Table{
 
                 Draw.color(Pal.health);
                 for(int i = 0; i < values.length; i++){
-                    float sum = 0;
-                    for(UnitType type : used.orderedItems()){
-                        sum += (type.health) * values[i][type.id];
-                    }
+                    int[] row = values[i];
+                    float sum = used.orderedItems().sumf(type -> type.health * row[type.id]);
 
                     float cx = graphX + (i+from) * spacing, cy = graphY + sum * graphH / maxY;
                     linePoint(cx, cy);
@@ -331,9 +327,7 @@ public class WaveGraph extends Table{
 
         colors.act(0.000001f);
 
-        for(UnitType type : hidden){
-            used.remove(type);
-        }
+        hidden.each(type -> used.remove(type));
     }
 
     Color color(UnitType type){

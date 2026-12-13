@@ -128,9 +128,7 @@ public class StatusEffect extends UnlockableContent{
 
         boolean reacts = false;
 
-        for(var e : opposites.toSeq().sort()){
-            stats.add(Stat.opposites, e.emoji() + e);
-        }
+        opposites.toSeq().sort().each(e -> stats.add(Stat.opposites, e.emoji() + e));
 
         if(reactive){
             var other = Vars.content.statusEffects().find(f -> f.affinities.contains(this));
@@ -142,9 +140,7 @@ public class StatusEffect extends UnlockableContent{
 
         //don't list affinities *and* reactions, as that would be redundant
         if(!reacts){
-            for(var e : affinities.toSeq().sort()){
-                stats.add(Stat.affinities, e.emoji() + e);
-            }
+            affinities.toSeq().sort().each(e -> stats.add(Stat.affinities, e.emoji() + e));
 
             if(affinities.size > 0 && transitionDamage != 0){
                 stats.add(Stat.affinities, "/ [accent]" + (int)transitionDamage + " " + Stat.damage.localized());

@@ -2,6 +2,7 @@ package mindustry.world.blocks;
 
 import arc.util.serialization.*;
 import arc.util.serialization.Json.*;
+import arc.util.*;
 import mindustry.world.meta.*;
 
 import java.util.*;
@@ -42,19 +43,13 @@ public class Attributes implements JsonSerializable{
     @Override
     public void write(Json json, JsonWriter writer){
         check();
-        for(Attribute at : Attribute.all){
-            if(arr[at.id] != 0){
-                json.writeValue(writer, at.name, arr[at.id]);
-            }
-        }
+        Structs.each(at -> arr[at.id] != 0, at -> json.writeValue(writer, at.name, arr[at.id]), Attribute.all);
     }
 
     @Override
     public void read(Json json, Jval data){
         check();
-        for(Attribute at : Attribute.all){
-            arr[at.id] = data.getFloat(at.name, 0);
-        }
+        Structs.each(at -> arr[at.id] = data.getFloat(at.name, 0), Attribute.all);
     }
 
     private void check(){

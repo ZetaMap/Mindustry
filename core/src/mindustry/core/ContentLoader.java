@@ -135,19 +135,17 @@ public class ContentLoader{
     /** Loads block colors. */
     public void loadColors(){
         Pixmap pixmap = new Pixmap(files.internal("sprites/block_colors.png"));
-        for(int i = 0; i < pixmap.width; i++){
-            if(blocks().size > i){
-                int color = pixmap.get(i, 0);
+        for(int i = 0, n = Math.min(pixmap.width, blocks().size); i < n; i++){
+            int color = pixmap.get(i, 0);
 
-                if(color == 0 || color == 255) continue;
+            if(color == 0 || color == 255) continue;
 
-                Block block = block(i);
-                block.mapColor.rgba8888(color);
-                //partial alpha colors indicate a square sprite
-                block.squareSprite = block.mapColor.a > 0.5f;
-                block.mapColor.a = 1f;
-                block.hasColor = true;
-            }
+            Block block = block(i);
+            block.mapColor.rgba8888(color);
+            //partial alpha colors indicate a square sprite
+            block.squareSprite = block.mapColor.a > 0.5f;
+            block.mapColor.a = 1f;
+            block.hasColor = true;
         }
         pixmap.dispose();
         ColorMapper.load();
@@ -160,10 +158,10 @@ public class ContentLoader{
 
     /** Remove last content added in case of an exception. */
     public void removeLast(){
-        if(lastAdded != null && contentMap[lastAdded.getContentType().ordinal()].peek() == lastAdded){
-            contentMap[lastAdded.getContentType().ordinal()].pop();
+        if(lastAdded != null && getBy(lastAdded.getContentType()).peek() == lastAdded){
+            getBy(lastAdded.getContentType()).pop();
             if(lastAdded instanceof MappableContent c){
-                contentNameMap[lastAdded.getContentType().ordinal()].remove(c.name);
+                getNamesBy(lastAdded.getContentType()).remove(c.name);
             }
         }
     }
@@ -220,9 +218,7 @@ public class ContentLoader{
     }
 
     public void each(Cons<Content> cons){
-        for(Seq<Content> seq : contentMap){
-            seq.each(cons);
-        }
+        Structs.each(seq -> seq.each(cons), contentMap);
     }
 
     public <T extends MappableContent> T getByName(ContentType type, String name){
@@ -240,10 +236,8 @@ public class ContentLoader{
     }
 
     public <T extends Content> T getByID(ContentType type, int id){
-        if(id >= contentMap[type.ordinal()].size || id < 0){
-            return null;
-        }
-        return (T)contentMap[type.ordinal()].get(id);
+        var seq = contentMap[type.ordinal()];
+        return id >= 0 && id < seq.size ? (T)seq.get(id) : null;
     }
 
     public <T extends Content> Seq<T> getBy(ContentType type){

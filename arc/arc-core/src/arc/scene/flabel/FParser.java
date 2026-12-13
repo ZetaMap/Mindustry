@@ -228,11 +228,7 @@ class FParser{
         tokens.add("clear");
         tokens.add("normal");
 
-        StringBuilder sb = new StringBuilder();
-        for(String token : tokens){
-            sb.append("{").append(token).append('}');
-        }
-        return sb.toString();
+        return tokens.toString("", token -> "{" + token + "}");
     }
 
     private interface TokenHandler{

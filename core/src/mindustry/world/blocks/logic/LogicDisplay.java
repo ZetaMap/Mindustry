@@ -176,77 +176,80 @@ public class LogicDisplay extends Block{
                     }
                 }
 
-                Draw.draw(Draw.z(), () -> {
-                    if(buffer == null || commands.isEmpty()) return;
-
-                    Tmp.m1.set(Draw.proj());
-                    Tmp.m2.set(Draw.trans());
-                    Draw.proj(0, 0, buffer.width, buffer.height);
-                    if(transform != null){
-                        Draw.trans(transform);
-                    }
-                    buffer.begin();
-                    Draw.color(color);
-                    Lines.stroke(stroke);
-
-                    while(!commands.isEmpty()){
-                        long c = commands.removeFirst();
-                        int type = DisplayCmd.type(c);
-                        int x = unpackSign(DisplayCmd.x(c)), y = unpackSign(DisplayCmd.y(c)),
-                        p1 = unpackSign(DisplayCmd.p1(c)), p2 = unpackSign(DisplayCmd.p2(c)), p3 = unpackSign(DisplayCmd.p3(c)), p4 = unpackSign(DisplayCmd.p4(c));
-
-                        switch(type){
-                            case commandClear -> {
-                                //discard any pending batched sprites, so they don't get drawn over the cleared screen later
-                                Draw.discard();
-                                Core.graphics.clear(x / 255f, y / 255f, p1 / 255f, 1f);
-                            }
-                            case commandLine -> Lines.line(x, y, p1, p2);
-                            case commandRect -> Fill.crect(x, y, p1, p2);
-                            case commandLineRect -> Lines.rect(x, y, p1, p2);
-                            case commandPoly -> Fill.poly(x, y, Math.min(p1, maxSides), p2, p3);
-                            case commandLinePoly -> Lines.poly(x, y, Math.min(p1, maxSides), p2, p3);
-                            case commandTriangle -> Fill.tri(x, y, p1, p2, p3, p4);
-                            case commandColor -> Draw.color(this.color = Color.toFloatBits(x, y, p1, p2));
-                            case commandStroke -> Lines.stroke(this.stroke = x);
-                            case commandImage -> {
-                                int packed = (DisplayCmd.p4(c) << 10) | DisplayCmd.p1(c);
-                                int ctype = packed & 0x1F;
-                                int id = packed >> 5;
-                                if(ctype == displayDrawType){
-                                    if(id != index && id < displays.size && id >= 0 && displays.get(id).buffer != null){
-                                        displays.get(id).rootDisplay.getBufferRegion(Tmp.tr1);
-                                        Draw.rect(Tmp.tr1, x, y, p2, p2 / Tmp.tr1.ratio(), p3);
-                                    }
-                                }else if(ctype < ContentType.all.length && Vars.content.getByID(ContentType.all[ctype], id) instanceof UnlockableContent u){
-                                    var icon = u.fullIcon;
-                                    Draw.rect(icon, x, y, p2, p2 / icon.ratio(), p3);
-                                }
-                            }
-                            case commandPrint -> {
-                                var glyph = Fonts.logic.getData().getGlyph((char)p1);
-                                if(glyph != null){
-                                    Tmp.tr1.set(Fonts.logic.getRegion().texture);
-                                    Tmp.tr1.set(glyph.u, glyph.v2, glyph.u2, glyph.v);
-
-                                    Draw.rect(Tmp.tr1, x + Tmp.tr1.width/2f + glyph.xoffset, y + Tmp.tr1.height/2f + glyph.yoffset + Fonts.logic.getData().capHeight + Fonts.logic.getData().ascent, Tmp.tr1.width, Tmp.tr1.height);
-                                }
-                            }
-                            case commandTranslate -> Draw.trans((transform == null ? (transform = new Mat()) : transform).translate(x, y));
-                            case commandScale -> Draw.trans((transform == null ? (transform = new Mat()) : transform).scale(x * scaleStep, y * scaleStep));
-                            case commandRotate-> Draw.trans((transform == null ? (transform = new Mat()) : transform).rotate(p1));
-                            case commandResetTransform -> Draw.trans((transform == null ? (transform = new Mat()) : transform).idt());
-                        }
-                    }
-
-                    buffer.end();
-                    Draw.proj(Tmp.m1);
-                    Draw.trans(Tmp.m2);
-                    Draw.reset();
-                });
+                Draw.draw(Draw.z(), this::drawCommandBuffer);
 
                 processing = false;
             }
+        }
+
+        /** Draws the queued commands into the buffer. */
+        public void drawCommandBuffer(){
+            if(buffer == null || commands.isEmpty()) return;
+
+            Tmp.m1.set(Draw.proj());
+            Tmp.m2.set(Draw.trans());
+            Draw.proj(0, 0, buffer.width, buffer.height);
+            if(transform != null){
+                Draw.trans(transform);
+            }
+            buffer.begin();
+            Draw.color(color);
+            Lines.stroke(stroke);
+
+            while(!commands.isEmpty()){
+                long c = commands.removeFirst();
+                int type = DisplayCmd.type(c);
+                int x = unpackSign(DisplayCmd.x(c)), y = unpackSign(DisplayCmd.y(c)),
+                p1 = unpackSign(DisplayCmd.p1(c)), p2 = unpackSign(DisplayCmd.p2(c)), p3 = unpackSign(DisplayCmd.p3(c)), p4 = unpackSign(DisplayCmd.p4(c));
+
+                switch(type){
+                    case commandClear -> {
+                        //discard any pending batched sprites, so they don't get drawn over the cleared screen later
+                        Draw.discard();
+                        Core.graphics.clear(x / 255f, y / 255f, p1 / 255f, 1f);
+                    }
+                    case commandLine -> Lines.line(x, y, p1, p2);
+                    case commandRect -> Fill.crect(x, y, p1, p2);
+                    case commandLineRect -> Lines.rect(x, y, p1, p2);
+                    case commandPoly -> Fill.poly(x, y, Math.min(p1, maxSides), p2, p3);
+                    case commandLinePoly -> Lines.poly(x, y, Math.min(p1, maxSides), p2, p3);
+                    case commandTriangle -> Fill.tri(x, y, p1, p2, p3, p4);
+                    case commandColor -> Draw.color(this.color = Color.toFloatBits(x, y, p1, p2));
+                    case commandStroke -> Lines.stroke(this.stroke = x);
+                    case commandImage -> {
+                        int packed = (DisplayCmd.p4(c) << 10) | DisplayCmd.p1(c);
+                        int ctype = packed & 0x1F;
+                        int id = packed >> 5;
+                        if(ctype == displayDrawType){
+                            if(id != index && id < displays.size && id >= 0 && displays.get(id).buffer != null){
+                                displays.get(id).rootDisplay.getBufferRegion(Tmp.tr1);
+                                Draw.rect(Tmp.tr1, x, y, p2, p2 / Tmp.tr1.ratio(), p3);
+                            }
+                        }else if(ctype < ContentType.all.length && Vars.content.getByID(ContentType.all[ctype], id) instanceof UnlockableContent u){
+                            var icon = u.fullIcon;
+                            Draw.rect(icon, x, y, p2, p2 / icon.ratio(), p3);
+                        }
+                    }
+                    case commandPrint -> {
+                        var glyph = Fonts.logic.getData().getGlyph((char)p1);
+                        if(glyph != null){
+                            Tmp.tr1.set(Fonts.logic.getRegion().texture);
+                            Tmp.tr1.set(glyph.u, glyph.v2, glyph.u2, glyph.v);
+
+                            Draw.rect(Tmp.tr1, x + Tmp.tr1.width/2f + glyph.xoffset, y + Tmp.tr1.height/2f + glyph.yoffset + Fonts.logic.getData().capHeight + Fonts.logic.getData().ascent, Tmp.tr1.width, Tmp.tr1.height);
+                        }
+                    }
+                    case commandTranslate -> Draw.trans((transform == null ? (transform = new Mat()) : transform).translate(x, y));
+                    case commandScale -> Draw.trans((transform == null ? (transform = new Mat()) : transform).scale(x * scaleStep, y * scaleStep));
+                    case commandRotate-> Draw.trans((transform == null ? (transform = new Mat()) : transform).rotate(p1));
+                    case commandResetTransform -> Draw.trans((transform == null ? (transform = new Mat()) : transform).idt());
+                }
+            }
+
+            buffer.end();
+            Draw.proj(Tmp.m1);
+            Draw.trans(Tmp.m2);
+            Draw.reset();
         }
 
         @Override

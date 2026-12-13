@@ -46,9 +46,6 @@ public class Fires{
     }
 
     public static boolean has(int x, int y){
-        if(!Structs.inBounds(x, y, state.world.width, state.world.height)){
-            return false;
-        }
         Fire fire = get(x, y);
         return fire != null && fire.isAdded() && fire.fin() < 1f && fire.tile != null && fire.tile.x == x && fire.tile.y == y;
     }

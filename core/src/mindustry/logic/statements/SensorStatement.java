@@ -1,5 +1,6 @@
 package mindustry.logic.statements;
 
+import arc.func.*;
 import arc.scene.style.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
@@ -35,57 +36,20 @@ public class SensorStatement extends LogicStatement{
             b.image(Icon.pencilSmall);
             //240
             b.clicked(() -> showSelectTable(b, (t, hide) -> {
+                Boolf<UnlockableContent> shown = content -> content.unlockedNow() && !content.isHidden();
+                Cons<UnlockableContent> pick = content -> {
+                    stype("@" + content.name);
+                    hide.run();
+                };
+
                 Table[] tables = {
                 //items
-                new Table(i -> {
-                    i.left();
-                    int c = 0;
-                    for(Item item : Vars.content.items()){
-                        if(!item.unlockedNow() || item.hidden) continue;
-                        i.button(new TextureRegionDrawable(item.uiIcon), Styles.flati, iconSmall, () -> {
-                            stype("@" + item.name);
-                            hide.run();
-                        }).size(40f);
-
-                        if(++c % 6 == 0) i.row();
-                    }
-                }),
+                new Table(i -> contentIcons(i.left(), Vars.content.items(), shown, pick)),
                 //liquids
+                new Table(i -> contentIcons(i.left(), Vars.content.liquids(), shown, pick)),
                 new Table(i -> {
-                    i.left();
-                    int c = 0;
-                    for(Liquid item : Vars.content.liquids()){
-                        if(!item.unlockedNow() || item.hidden) continue;
-                        i.button(new TextureRegionDrawable(item.uiIcon), Styles.flati, iconSmall, () -> {
-                            stype("@" + item.name);
-                            hide.run();
-                        }).size(40f);
-
-                        if(++c % 6 == 0) i.row();
-                    }
-                }),
-                new Table(i -> {
-                    i.left();
-                    int c = 0;
-                    for(UnitType item : Vars.content.units()){
-                        if(!item.unlockedNow() || item.hidden) continue;
-                        i.button(new TextureRegionDrawable(item.uiIcon), Styles.flati, iconSmall, () -> {
-                            stype("@" + item.name);
-                            hide.run();
-                        }).size(40f);
-
-                        if(++c % 6 == 0) i.row();
-                    }
-
-                    for(Block item : Vars.content.blocks()){
-                        if(!item.unlockedNow() || item.isHidden()) continue;
-                        i.button(new TextureRegionDrawable(item.uiIcon), Styles.flati, iconSmall, () -> {
-                            stype("@" + item.name);
-                            hide.run();
-                        }).size(40f);
-
-                        if(++c % 6 == 0) i.row();
-                    }
+                    contentIcons(i.left(), Vars.content.units(), shown, pick);
+                    contentIcons(i, Vars.content.blocks(), shown, pick);
                 }),
                 //sensors
                 new Table(i -> {
@@ -99,25 +63,7 @@ public class SensorStatement extends LogicStatement{
                 })
                 };
 
-                Drawable[] icons = {Icon.box, Icon.liquid, Icon.units, Icon.tree};
-                Stack stack = new Stack(tables[selected]);
-                ButtonGroup<Button> group = new ButtonGroup<>();
-
-                for(int i = 0; i < tables.length; i++){
-                    int fi = i;
-
-                    t.button(icons[i], Styles.squareTogglei, () -> {
-                        selected = fi;
-
-                        stack.clearChildren();
-                        stack.addChild(tables[selected]);
-
-                        t.parent.parent.pack();
-                        t.parent.parent.invalidateHierarchy();
-                    }).height(50f).growX().checked(selected == fi).group(group);
-                }
-                t.row();
-                t.add(stack).colspan(4).width(240f).left();
+                tabs(t, tables, new Drawable[]{Icon.box, Icon.liquid, Icon.units, Icon.tree}, selected, i -> selected = i);
             }));
         }, Styles.logict, () -> {
         }).size(40f).padLeft(-1).color(table.color);

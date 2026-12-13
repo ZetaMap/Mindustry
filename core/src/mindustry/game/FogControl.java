@@ -272,14 +272,12 @@ public final class FogControl implements CustomChunk{
                 }
 
                 //if it's time for an update, flush *everything* onto the update queue
-                if(data.dynamicUpdated && Time.timeSinceMillis(data.lastDynamicMs) > dynamicUpdateInterval){
+                if(data.dynamicUpdated && Time.sinceMillis(data.lastDynamicMs) > dynamicUpdateInterval){
                     data.dynamicUpdated = false;
                     data.lastDynamicMs = Time.millis();
 
                     //add building updates
-                    for(var build : state.indexer.getFlagged(team.team, BlockFlag.hasFogRadius)){
-                        dynamicEventQueue.add(FogEvent.get(build.tile.x, build.tile.y, Mathf.round(build.fogRadius()), build.team.id));
-                    }
+                    state.indexer.getFlagged(team.team, BlockFlag.hasFogRadius).each(build -> dynamicEventQueue.add(FogEvent.get(build.tile.x, build.tile.y, Mathf.round(build.fogRadius()), build.team.id)));
 
                     //add unit updates
                     dynamicEventQueue.addAll(unitEventQueue);

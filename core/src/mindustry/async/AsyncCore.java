@@ -34,9 +34,7 @@ public class AsyncCore{
     public void begin(){
         if(state.isPlaying()){
             //sync begin
-            for(AsyncProcess p : processes){
-                p.begin();
-            }
+            processes.each(AsyncProcess::begin);
 
             futures.clear();
 
@@ -51,11 +49,7 @@ public class AsyncCore{
             }
 
             //submit all tasks
-            for(AsyncProcess p : processes){
-                if(p.shouldProcess()){
-                    futures.add(executor.submit(p::process));
-                }
-            }
+            processes.each(p -> p.shouldProcess(), p -> futures.add(executor.submit(p::process)));
         }
     }
 
@@ -64,9 +58,7 @@ public class AsyncCore{
             complete();
 
             //sync end (flush data)
-            for(AsyncProcess p : processes){
-                p.end();
-            }
+            processes.each(AsyncProcess::end);
         }
     }
 

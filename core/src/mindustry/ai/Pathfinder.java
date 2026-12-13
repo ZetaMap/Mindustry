@@ -202,9 +202,7 @@ public class Pathfinder implements Runnable{
 
         //mark every flow field as dirty, so it updates when it's done
         queue.post(() -> {
-            for(Flowfield data : threadList){
-                data.dirty = true;
-            }
+            threadList.each(data -> data.dirty = true);
         });
     }
 
@@ -385,7 +383,7 @@ public class Pathfinder implements Runnable{
         }
 
         //if refresh rate is positive, queue a refresh
-        if(path.refreshRate > 0 && path.refreshRate != neverRefresh && Time.timeSinceMillis(path.lastUpdateTime) > path.refreshRate && path.frontier.size == 0){
+        if(path.refreshRate > 0 && path.refreshRate != neverRefresh && Time.sinceMillis(path.lastUpdateTime) > path.refreshRate && path.frontier.size == 0){
             path.lastUpdateTime = Time.millis();
 
             tmpArray.clear();
@@ -530,7 +528,7 @@ public class Pathfinder implements Runnable{
             //every N iterations, check the time spent - this prevents extra calls to nano time, which itself is slow
             if(nsToRun >= 0 && (counter++) >= 200){
                 counter = 0;
-                if(Time.timeSinceNanos(start) >= nsToRun){
+                if(Time.sinceNanos(start) >= nsToRun){
                     return;
                 }
             }
@@ -574,15 +572,11 @@ public class Pathfinder implements Runnable{
                 }
             }
 
-            for(Building other : state.indexer.getEnemy(team, BlockFlag.core)){
-                out.add(other.tile.array());
-            }
+            state.indexer.getEnemy(team, BlockFlag.core).each(other -> out.add(other.tile.array()));
 
             //spawn points are also enemies.
             if(state.rules.waves && team == state.rules.defaultTeam){
-                for(Tile other : state.spawner.getSpawns()){
-                    out.add(other.array());
-                }
+                state.spawner.getSpawns().each(other -> out.add(other.array()));
             }
         }
     }

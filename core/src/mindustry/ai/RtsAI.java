@@ -67,9 +67,7 @@ public class RtsAI{
 
                     float s = Fonts.outline.getScaleX();
                     Fonts.outline.getData().setScale(0.5f);
-                    for(var target : weights){
-                        Fonts.outline.draw("[sky]" + Strings.fixed(target.value, 2), target.key.x, target.key.y, Align.center);
-                    }
+                    weights.each(target -> Fonts.outline.draw("[sky]" + Strings.fixed(target.value, 2), target.key.x, target.key.y, Align.center));
                     Fonts.outline.getData().setScale(s);
                 });
 
@@ -289,9 +287,7 @@ public class RtsAI{
             //naval units can only target enemy cores, because those are assumed to always be reachable. other blocks may not be!
             targets.addAll(Vars.state.indexer.getEnemy(data.team, BlockFlag.core));
         }else{
-            for(var flag : flags){
-                targets.addAll(Vars.state.indexer.getEnemy(data.team, flag));
-            }
+            Structs.each(flag -> targets.addAll(Vars.state.indexer.getEnemy(data.team, flag)), flags);
         }
         targets.removeAll(b -> assignedTargets.contains(b.id) || invalidTarget.contains(b.pos()));
 
@@ -303,9 +299,7 @@ public class RtsAI{
         targets.shuffle();
         targets.truncate(maxTargetsChecked);
 
-        for(var target : targets){
-            weights.put(target, estimateStats(x, y, target.x, target.y, dps, health, air));
-        }
+        targets.each(target -> weights.put(target, estimateStats(x, y, target.x, target.y, dps, health, air)));
 
         var result = targets.min(
             Structs.comps(

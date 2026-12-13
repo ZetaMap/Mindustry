@@ -126,7 +126,7 @@ public class MapObjectivesDialog extends BaseDialog{
             name(cont, name, remover, indexer);
             cont.table(t -> t.left().button(
                 b -> b.image().size(iconSmall).update(i -> i.setDrawable(get.get().uiIcon)),
-                () -> showContentSelect(ContentType.item, set, item -> true)
+                () -> showContentSelect(ContentType.item, set, Structs.always())
             ).fill().pad(4f)).growX().fillY();
         });
 
@@ -135,7 +135,7 @@ public class MapObjectivesDialog extends BaseDialog{
             name(cont, name, remover, indexer);
             cont.table(t -> t.left().button(
                 b -> b.image().size(iconSmall).update(i -> i.setDrawable(get.get().uiIcon)),
-                () -> showContentSelect(ContentType.unit, set, unit -> true)
+                () -> showContentSelect(ContentType.unit, set, Structs.always())
             ).fill().pad(4f)).growX().fillY();
         });
 

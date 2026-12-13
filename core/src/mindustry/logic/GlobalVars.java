@@ -106,38 +106,20 @@ public class GlobalVars{
 
         //store base content
 
-        for(Team team : Team.baseTeams){
-            put("@" + team.name, team);
-        }
+        Structs.each(team -> put("@" + team.name, team), Team.baseTeams);
 
-        for(Item item : Vars.content.items()){
-            put("@" + item.name, item);
-        }
+        Vars.content.items().each(item -> put("@" + item.name, item));
 
-        for(Liquid liquid : Vars.content.liquids()){
-            put("@" + liquid.name, liquid);
-        }
+        Vars.content.liquids().each(liquid -> put("@" + liquid.name, liquid));
 
-        for(Block block : Vars.content.blocks()){
-            //only register blocks that have no item equivalent (this skips sand)
-            if(content.item(block.name) == null & !(block instanceof LegacyBlock)){
-                put("@" + block.name, block);
-            }
-        }
+        //only register blocks that have no item equivalent (this skips sand)
+        Vars.content.blocks().each(block -> content.item(block.name) == null & !(block instanceof LegacyBlock), block -> put("@" + block.name, block));
 
-        for(UnitType type : Vars.content.units()){
-            if(!type.internal){
-                put("@" + type.name, type);
-            }
-        }
+        Vars.content.units().each(type -> !type.internal, type -> put("@" + type.name, type));
 
-        for(Weather weather : Vars.content.weathers()){
-            put("@" + weather.name, weather);
-        }
+        Vars.content.weathers().each(weather -> put("@" + weather.name, weather));
 
-        for(StatusEffect effect : Vars.content.statusEffects()){
-            put("@status-" + effect.name, effect);
-        }
+        Vars.content.statusEffects().each(effect -> put("@status-" + effect.name, effect));
 
         for(var entry : Colors.getColors().entries()){
             //ignore uppercase variants, they are duplicates
@@ -147,9 +129,7 @@ public class GlobalVars{
         }
 
         //store sensor constants
-        for(LogicProp sensor : LogicProp.all){
-            put("@" + sensor.name(), sensor);
-        }
+        Structs.each(sensor -> put("@" + sensor.name(), sensor), LogicProp.all);
 
         LogicStatement.nameToAlign.each((name, align) -> put("@" + name, align));
 

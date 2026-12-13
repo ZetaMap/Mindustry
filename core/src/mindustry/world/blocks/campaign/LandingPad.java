@@ -386,8 +386,7 @@ public class LandingPad extends Block{
                     t.button(Icon.downOpen, Styles.clearNonei, 40f, () -> {
                         if(config == null || !state.isCampaign()) return;
 
-                        for(Sector sector : state.getPlanet().sectors){
-                            if(!canRedirectExports(sector)) continue;
+                        for(Sector sector : Structs.selectView(state.getPlanet().sectors, sector -> canRedirectExports(sector))){
                             sector.info.destination = state.getSector();
                             sector.saveInfo();
                         }

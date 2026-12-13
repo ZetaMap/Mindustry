@@ -17,9 +17,7 @@ public class RadialTreeLayout implements TreeLayout{
         bfs(root, true);
 
         ObjectSet<TreeNode> all = new ObjectSet<>(visited);
-        for(TreeNode node : all){
-            node.leaves = bfs(node, false);
-        }
+        all.each(node -> node.leaves = bfs(node, false));
 
         radialize(root, startRadius, 0, 360);
     }

@@ -25,21 +25,15 @@ public class ErekirTechTree{
     //TODO remove this
     public static void rebalance(){
         for(var unit : content.units().select(u -> u instanceof ErekirUnitType)){
-            for(var weapon : unit.weapons){
-                rebalanceBullet(weapon.bullet);
-            }
+            unit.weapons.each(weapon -> rebalanceBullet(weapon.bullet));
         }
 
         for(var block : content.blocks()){
             if(block instanceof Turret turret && Structs.contains(block.requirements, i -> !Items.serpuloItems.contains(i.item))){
                 if(turret instanceof ItemTurret item){
-                    for(var bullet : item.ammoTypes.values()){
-                        rebalanceBullet(bullet);
-                    }
+                    Structs.each(item.ammoTypes.values(), bullet -> rebalanceBullet(bullet));
                 }else if(turret instanceof ContinuousLiquidTurret cont){
-                    for(var bullet : cont.ammoTypes.values()){
-                        rebalanceBullet(bullet);
-                    }
+                    Structs.each(cont.ammoTypes.values(), bullet -> rebalanceBullet(bullet));
                 }else if(turret instanceof ContinuousTurret cont){
                     rebalanceBullet(cont.shootType);
                 }

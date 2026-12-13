@@ -22,10 +22,7 @@ public class ShieldArcAbility extends Ability implements UnitShieldProvider{
     private static Vec2 paramPos = new Vec2();
     private static final Vec2 laserHit = new Vec2();
     private static final Cons<Bullet> shieldConsumer = b -> {
-        if(b.team != paramUnit.team && b.type.absorbable && paramField.data > 0 &&
-            !(b.within(paramPos, paramField.radius - paramField.width) && paramPos.within(b.x - b.deltaX, b.y - b.deltaY, paramField.radius - paramField.width)) &&
-            (Tmp.v1.set(b).add(b.deltaX, b.deltaY).within(paramPos, paramField.radius + paramField.width) || b.within(paramPos, paramField.radius + paramField.width)) &&
-            (Angles.within(paramPos.angleTo(b), paramUnit.rotation + paramField.angleOffset, paramField.angle / 2f) || Angles.within(paramPos.angleTo(b.x + b.deltaX, b.y + b.deltaY), paramUnit.rotation + paramField.angleOffset, paramField.angle / 2f))){
+        if(b.team != paramUnit.team && b.type.absorbable && paramField.data > 0 && crossesArc(b.x, b.y, b.deltaX, b.deltaY)){
 
             if(paramField.chanceDeflect > 0f && b.vel.len() >= 0.1f && b.type.reflectable && Mathf.chance(paramField.chanceDeflect)){
 
@@ -82,10 +79,7 @@ public class ShieldArcAbility extends Ability implements UnitShieldProvider{
 
     protected static final Cons<Unit> unitConsumer = unit -> {
         // ignore core units
-        if(paramField.data > 0 && unit.targetable(paramUnit.team) &&
-            !(unit.within(paramPos, paramField.radius - paramField.width) && paramPos.within(unit.x - unit.deltaX, unit.y - unit.deltaY, paramField.radius - paramField.width)) &&
-            (Tmp.v1.set(unit).add(unit.deltaX, unit.deltaY).within(paramPos, paramField.radius + paramField.width) || unit.within(paramPos, paramField.radius + paramField.width)) &&
-            (Angles.within(paramPos.angleTo(unit), paramUnit.rotation + paramField.angleOffset, paramField.angle / 2f) || Angles.within(paramPos.angleTo(unit.x + unit.deltaX, unit.y + unit.deltaY), paramUnit.rotation + paramField.angleOffset, paramField.angle / 2f))){
+        if(paramField.data > 0 && unit.targetable(paramUnit.team) && crossesArc(unit.x, unit.y, unit.deltaX, unit.deltaY)){
 
             if(unit.isMissile() && paramField.missileUnitMultiplier >= 0f){
                 Call.unitSafeDeath(unit);
@@ -269,6 +263,16 @@ public class ShieldArcAbility extends Ability implements UnitShieldProvider{
 
     protected boolean inSpan(float cx, float cy, float px, float py, float rotation, float half){
         return angle >= 360f || Angles.within(Angles.angle(cx, cy, px, py), rotation, half);
+    }
+
+    /** @return whether something at this position, moving by this delta, is crossing the band of the current shield arc from outside. */
+    protected static boolean crossesArc(float x, float y, float deltaX, float deltaY){
+        float inner = paramField.radius - paramField.width, outer = paramField.radius + paramField.width;
+        float rotation = paramUnit.rotation + paramField.angleOffset, half = paramField.angle / 2f;
+
+        return !(paramPos.within(x, y, inner) && paramPos.within(x - deltaX, y - deltaY, inner)) &&
+            (paramPos.within(x + deltaX, y + deltaY, outer) || paramPos.within(x, y, outer)) &&
+            (Angles.within(paramPos.angleTo(x, y), rotation, half) || Angles.within(paramPos.angleTo(x + deltaX, y + deltaY), rotation, half));
     }
 
     @Override

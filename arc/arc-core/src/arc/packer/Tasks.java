@@ -75,8 +75,6 @@ final class Tasks{
 
     /** Prevents tasks that have not started yet from running. */
     static void cancelAll(Seq<? extends FutureTask<?>> tasks){
-        for(FutureTask<?> task : tasks){
-            task.cancel(false);
-        }
+        tasks.each(task -> task.cancel(false));
     }
 }

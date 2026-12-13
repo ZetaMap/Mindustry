@@ -134,11 +134,7 @@ public class CargoAI extends AIController{
         if(baseTargets.isEmpty()) return;
 
         orderedItems.size = 0;
-        for(Item item : content.items()){
-            if(build.items.get(item) > 0){
-                orderedItems.add(item);
-            }
-        }
+        content.items().each(item -> build.items.get(item) > 0, item -> orderedItems.add(item));
 
         //sort by most items in descending order, and try each one.
         orderedItems.sort(i -> -build.items.get(i));

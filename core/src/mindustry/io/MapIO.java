@@ -3,6 +3,7 @@ package mindustry.io;
 import arc.files.*;
 import arc.graphics.*;
 import arc.struct.*;
+import arc.util.*;
 import arc.util.io.*;
 import mindustry.content.*;
 import mindustry.core.*;
@@ -280,11 +281,7 @@ public class MapIO{
             }
         }
 
-        for(Tile tile : tiles){
-            //default to stone floor
-            if(tile.floor() == Blocks.air){
-                tile.setFloor((Floor)Blocks.stone);
-            }
-        }
+        //default to stone floor
+        Structs.each(tiles, tile -> tile.floor() == Blocks.air, tile -> tile.setFloor((Floor)Blocks.stone));
     }
 }

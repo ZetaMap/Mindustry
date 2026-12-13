@@ -274,9 +274,7 @@ public class BuildTurret extends BaseTurret{
             unit.plans().clear();
             var reqs = TypeIO.readPlans(read);
             if(reqs != null){
-                for(var req : reqs){
-                    unit.plans().add(req);
-                }
+                Structs.each(req -> unit.plans().add(req), reqs);
             }
         }
 

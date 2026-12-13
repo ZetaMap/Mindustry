@@ -199,19 +199,14 @@ public class TexturePackerFileProcessor extends FileProcessor{
 
         // Sort by name using numeric suffix, then alpha.
         // The name and number are worked out once per file, rather than on every comparison.
-        Seq<SortKey> keys = new Seq<>(files.size);
-        for(Entry entry : files){
-            keys.add(new SortKey(entry, digitSuffix));
-        }
+        Seq<SortKey> keys = files.map(entry -> new SortKey(entry, digitSuffix));
         keys.sort((key1, key2) -> {
             int compare = key1.name.compareTo(key2.name);
             if(compare != 0 || key1.number == key2.number) return compare;
             return key1.number - key2.number;
         });
         files.clear();
-        for(SortKey key : keys){
-            files.add(key.entry);
-        }
+        files.addAll(keys.map(key -> key.entry));
 
         // Pack.
         TexturePacker packer = new TexturePacker(root, settings);
@@ -225,9 +220,7 @@ public class TexturePackerFileProcessor extends FileProcessor{
             }
         }
 
-        for(Entry file : files){
-            packer.addImage(file.inputFile);
-        }
+        files.each(file -> packer.addImage(file.inputFile));
 
         queue.add(inputDir, packer, inputDir.outputDir, packFileName);
     }

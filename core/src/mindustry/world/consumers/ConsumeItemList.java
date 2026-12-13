@@ -1,6 +1,7 @@
 package mindustry.world.consumers;
 
 import arc.struct.*;
+import arc.util.*;
 import mindustry.gen.*;
 import mindustry.type.*;
 
@@ -9,9 +10,7 @@ public class ConsumeItemList extends ConsumeItemFilter{
 
     public ConsumeItemList(Item... items){
         this();
-        for(Item i : items){
-            itemMultipliers.put(i, 1f);
-        }
+        Structs.each(i -> itemMultipliers.put(i, 1f), items);
     }
 
     public ConsumeItemList(){

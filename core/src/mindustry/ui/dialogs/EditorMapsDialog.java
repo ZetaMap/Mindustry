@@ -44,9 +44,7 @@ public class EditorMapsDialog extends MapListDialog{
         buttons.button("@editor.importmap", Icon.upload, () -> {
             FileChooser.open(mapExtension).submitMulti(files -> {
                 ui.loadAnd(() -> {
-                    for(Fi file : files){
-                        tryImportMap(file, null);
-                    }
+                    Structs.each(file -> tryImportMap(file, null), files);
                 });
             });
         }).size(210f, 64f);

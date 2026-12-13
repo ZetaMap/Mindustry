@@ -57,78 +57,38 @@ public abstract class Group extends Element implements Cullable{
         SnapshotSeq<Element> children = this.children;
         Element[] actors = children.begin();
         Rect cullingArea = this.cullingArea;
+        float cullLeft = 0, cullRight = 0, cullBottom = 0, cullTop = 0;
+
         if(cullingArea != null){
+            cullLeft = cullingArea.x;
+            cullRight = cullLeft + cullingArea.width;
+            cullBottom = cullingArea.y;
+            cullTop = cullBottom + cullingArea.height;
+        }
+        // Without transform the children are offset by this group
+        float offsetX = transform ? 0 : x, offsetY = transform ? 0 : y;
+        if(!transform){
+            x = 0;
+            y = 0;
+        }
+
+        for(int i = 0, n = children.size; i < n; i++){
+            Element child = actors[i];
+            child.parentAlpha = parentAlpha;
+            if(!child.visible) continue;
+            float cx = child.x, cy = child.y;
             // Draw children only if inside culling area.
-            float cullLeft = cullingArea.x;
-            float cullRight = cullLeft + cullingArea.width;
-            float cullBottom = cullingArea.y;
-            float cullTop = cullBottom + cullingArea.height;
-            if(transform){
-                for(int i = 0, n = children.size; i < n; i++){
-                    Element child = actors[i];
-                    child.parentAlpha = parentAlpha;
-                    if(!child.visible) continue;
-                    float cx = child.x, cy = child.y;
-                    child.x += child.translation.x;
-                    child.y += child.translation.y;
-                    if((cx <= cullRight && cy <= cullTop && cx + child.width >= cullLeft && cy + child.height >= cullBottom) || !child.cullable)
-                        child.draw();
-                    child.x -= child.translation.x;
-                    child.y -= child.translation.y;
-                }
-            }else{
-                // No transform for this group, offset each child.
-                float offsetX = x, offsetY = y;
-                x = 0;
-                y = 0;
-                for(int i = 0, n = children.size; i < n; i++){
-                    Element child = actors[i];
-                    child.parentAlpha = parentAlpha;
-                    if(!child.visible) continue;
-                    float cx = child.x, cy = child.y;
-                    if((cx <= cullRight && cy <= cullTop && cx + child.width >= cullLeft && cy + child.height >= cullBottom) || !child.cullable){
-                        child.x = cx + offsetX + child.translation.x;
-                        child.y = cy + offsetY + child.translation.y;
-                        child.draw();
-                        child.x = cx;
-                        child.y = cy;
-                    }
-                }
-                x = offsetX;
-                y = offsetY;
-            }
-        }else{
-            // No culling, draw all children.
-            if(transform){
-                for(int i = 0, n = children.size; i < n; i++){
-                    Element child = actors[i];
-                    child.parentAlpha = parentAlpha;
-                    if(!child.visible) continue;
-                    child.x += child.translation.x;
-                    child.y += child.translation.y;
-                    child.draw();
-                    child.x -= child.translation.x;
-                    child.y -= child.translation.y;
-                }
-            }else{
-                // No transform for this group, offset each child.
-                float offsetX = x, offsetY = y;
-                x = 0;
-                y = 0;
-                for(int i = 0, n = children.size; i < n; i++){
-                    Element child = actors[i];
-                    child.parentAlpha = parentAlpha;
-                    if(!child.visible) continue;
-                    float cx = child.x, cy = child.y;
-                    child.x = cx + offsetX + child.translation.x;
-                    child.y = cy + offsetY + child.translation.y;
-                    child.draw();
-                    child.x = cx;
-                    child.y = cy;
-                }
-                x = offsetX;
-                y = offsetY;
-            }
+            if(cullingArea != null && child.cullable && !(cx <= cullRight && cy <= cullTop && cx + child.width >= cullLeft && cy + child.height >= cullBottom)) continue;
+            child.x = cx + offsetX + child.translation.x;
+            child.y = cy + offsetY + child.translation.y;
+            child.draw();
+            // Restored as they were, since subtracting the offset isn't exact
+            child.x = cx;
+            child.y = cy;
+        }
+        if(!transform){
+            x = offsetX;
+            y = offsetY;
         }
         children.end();
     }

@@ -108,9 +108,7 @@ public abstract class FilterOption{
                 BaseDialog dialog = new BaseDialog("@filter.option." + name);
                 dialog.cont.pane(t -> {
                     int i = 0;
-                    for(Block block : content.blocks()){
-                        if(!filter.get(block)) continue;
-
+                    for(Block block : Structs.selectView(content.blocks(), filter)){
                         t.image(block == Blocks.air ? Icon.none.getRegion() : block.uiIcon).size(iconMed).pad(3).tooltip(block == Blocks.air ? "@none" : block.localizedName).get().clicked(() -> {
                             consumer.get(block);
                             dialog.hide();

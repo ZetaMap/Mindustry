@@ -48,7 +48,7 @@ public class LogicScript implements JsonSerializable{
             //don't spam millisecond check calls as they can be expensive
             if(++timeCheck >= 100){
                 timeCheck = 0;
-                if(Time.timeSinceMillis(ms) > timeout){
+                if(Time.sinceMillis(ms) > timeout){
                     //TODO: warn about a timeout in the console, this should not happen.
                     break;
                 }

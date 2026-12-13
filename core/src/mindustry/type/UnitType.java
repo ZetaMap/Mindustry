@@ -581,9 +581,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
         if(unit.controller() instanceof CommandAI command && defaultCommand != null){
             command.command = defaultCommand;
         }
-        for(var ability : unit.abilities){
-            ability.created(unit);
-        }
+        Structs.each(ability -> ability.created(unit), unit.abilities);
         unit.elevation = flying ? 1f : 0;
         unit.heal();
         if(unit instanceof TimedKillc u){
@@ -685,11 +683,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
                 }
             }
         }else{
-            for(var stance : stances){
-                if(stance.isCompatible(current)){
-                    out.add(stance);
-                }
-            }
+            stances.each(stance -> stance.isCompatible(current), stance -> out.add(stance));
         }
 
         //there might be duplicates, but that shouldn't cause issues
@@ -734,9 +728,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
             bars.add(new Bar("stat.health", Pal.health, unit::healthf).blink(Color.white));
             bars.row();
 
-            for(Ability ability : unit.abilities){
-                ability.displayBars(unit, bars);
-            }
+            Structs.each(ability -> ability.displayBars(unit, bars), unit.abilities);
 
             if(payloadCapacity > 0 && unit instanceof Payloadc payload){
                 bars.add(new Bar("stat.payloadcapacity", Pal.items, () -> payload.payloadUsed() / payloadCapacity));
@@ -788,18 +780,12 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
         //units require reconstructors being researched
         for(Block block : content.blocks()){
             if(block instanceof Reconstructor r){
-                for(UnitType[] recipe : r.upgrades){
-                    //result of reconstruction is this, so it must be a dependency
-                    if(recipe[1] == this){
-                        cons.get(block);
-                    }
-                }
+                //result of reconstruction is this, so it must be a dependency
+                r.upgrades.each(recipe -> recipe[1] == this, recipe -> cons.get(block));
             }
         }
 
-        for(ItemStack stack : researchRequirements()){
-            cons.get(stack.item);
-        }
+        Structs.each(stack -> cons.get(stack.item), researchRequirements());
     }
 
     @Override
@@ -1051,9 +1037,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
 
         if(mineBeamOffset == Float.NEGATIVE_INFINITY) mineBeamOffset = hitSize / 2;
 
-        for(Ability ab : abilities){
-            ab.init(this);
-        }
+        abilities.each(ab -> ab.init(this));
 
         updateShieldBounds();
 
@@ -1169,9 +1153,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
     public void load(){
         super.load();
 
-        for(var part : parts){
-            part.load(name);
-        }
+        parts.each(part -> part.load(name));
         weapons.each(Weapon::load);
         region = Core.atlas.find(name);
         previewRegion = Core.atlas.find(name + "-preview", name);
@@ -1224,14 +1206,8 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
     }
 
     public void getRegionsToOutline(Seq<TextureRegion> out){
-        for(Weapon weapon : weapons){
-            for(var part : weapon.parts){
-                part.getOutlines(out);
-            }
-        }
-        for(var part : parts){
-            part.getOutlines(out);
-        }
+        weapons.each(weapon -> weapon.parts.each(part -> part.getOutlines(out)));
+        parts.each(part -> part.getOutlines(out));
     }
 
     public boolean needsBodyOutline(){
@@ -1271,9 +1247,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
                 outlineSeq.add(legBaseRegion);
             }
 
-            for(var outlineTarget : outlineSeq){
-                makeOutline(packer, outlineTarget, needsBodyOutline() && region == outlineTarget, outlineColor, outlineRadius);
-            }
+            outlineSeq.each(outlineTarget -> makeOutline(packer, outlineTarget, needsBodyOutline() && region == outlineTarget, outlineColor, outlineRadius));
 
             if(sample instanceof Crawlc){
                 for(int i = 0; i < segments; i++){
@@ -1595,13 +1569,9 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
                     ItemSeq reqs = new ItemSeq();
                     for(var bstack : plan.requirements){
                         if(bstack.item instanceof Block block){
-                            for(var stack : block.requirements){
-                                reqs.add(stack.item, stack.amount * bstack.amount);
-                            }
+                            Structs.each(stack -> reqs.add(stack.item, stack.amount * bstack.amount), block.requirements);
                         }else if(bstack.item instanceof UnitType unit){
-                            for(var stack : unit.getTotalRequirements()){
-                                reqs.add(stack.item, stack.amount * bstack.amount);
-                            }
+                            Structs.each(stack -> reqs.add(stack.item, stack.amount * bstack.amount), unit.getTotalRequirements());
                         }
                     }
                     return reqs.toArray();
@@ -1633,7 +1603,7 @@ public class UnitType extends UnlockableContent implements LogicSenseable{
             }
 
             //remove zero-requirements for automatic unlocks
-            out = Structs.filter(ItemStack.class, out, stack -> stack.amount > 0);
+            out = Structs.filter(out, stack -> stack.amount <= 0);
 
             cachedRequirements = out;
 

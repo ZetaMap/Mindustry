@@ -15,10 +15,7 @@ abstract class UnderwaterMoveComp implements WaterMovec{
     @Replace
     public void draw(){
         //TODO draw status effects?
-
-        Drawf.underwater(() -> {
-            type.draw(self());
-        });
+        Drawf.underwater(() -> type.draw(self()));
     }
 
     @Override

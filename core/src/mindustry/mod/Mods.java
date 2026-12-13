@@ -83,11 +83,7 @@ public class Mods implements Loadable{
         eachEnabled(mod -> {
             Fi file = mod.root.child(directory);
             if(file.exists()){
-                for(Fi child : file.list()){
-                    if(!child.isDirectory()){
-                        cons.get(mod, child);
-                    }
-                }
+                Structs.each(child -> !child.isDirectory(), child -> cons.get(mod, child), file.list());
             }
         });
     }
@@ -217,9 +213,7 @@ public class Mods implements Loadable{
         Seq<RegionEntry> entries = new Seq<>();
         var pages = Core.atlas.getPages();
 
-        for(var page : pages){
-            pageToPixmap.add(new Pixmap(page.textureFile));
-        }
+        pages.each(page -> pageToPixmap.add(new Pixmap(page.textureFile)));
 
         //TODO: handle aliases correctly
         //TODO: for most mods, it is not necessary to load vanilla regions at all
@@ -231,9 +225,7 @@ public class Mods implements Loadable{
 
         entries.sort(Structs.comparingInt(o -> -Math.max(o.region.width, o.region.height)));
 
-        for(var entry : entries){
-            packer.add(entry.name, entry.region, entry.splits, entry.pads, false);
-        }
+        entries.each(entry -> packer.add(entry.name, entry.region, entry.splits, entry.pads, false));
 
         TextureAtlas oldAtlas = Core.atlas;
 
@@ -268,14 +260,12 @@ public class Mods implements Loadable{
 
             packer.dispose();
 
-            Log.debug("Total time to pack and generate sprites: @ms", Time.timeSinceMillis(startTime));
+            Log.debug("Total time to pack and generate sprites: @ms", Time.sinceMillis(startTime));
         });
     }
 
     private void loadIcons(){
-        for(LoadedMod mod : mods){
-            loadIcon(mod);
-        }
+        mods.each(mod -> loadIcon(mod));
     }
 
     private void loadIcon(LoadedMod mod){
@@ -897,11 +887,7 @@ public class Mods implements Loadable{
     public Seq<String> getIncompatibility(Seq<String> out){
         Seq<String> mods = getModStrings();
         Seq<String> result = mods.copy();
-        for(String mod : mods){
-            if(out.remove(mod)){
-                result.remove(mod);
-            }
-        }
+        mods.each(mod -> out.remove(mod), mod -> result.remove(mod));
         return result;
     }
 
@@ -957,12 +943,8 @@ public class Mods implements Loadable{
 
         for(var meta : metas){
             Seq<ModDependency> dependencies = new Seq<>();
-            for(var dependency : meta.dependencies){
-                dependencies.add(new ModDependency(dependency, true));
-            }
-            for(var dependency : meta.softDependencies){
-                dependencies.add(new ModDependency(dependency, false));
-            }
+            meta.dependencies.each(dependency -> dependencies.add(new ModDependency(dependency, true)));
+            meta.softDependencies.each(dependency -> dependencies.add(new ModDependency(dependency, false)));
             context.dependencies.put(meta.internalName, dependencies);
         }
 
@@ -975,9 +957,7 @@ public class Mods implements Loadable{
         }
 
         var result = new OrderedMap<String, ModState>();
-        for(var name : context.ordered){
-            result.put(name, ModState.enabled);
-        }
+        context.ordered.each(name -> result.put(name, ModState.enabled));
         result.putAll(context.invalid);
         return result;
     }
@@ -1455,10 +1435,7 @@ public class Mods implements Loadable{
             Log.debug("[Atlas] " + (packer.getPages().size > 1 ? "&fb&lr" : "&lg") + "@ page@&r", packer.getPages().size, packer.getPages().size > 1 ? "s" : "");
             int i = 0;
             for(var page : packer.getPages()){
-                float totalArea = 0;
-                for(var region : page.getRects().values()){
-                    totalArea += region.area();
-                }
+                float totalArea = Structs.sumf(page.getRects().values(), region -> region.area());
 
                 Log.debug("[Atlas] - [@] @x@ (&lk@% used&fr)", i, page.getPixmap().width, page.getPixmap().height, (int)(totalArea / (page.getPixmap().width * page.getPixmap().height) * 100f));
 

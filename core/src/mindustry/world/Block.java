@@ -460,11 +460,13 @@ public class Block extends UnlockableContent implements LogicSenseable{
         if(tile.build != null){
             tile.build.draw();
         }else{
-            Draw.rect(
-                variants == 0 ? region :
-                variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))],
-            tile.drawx(), tile.drawy());
+            Draw.rect(variantRegion(tile), tile.drawx(), tile.drawy());
         }
+    }
+
+    /** @return the region of this tile, or its random variant if there are any. */
+    public TextureRegion variantRegion(Tile tile){
+        return variants == 0 ? region : variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))];
     }
 
     public void drawBaseCached(Tile tile){
@@ -472,10 +474,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
         if(tile.build != null){
             tile.build.drawCached();
         }else{
-            Draw.rect(
-            variants == 0 ? region :
-            variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))],
-            tile.drawx(), tile.drawy());
+            Draw.rect(variantRegion(tile), tile.drawx(), tile.drawy());
         }
     }
 
@@ -689,9 +688,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
             stats.add(Stat.maxConsecutive, maxConsecutive, StatUnit.none);
         }
 
-        for(var c : consumers){
-            c.display(stats);
-        }
+        Structs.each(c -> c.display(stats), consumers);
 
         if(heatOutput > 0f){
             stats.add(Stat.output, heatOutput, StatUnit.heatUnits);
@@ -789,9 +786,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
                     addLiquidBar(liq.liquid);
                 }else if(consl instanceof ConsumeLiquids multi){
                     added = true;
-                    for(var stack : multi.liquids){
-                        addLiquidBar(stack.liquid);
-                    }
+                    Structs.each(stack -> addLiquidBar(stack.liquid), multi.liquids);
                 }
             }
 
@@ -815,9 +810,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
         liquidFilter = new boolean[content.liquids().size];
 
         if(consumeBuilder.size != 0){
-            for(var consume : consumeBuilder){
-                consume.apply(this);
-            }
+            consumeBuilder.each(consume -> consume.apply(this));
         }
     }
 
@@ -1332,26 +1325,18 @@ public class Block extends UnlockableContent implements LogicSenseable{
     @Override
     public void getDependencies(Cons<UnlockableContent> cons){
         //just requires items
-        for(ItemStack stack : requirements){
-            cons.get(stack.item);
-        }
+        Structs.each(stack -> cons.get(stack.item), requirements);
 
         //also requires inputs
-        for(var c : consumeBuilder){
-            if(c.optional) continue;
-
+        for(var c : Structs.selectView(consumeBuilder, c -> !c.optional)){
             if(c instanceof ConsumeItems i){
-                for(ItemStack stack : i.items){
-                    cons.get(stack.item);
-                }
+                Structs.each(stack -> cons.get(stack.item), i.items);
             }
             //TODO: requiring liquid dependencies is usually a bad idea, because there is no reason to pump/produce something until you actually need it.
             /*else if(c instanceof ConsumeLiquid i){
                 cons.get(i.liquid);
             }else if(c instanceof ConsumeLiquids i){
-                for(var stack : i.liquids){
-                    cons.get(stack.liquid);
-                }
+                i.liquids.each(stack -> cons.get(stack.liquid));
             }*/
         }
     }
@@ -1370,13 +1355,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
     public void postInit(){
         //usually, an empty set of planets is a configuration error. auto-assign based on requirements
         if(requirements.length > 0 && shownPlanets.isEmpty()){
-            for(Planet planet : content.planets()){
-                if(planet.isLandable()){
-                    if(!Structs.contains(requirements, s -> !s.item.isOnPlanet(planet))){
-                        shownPlanets.add(planet);
-                    }
-                }
-            }
+            content.planets().each(planet -> planet.isLandable() && Structs.all(requirements, s -> s.item.isOnPlanet(planet)), planet -> shownPlanets.add(planet));
         }
 
         if(databaseTag == null || databaseTag.isEmpty()){
@@ -1486,10 +1465,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
         sizeOffset = -((size - 1) / 2);
 
         if(requirements.length > 0 && buildTime < 0){
-            buildTime = 0f;
-            for(ItemStack stack : requirements){
-                buildTime += stack.amount * stack.item.cost;
-            }
+            buildTime = Structs.sumf(requirements, stack -> stack.amount * stack.item.cost);
         }
 
         if(buildTime < 0){
@@ -1500,17 +1476,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
 
         if(heatOutput > 0f) hasHeat = true;
 
-        consumers = consumeBuilder.toArray(Consume.class);
-        optionalConsumers = consumeBuilder.select(consume -> consume.optional && !consume.ignore()).toArray(Consume.class);
-        nonOptionalConsumers = consumeBuilder.select(consume -> !consume.optional && !consume.ignore()).toArray(Consume.class);
-        updateConsumers = consumeBuilder.select(consume -> consume.update && !consume.ignore()).toArray(Consume.class);
-        hasConsumers = consumers.length > 0;
-        itemFilter = new boolean[content.items().size];
-        liquidFilter = new boolean[content.liquids().size];
-
-        for(Consume cons : consumers){
-            cons.apply(this);
-        }
+        initConsumers();
 
         setBars();
 
@@ -1535,21 +1501,24 @@ public class Block extends UnlockableContent implements LogicSenseable{
     }
 
     public void reinitializeConsumers(){
+        consPower = (ConsumePower)consumeBuilder.find(c -> c instanceof ConsumePower);
+        consHeat = (ConsumeHeat)consumeBuilder.find(c -> c instanceof ConsumeHeat);
+        if(outputsPower) hasPower = true;
+        if(heatOutput > 0f) hasHeat = true;
+
+        initConsumers();
+    }
+
+    public void initConsumers(){
         consumers = consumeBuilder.toArray(Consume.class);
-        consPower = (ConsumePower)Structs.find(consumers, c -> c instanceof ConsumePower);
-        consHeat = (ConsumeHeat)Structs.find(consumers, c -> c instanceof ConsumeHeat);
         optionalConsumers = consumeBuilder.select(consume -> consume.optional && !consume.ignore()).toArray(Consume.class);
         nonOptionalConsumers = consumeBuilder.select(consume -> !consume.optional && !consume.ignore()).toArray(Consume.class);
         updateConsumers = consumeBuilder.select(consume -> consume.update && !consume.ignore()).toArray(Consume.class);
         hasConsumers = consumers.length > 0;
         itemFilter = new boolean[content.items().size];
         liquidFilter = new boolean[content.liquids().size];
-        if(outputsPower) hasPower = true;
-        if(heatOutput > 0f) hasHeat = true;
 
-        for(Consume cons : consumers){
-            cons.apply(this);
-        }
+        Structs.each(cons -> cons.apply(this), consumers);
     }
 
     public void checkContentArrayCapacity(int items, int liquids){
@@ -1565,11 +1534,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
 
         ContentRegions.loadRegions(this);
 
-        //load specific team regions
-        teamRegions = new TextureRegion[Team.all.length];
-        for(Team team : Team.all){
-            teamRegions[team.id] = teamRegion.found() && team.hasPalette ? Core.atlas.find(name + "-team-" + team.name, teamRegion) : teamRegion;
-        }
+        loadTeamRegions();
 
         if(variants != 0){
             variantRegions = new TextureRegion[variants];
@@ -1607,9 +1572,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
 
         //generate paletted team regions
         if(teamRegion != null && teamRegion.found()){
-            for(Team team : Team.all){
-                if(!team.hasPalette) continue;
-
+            for(Team team : Structs.selectView(Team.all, team -> team.hasPalette)){
                 String teamName = name + "-team-" + team.name;
                 PixmapRegion result;
 
@@ -1643,10 +1606,7 @@ public class Block extends UnlockableContent implements LogicSenseable{
                 if(team == Team.sharded) shardTeamTop = result;
             }
 
-            teamRegions = new TextureRegion[Team.all.length];
-            for(Team team : Team.all){
-                teamRegions[team.id] = teamRegion.found() && team.hasPalette ? Core.atlas.find(name + "-team-" + team.name, teamRegion) : teamRegion;
-            }
+            loadTeamRegions();
         }
 
         Pixmap last = null;
@@ -1723,6 +1683,11 @@ public class Block extends UnlockableContent implements LogicSenseable{
         }
 
         toDispose.each(Pixmap::dispose);
+    }
+
+    public void loadTeamRegions(){
+        teamRegions = new TextureRegion[Team.all.length];
+        Structs.each(team -> teamRegions[team.id] = teamRegion.found() && team.hasPalette ? Core.atlas.find(name + "-team-" + team.name, teamRegion) : teamRegion, Team.all);
     }
 
     public int planRotation(int rot){

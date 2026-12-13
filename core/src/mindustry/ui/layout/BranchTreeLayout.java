@@ -2,6 +2,7 @@ package mindustry.ui.layout;
 
 import arc.math.geom.*;
 import arc.struct.*;
+import arc.util.*;
 
 /**
  * Algorithm taken from <a href="https://github.com/abego/treelayout">TreeLayout</a>.
@@ -85,9 +86,7 @@ public class BranchTreeLayout implements TreeLayout{
         }
 
         if(!node.isLeaf()){
-            for(TreeNode child : node.children){
-                calcSizeOfLevels(child, level + 1);
-            }
+            Structs.each(child -> calcSizeOfLevels(child, level + 1), node.children);
         }
     }
 
@@ -273,9 +272,7 @@ public class BranchTreeLayout implements TreeLayout{
             float nextLevelStart = levelStart
             + (levelSize + gapBetweenLevels)
             * levelChangeSign;
-            for(TreeNode w : v.children){
-                secondWalk(w, m + v.mode, level + 1, nextLevelStart);
-            }
+            Structs.each(w -> secondWalk(w, m + v.mode, level + 1, nextLevelStart), v.children);
         }
     }
 

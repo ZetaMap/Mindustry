@@ -36,9 +36,7 @@ public class TextureAtlasLoader extends AsynchronousAssetLoader<TextureAtlas, Te
             data = new TextureAtlasData(file, imgDir, false);
         }
 
-        for(AtlasPage page : data.pages){
-            textureLoaders.add(Core.executor.submit(() -> new AsyncResult(page, new Pixmap(page.textureFile))));
-        }
+        data.pages.each(page -> textureLoaders.add(Core.executor.submit(() -> new AsyncResult(page, new Pixmap(page.textureFile)))));
     }
 
     @Override
@@ -52,9 +50,7 @@ public class TextureAtlasLoader extends AsynchronousAssetLoader<TextureAtlas, Te
             }
 
             data.texture = new TextureArray(pixmaps);
-            for(Pixmap pix : pixmaps){
-                pix.dispose();
-            }
+            Structs.each(Pixmap::dispose, pixmaps);
 
             TextureAtlas atlas = new TextureAtlas(data);
             data = null;

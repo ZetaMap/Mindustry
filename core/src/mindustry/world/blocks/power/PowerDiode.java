@@ -56,10 +56,13 @@ public class PowerDiode extends Block{
         public void updateTile(){
             super.updateTile();
 
-            if(tile == null || front() == null || back() == null || !back().block.hasPower || !front().block.hasPower || back().team != team || front().team != team) return;
+            if(tile == null) return;
 
-            PowerGraph backGraph = back().power.graph;
-            PowerGraph frontGraph = front().power.graph;
+            Building front = front(), back = back();
+            if(front == null || back == null || !back.block.hasPower || !front.block.hasPower || back.team != team || front.team != team) return;
+
+            PowerGraph backGraph = back.power.graph;
+            PowerGraph frontGraph = front.power.graph;
             if(backGraph == frontGraph) return;
 
             float backStored = backGraph.getBatteryStored();

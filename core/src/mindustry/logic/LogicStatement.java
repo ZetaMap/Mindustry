@@ -6,6 +6,7 @@ import arc.graphics.*;
 import arc.math.*;
 import arc.scene.*;
 import arc.scene.actions.*;
+import arc.scene.style.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
@@ -13,9 +14,10 @@ import arc.util.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.logic.LogicCanvas.*;
+import mindustry.type.*;
 import mindustry.ui.*;
 
-import java.util.*;
+import java.util.Locale;
 
 import static mindustry.Vars.*;
 
@@ -186,6 +188,34 @@ public abstract class LogicStatement{
             .size(180f, 40f).pad(2f).color(table.color);
     }
 
+    /** Adds a field for the name of a weather, with a button to pick it among the weathers. */
+    public void weatherField(Table table, String weather, Cons<String> setter){
+        TextField field = field(table, weather, setter).padRight(0f).get();
+
+        table.button(b -> {
+            b.image(Icon.pencilSmall);
+
+            b.clicked(() -> showSelectTable(b, (t, hide) -> {
+                t.row();
+                t.table(i -> {
+                    i.left();
+                    int c = 0;
+                    for(Weather w : content.weathers()){
+                        i.button(bundle(w.name), Styles.flatt, () -> {
+                            String name = "@" + w.name;
+                            setter.get(name);
+                            field.setText(name);
+                            hide.run();
+                        }).height(40f).uniformX().wrapLabel(false).growX();
+
+                        if(++c % 2 == 0) i.row();
+                    }
+                }).left();
+            }));
+        }, Styles.logict, () -> {
+        }).size(40f).padLeft(-1).color(table.color);
+    }
+
     protected Cell<TextField> fields(Table table, String desc, String value, Cons<String> setter){
         return fields(table, desc, LogicCanvas.isCompact(), value, setter);
     }
@@ -281,6 +311,38 @@ public abstract class LogicStatement{
                 if (++i % 3 == 0) t.row();
             }
         });
+    }
+
+    /** Adds a button with the icon of each content that passes the filter, in rows of 6. The table must contain only these buttons. */
+    protected static <T extends UnlockableContent> void contentIcons(Table table, Seq<T> contents, Boolf<? super T> filter, Cons<? super T> picked){
+        for(T content : contents){
+            if(!filter.get(content)) continue;
+            table.button(new TextureRegionDrawable(content.uiIcon), Styles.flati, iconSmall, () -> picked.get(content)).size(40f);
+
+            if(table.getCells().size % 6 == 0) table.row();
+        }
+    }
+
+    /** Shows one of these tables at a time, chosen with a row of buttons with these icons. */
+    protected static void tabs(Table t, Table[] tables, Drawable[] icons, int selected, Intc select){
+        Stack stack = new Stack(tables[selected]);
+        ButtonGroup<Button> group = new ButtonGroup<>();
+
+        for(int i = 0; i < tables.length; i++){
+            int fi = i;
+
+            t.button(icons[i], Styles.squareTogglei, () -> {
+                select.get(fi);
+
+                stack.clearChildren();
+                stack.addChild(tables[fi]);
+
+                t.parent.parent.pack();
+                t.parent.parent.invalidateHierarchy();
+            }).height(50f).growX().checked(selected == fi).group(group);
+        }
+        t.row();
+        t.add(stack).colspan(icons.length).width(240f).left();
     }
 
     protected static void showSelectTable(Button b, Cons2<Table, Runnable> hideCons){

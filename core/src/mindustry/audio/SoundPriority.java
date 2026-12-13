@@ -77,9 +77,7 @@ public class SoundPriority{
         sameGroup(shootMissile, shootMissileShort, shootMissilePlasmaShort);
         sameGroup(shootArc, shootPulsar);
 
-        for(var sound : Core.assets.getAll(Sound.class, new Seq<>())){
-            sound.setMinConcurrentInterruptFraction(0.25f, 0.5f);
-        }
+        Core.assets.getAll(Sound.class, new Seq<>()).each(sound -> sound.setMinConcurrentInterruptFraction(0.25f, 0.5f));
 
         mechStepSmall.setMinConcurrentInterrupt(0.5f);
         mechStep.setMinConcurrentInterrupt(0.5f);

@@ -1,6 +1,7 @@
 package mindustry.world.consumers;
 
 import arc.scene.ui.layout.*;
+import arc.util.*;
 import mindustry.gen.*;
 import mindustry.type.*;
 import mindustry.ui.*;
@@ -23,9 +24,7 @@ public class ConsumeItems extends Consume{
     public void apply(Block block){
         block.hasItems = true;
         block.acceptsItems = true;
-        for(var stack : items){
-            if(stack.item.id < block.itemFilter.length) block.itemFilter[stack.item.id] = true;
-        }
+        Structs.each(stack -> stack.item.id < block.itemFilter.length, stack -> block.itemFilter[stack.item.id] = true, items);
     }
 
     @Override
@@ -42,9 +41,7 @@ public class ConsumeItems extends Consume{
 
     @Override
     public void trigger(Building build){
-        for(var stack : items){
-            build.items.remove(stack.item, Math.round(stack.amount * multiplier.get(build)));
-        }
+        Structs.each(stack -> build.items.remove(stack.item, Math.round(stack.amount * multiplier.get(build))), items);
     }
 
     @Override

@@ -556,26 +556,29 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
 
     /** Multiblock front. */
     public @Nullable Building front(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation).x * trns, Geometry.d4(rotation).y * trns);
+        return outerNearby(rotation);
     }
 
     /** Multiblock back. */
     public @Nullable Building back(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation + 2).x * trns, Geometry.d4(rotation + 2).y * trns);
+        return outerNearby(rotation + 2);
     }
 
     /** Multiblock left. */
     public @Nullable Building left(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation + 1).x * trns, Geometry.d4(rotation + 1).y * trns);
+        return outerNearby(rotation + 1);
     }
 
     /** Multiblock right. */
     public @Nullable Building right(){
+        return outerNearby(rotation + 3);
+    }
+
+    /** @return the building just outside the multiblock in this direction. */
+    public @Nullable Building outerNearby(int direction){
         int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation + 3).x * trns, Geometry.d4(rotation + 3).y * trns);
+        Point2 side = Geometry.d4(direction);
+        return nearby(side.x * trns, side.y * trns);
     }
 
     /** Any class that overrides this method and changes the value must call Vars.state.fogControl.forceUpdate(team). */
@@ -824,11 +827,10 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
      * @return whether the payload was moved successfully
      */
     public boolean movePayload(Payload todump){
-        int trns = block.size/2 + 1;
-        Tile next = tile.nearby(Geometry.d4(rotation).x * trns, Geometry.d4(rotation).y * trns);
+        Building next = front();
 
-        if(next != null && next.build != null && next.build.team == team && next.build.acceptPayload(self(), todump)){
-            next.build.handlePayload(self(), todump);
+        if(next != null && next.team == team && next.acceptPayload(self(), todump)){
+            next.handlePayload(self(), todump);
             return true;
         }
 
@@ -1007,18 +1009,10 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
      */
     public void offload(Item item){
         produced(item, 1);
-        int dump = this.cdump;
 
-        for(int i = 0; i < proximity.size; i++){
-            incrementDump(proximity.size);
-            Building other = proximity.get((i + dump) % proximity.size);
-            if(other.acceptItem(self(), item) && canDump(other, item)){
-                other.handleItem(self(), item);
-                return;
-            }
+        if(!put(item)){
+            handleItem(self(), item);
         }
-
-        handleItem(self(), item);
     }
 
     /**
@@ -1163,11 +1157,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
     }
 
     public void updatePowerGraph(){
-        for(Building other : getPowerConnections(tempBuilds)){
-            if(other.power != null){
-                other.power.graph.addGraph(power.graph);
-            }
-        }
+        getPowerConnections(tempBuilds).each(other -> other.power != null, other -> other.power.graph.addGraph(power.graph));
     }
 
     public void powerGraphRemoved(){
@@ -1817,11 +1807,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
 
         if(power != null && updatePower){
             var oldGraph = power.graph;
-            for(var other : proximity){
-                if(other != null && other.team != team && other.power != null && other.power.graph == oldGraph){
-                    new PowerGraph().reflow(other);
-                }
-            }
+            proximity.each(other -> other != null && other.team != team && other.power != null && other.power.graph == oldGraph, other -> new PowerGraph().reflow(other));
             for(int i = 0; i < power.links.size; i++){
                 var other = state.world.build(power.links.items[i]);
 
@@ -1907,16 +1893,12 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
         }
 
         //using a set to prevent duplicates
-        for(Building tile : tmpTiles){
-            proximity.add(tile);
-        }
+        proximity.addAll(tmpTiles);
 
         onProximityAdded();
         onProximityUpdate();
 
-        for(Building other : tmpTiles){
-            other.onProximityUpdate();
-        }
+        tmpTiles.each(Building::onProximityUpdate);
 
         if(!headless && block.drawCached) recache();
     }
@@ -1924,9 +1906,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, QuadTree
     public void onNearbyBuildAdded(Building other){}
 
     public void consume(){
-        for(Consume cons : block.consumers){
-            cons.trigger(self());
-        }
+        Structs.each(cons -> cons.trigger(self()), block.consumers);
     }
 
     public boolean canConsume(){

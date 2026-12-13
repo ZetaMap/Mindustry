@@ -45,9 +45,7 @@ public class LogicCanvas extends Table{
             @Override
             public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
                 //hide tooltips on tap
-                for(var t : tooltips){
-                    t.container.toFront();
-                }
+                tooltips.each(t -> t.container.toFront());
                 Core.app.post(() -> {
                     tooltips.each(Tooltip::hide);
                     tooltips.clear();
@@ -81,11 +79,7 @@ public class LogicCanvas extends Table{
                         tip.show(element, x, y);
                         canvas.tooltips.add(tip);
                         //prevent touch down for other listeners
-                        for(var list : cell.get().getListeners()){
-                            if(list instanceof ClickListener cl){
-                                cl.cancel();
-                            }
-                        }
+                        cell.get().getListeners().each(list -> list instanceof ClickListener, (ClickListener cl) -> cl.cancel());
                         return true;
                     }
                 });
@@ -151,13 +145,9 @@ public class LogicCanvas extends Table{
         Seq<LogicStatement> statements = LogicAssembler.read(asm, privileged);
         statements.truncate(LogicExecutor.maxInstructions);
         this.statements.clearChildren();
-        for(LogicStatement st : statements){
-            add(st);
-        }
+        statements.each(st -> add(st));
 
-        for(LogicStatement st : statements){
-            st.setupUI();
-        }
+        statements.each(LogicStatement::setupUI);
 
         this.statements.updateJumpHeights = true;
     }
@@ -290,8 +280,8 @@ public class LogicCanvas extends Table{
                     reprBefore.put(e2.jumpUIEnd, e2);
                 }
             });
-            processedJumps.add(reprBefore.values().toArray());
-            processedJumps.add(reprAfter.values().toArray());
+            processedJumps.add(reprBefore.values().toSeq());
+            processedJumps.add(reprAfter.values().toSeq());
             processedJumps.sort((a, b) -> a.jumpUIBegin - b.jumpUIBegin);
 
             Seq<JumpCurve> occupiers = tmpOccupiers1;
@@ -390,9 +380,7 @@ public class LogicCanvas extends Table{
         void finishLayout(){
             if(dragging != null){
                 //reset translation first
-                for(Element child : getChildren()){
-                    child.setTranslation(0, 0);
-                }
+                getChildren().each(child -> child.setTranslation(0, 0));
                 clearChildren();
 
                 //reorder things

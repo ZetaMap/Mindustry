@@ -1,6 +1,7 @@
 package mindustry.world.consumers;
 
 import arc.scene.ui.layout.*;
+import arc.util.*;
 import mindustry.*;
 import mindustry.gen.*;
 import mindustry.type.*;
@@ -23,9 +24,7 @@ public class ConsumeLiquids extends Consume{
     @Override
     public void apply(Block block){
         block.hasLiquids = true;
-        for(var stack : liquids){
-            if(stack.liquid.id < block.liquidFilter.length) block.liquidFilter[stack.liquid.id] = true;
-        }
+        Structs.each(stack -> stack.liquid.id < block.liquidFilter.length, stack -> block.liquidFilter[stack.liquid.id] = true, liquids);
     }
 
     @Override

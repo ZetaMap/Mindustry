@@ -40,9 +40,7 @@ public class ItemsDisplay extends Table{
             Collapser col = new Collapser(base -> base.pane(t -> {
                 t.marginRight(30f);
                 t.left();
-                for(Item item : content.items()){
-                    if(!items.has(item)) continue;
-
+                for(Item item : Structs.selectView(content.items(), item -> items.has(item))){
                     Label label = t.add(UI.formatAmount(items.get(item))).left().get();
                     t.image(item.uiIcon).size(8 * 3).padLeft(4).padRight(4);
                     t.add(item.localizedName).color(Color.lightGray).left();

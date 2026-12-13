@@ -834,7 +834,7 @@ public class Json{
         throw new SerializationException("Unable to convert value to required type: " + jsonData + " (" + type.getName() + ")");
     }
 
-    protected @Nullable Enum enumValue(Class type, String string){
+    public @Nullable Enum enumValue(Class type, String string){
         ObjectMap<String, Enum> values = classToEnumConstants.get(type);
         if(values == null){
             Enum[] constants = (Enum[])type.getEnumConstants();
@@ -900,7 +900,7 @@ public class Json{
         return String.valueOf(object);
     }
 
-    protected String convertToString(Object object, Class knownType){
+    public String convertToString(Object object, Class knownType){
         if(object != null){
             JsonSerializer serializer = findSerializer(findActualType(object.getClass()));
             if(serializer != null) return serializer.toKey(this, object, findActualType(knownType));
@@ -916,7 +916,7 @@ public class Json{
         return readValue((Class<T>)type, null, Jval.valueOf(value));
     }
 
-    protected boolean isTypeField(String name){
+    public boolean isTypeField(String name){
         return typeName != null && typeName.equals(name);
     }
 

@@ -1,6 +1,7 @@
 package mindustry.mod;
 
 import arc.files.*;
+import arc.func.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.serialization.*;
@@ -138,9 +139,7 @@ public class DataPatcher{
             addedContent.clear();
             Seq<Content> all = addedContent;
 
-            for(var arr : Vars.content.getContentMap()){
-                all.addAll(arr.select(c -> c.minfo.mod == dpMod));
-            }
+            Structs.each(arr -> all.addAll(arr.select(c -> c.minfo.mod == dpMod)), Vars.content.getContentMap());
 
             for(var errored : dpMod.erroredContent){
                 if(errored.minfo.error != null && errored.minfo.asset != null){
@@ -149,48 +148,27 @@ public class DataPatcher{
                 Vars.content.remove(errored);
             }
 
-            for(var cont : all){
-                try{
-                    cont.init();
-                }catch(Throwable t){
-                    Vars.content.remove(cont);
-                    if(cont.minfo.asset != null) cont.minfo.asset.errored = true;
-                    parser.markError(cont, dpMod, cont.minfo.sourceFile, t);
-                }
-            }
-
-            for(var cont : all){
-                try{
-                    cont.postInit();
-                }catch(Throwable t){
-                    Vars.content.remove(cont);
-                    if(cont.minfo.asset != null) cont.minfo.asset.errored = true;
-                    parser.markError(cont, dpMod, cont.minfo.sourceFile, t);
-                }
-            }
+            eachContent(all, Content::init, true);
+            eachContent(all, Content::postInit, true);
 
             //register global variables
             for(var cont : all){
-                if(!cont.hasErrored() && cont instanceof UnlockableContent u && Vars.logicVars.get("@" + (u instanceof StatusEffect ? "status-" : "") + u.name) == null){
-                    addedVars.add(Vars.logicVars.put("@" + (u instanceof StatusEffect ? "status-" : "") + u.name, u, false));
+                if(!cont.hasErrored() && cont instanceof UnlockableContent u){
+                    String name = "@" + (u instanceof StatusEffect ? "status-" : "") + u.name;
+                    if(Vars.logicVars.get(name) == null) addedVars.add(Vars.logicVars.put(name, u, false));
                 }
             }
 
             if(!Vars.headless){
-                for(var cont : all){
-                    try{
-                        cont.load();
-                        if(cont.minfo.asset != null && cont instanceof UnlockableContent u){
-                            if(!u.uiIcon.found() && u.getContentType() != ContentType.planet && u.getContentType() != ContentType.weather){
-                                cont.minfo.asset.warnings.add("[" + u.name.substring(u.minfo.mod.name.length() + 1) + "] Could not find an icon. Ensure that you have an image named '" + u.name + "' loaded. Remember that imported images always have the 'dp-' prefix automatically applied.");
-                            }
+                //not removed on failure, as this code is only called clientside, and removing it would cause a desync
+                eachContent(all, cont -> {
+                    cont.load();
+                    if(cont.minfo.asset != null && cont instanceof UnlockableContent u){
+                        if(!u.uiIcon.found() && u.getContentType() != ContentType.planet && u.getContentType() != ContentType.weather){
+                            cont.minfo.asset.warnings.add("[" + u.name.substring(u.minfo.mod.name.length() + 1) + "] Could not find an icon. Ensure that you have an image named '" + u.name + "' loaded. Remember that imported images always have the 'dp-' prefix automatically applied.");
                         }
-                    }catch(Throwable t){
-                        //not removed here, as this code is only called clientside, and removing it would cause a desync
-                        if(cont.minfo.asset != null) cont.minfo.asset.errored = true;
-                        parser.markError(cont, dpMod, cont.minfo.sourceFile, t);
                     }
-                }
+                }, false);
             }
 
             if(reloadContentWorld) fixContentArrays();
@@ -204,8 +182,8 @@ public class DataPatcher{
             set.error = false;
 
             try{
-                Object someValue = parser.getJson().fromJson(null, Jval.read(set.patch).toString(Jformat.json));
-                if(!(someValue instanceof Jval value)) throw new SerializationException("Patch must be a JSON object.");
+                Jval value = Jval.read(set.patch);
+                if(!value.isObject()) throw new SerializationException("Patch must be a JSON object.");
 
                 if(Vars.state.rules.planet != null && value.has("requiredPlanets")){
                     Jval req = value.get("requiredPlanets");
@@ -242,6 +220,18 @@ public class DataPatcher{
         context.finish();
     }
 
+    private void eachContent(Seq<Content> all, Cons<Content> action, boolean removeErrored){
+        for(var cont : all){
+            try{
+                action.get(cont);
+            }catch(Throwable t){
+                if(removeErrored) Vars.content.remove(cont);
+                if(cont.minfo.asset != null) cont.minfo.asset.errored = true;
+                parser.markError(cont, dpMod, cont.minfo.sourceFile, t);
+            }
+        }
+    }
+
     public void unapply(){
         unapply(true);
     }
@@ -253,9 +243,7 @@ public class DataPatcher{
         Vars.content = contentLoader;
         applied = false;
 
-        for(var lvar : addedVars){
-            Vars.logicVars.remove(lvar);
-        }
+        addedVars.each(lvar -> Vars.logicVars.remove(lvar));
         context.revert();
 
         addedContent.clear();

@@ -176,7 +176,7 @@ public class ServerControl implements ApplicationListener{
 
         formatter = (text, useColors, arg) -> {
             text = Strings.format(text.replace("@", "&fb&lb@&fr"), arg);
-            return useColors ? addColors(text) : removeColors(text);
+            return ColorCodes.apply(text, useColors);
         };
 
         Time.setDeltaProvider(() -> Math.min(Core.graphics.getDeltaTime() * 60f, maxDeltaServer));

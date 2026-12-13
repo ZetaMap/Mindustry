@@ -48,17 +48,13 @@ public class UnitStance extends MappableContent{
             stance.incompatibleStanceBits.set(id);
         }
 
-        for(var command : incompatibleCommands){
-            incompatibleCommandBits.set(command.id);
-        }
+        incompatibleCommands.each(command -> incompatibleCommandBits.set(command.id));
     }
 
     @Override
     public void removeContent(){
         super.removeContent();
-        for(var stance : Vars.content.unitStances()){
-            stance.incompatibleStanceBits.clear(id);
-        }
+        Vars.content.unitStances().each(stance -> stance.incompatibleStanceBits.clear(id));
     }
 
     public boolean isCompatible(@Nullable UnitCommand other){
@@ -101,9 +97,7 @@ public class UnitStance extends MappableContent{
         holdPosition = new UnitStance("holdposition", "effect", Binding.unitStanceHoldPosition);
         mineAuto = new UnitStance("mineauto", "settings", null, false);
 
-        for(Item item : Vars.content.items()){
-            new ItemUnitStance(item);
-        }
+        Vars.content.items().each(item -> new ItemUnitStance(item));
 
         Seq.with(UnitCommand.repairCommand, UnitCommand.assistCommand, UnitCommand.rebuildCommand)
         .each(c -> c.extraStances.add(holdPosition));
@@ -111,10 +105,6 @@ public class UnitStance extends MappableContent{
 
     public static void loadAfterMods(){
         //load stances for mod items
-        for(Item item : Vars.content.items()){
-            if(ItemUnitStance.getByItem(item) == null){
-                new ItemUnitStance(item);
-            }
-        }
+        Vars.content.items().each(item -> ItemUnitStance.getByItem(item) == null, item -> new ItemUnitStance(item));
     }
 }

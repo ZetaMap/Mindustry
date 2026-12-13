@@ -73,30 +73,19 @@ public class ContentParser{
             if(data.isArray()){
                 return new MultiEffect(parser.readValue(Effect[].class, data));
             }
-            Class<? extends Effect> bc = resolve(data.getString("type", ""), ParticleEffect.class);
-            data.remove("type");
-            Effect result = make(bc);
-            readFields(result, data);
-            return result;
+            return readTyped(data, ParticleEffect.class);
         });
         put(Sortf.class, (type, data) -> field(UnitSorts.class, data));
         put(Interp.class, (type, data) -> field(Interp.class, data));
         put(Blending.class, (type, data) -> field(Blending.class, data));
         put(CacheLayer.class, (type, data) -> field(CacheLayer.class, data));
-        put(Attribute.class, (type, data) -> {
-            String attr = data.asString();
-            if(Attribute.exists(attr)) return Attribute.get(attr);
-            return Attribute.add(attr);
-        });
+        put(Attribute.class, (type, data) -> attribute(data.asString()));
         put(Attributes.class, (type, data) -> {
             if(!(data instanceof JsonMap map)){
                 throw new IllegalArgumentException("Attribute definitions must be objects, e.g. {heat: 10}");
             }
             Attributes attr = new Attributes();
-            for(var entry : map){
-                Attribute value = Attribute.exists(entry.key) ? Attribute.get(entry.key) : Attribute.add(entry.key);
-                attr.set(value, entry.value.asFloat());
-            }
+            map.each((key, value) -> attr.set(attribute(key), value.asFloat()));
             return attr;
         });
         put(BuildVisibility.class, (type, data) -> field(BuildVisibility.class, data));
@@ -149,30 +138,8 @@ public class ContentParser{
             readFields(effect, data);
             return effect;
         });
-        put(UnitCommand.class, (type, data) -> {
-            if(data.isString()){
-               var cmd = content.unitCommand(data.asString());
-               if(cmd != null){
-                   return cmd;
-               }else{
-                   throw new IllegalArgumentException("Unknown unit command name: " + data.asString());
-               }
-            }else{
-                throw new IllegalArgumentException("Unit commands must be strings.");
-            }
-        });
-        put(UnitStance.class, (type, data) -> {
-            if(data.isString()){
-                var cmd = content.unitStance(data.asString());
-                if(cmd != null){
-                    return cmd;
-                }else{
-                    throw new IllegalArgumentException("Unknown unit stance name: " + data.asString());
-                }
-            }else{
-                throw new IllegalArgumentException("Unit stances must be strings.");
-            }
-        });
+        put(UnitCommand.class, (type, data) -> named(data, "command", name -> content.unitCommand(name)));
+        put(UnitStance.class, (type, data) -> named(data, "stance", name -> content.unitStance(name)));
         put(BulletType.class, (type, data) -> {
             if(data.isString()){
                 return field(Bullets.class, data);
@@ -201,26 +168,10 @@ public class ContentParser{
             if(data.isArray()){
                 return new DrawMulti(parser.readValue(DrawBlock[].class, data));
             }
-            var bc = resolve(data.getString("type", ""), DrawDefault.class);
-            data.remove("type");
-            DrawBlock result = make(bc);
-            readFields(result, data);
-            return result;
+            return readTyped(data, DrawDefault.class);
         });
-        put(ShootPattern.class, (type, data) -> {
-            var bc = resolve(data.getString("type", ""), ShootPattern.class);
-            data.remove("type");
-            var result = make(bc);
-            readFields(result, data);
-            return result;
-        });
-        put(DrawPart.class, (type, data) -> {
-            Class<?> bc = resolve(data.getString("type", ""), RegionPart.class);
-            data.remove("type");
-            var result = make(bc);
-            readFields(result, data);
-            return result;
-        });
+        put(ShootPattern.class, (type, data) -> readTyped(data, ShootPattern.class));
+        put(DrawPart.class, (type, data) -> readTyped(data, RegionPart.class));
         put(PartProgress.class, (type, data) -> {
             //simple case: it's a string or number constant
             if(data.isString()) return field(PartProgress.class, data.asString());
@@ -304,80 +255,27 @@ public class ContentParser{
         put(Environments.class, (type, data) -> JsonIO.readEnvironments(data, false));
         put(Sound.class, (type, data) -> {
             if(data.isArray()) return new RandomSound(parser.readValue(Sound[].class, data));
-
-            if(headless) return Sounds.none; //no reason to fetch on a server
-
-            var field = fieldOpt(Sounds.class, data);
-            //try grabbing it from the asset manager directly (relevant for data patches)
-            if(field == null) field = Core.assets.getOrNull(data.asString() + ".ogg", Sound.class);
-            if(field == null) field = Core.assets.getOrNull(data.asString() + ".mp3", Sound.class);
-            if(field == null) field = Core.assets.getOrNull(data.asString(), Sound.class);
-
-            if(!allowAssetLoading && field == null){
-                warn("Sound not found: @", data.asString());
-                return Sounds.none;
-            }
-            return field != null ? field : Vars.tree.loadSound(data.asString());
+            return audio(data, Sounds.class, Sound.class, () -> Sounds.none, name -> Vars.tree.loadSound(name));
         });
-        put(Music.class, (type, data) -> {
-            var field = fieldOpt(Musics.class, data);
-
-            if(headless) return new Music(); //no reason to fetch on a server
-
-            //try grabbing it from the asset manager directly (relevant for data patches)
-            if(field == null) field = Core.assets.getOrNull(data.asString() + ".ogg", Music.class);
-            if(field == null) field = Core.assets.getOrNull(data.asString() + ".mp3", Music.class);
-            if(field == null) field = Core.assets.getOrNull(data.asString(), Music.class);
-
-            if(!allowAssetLoading && field == null){
-                warn("Music not found: @", data.asString());
-                return new Music();
-            }
-            return field != null ? field : Vars.tree.loadMusic(data.asString());
-        });
+        put(Music.class, (type, data) -> audio(data, Musics.class, Music.class, Music::new, name -> Vars.tree.loadMusic(name)));
         put(UnlockCondition.class, (type, data) -> {
             if(data.isString()){
                 var cont = locateAny(data.asString());
                 if(cont == null) throw new IllegalArgumentException("Unknown objective content: " + data.asString());
                 return new Research((UnlockableContent)cont);
             }
-            var oc = resolve(data.getString("type", ""), SectorComplete.class);
-            data.remove("type");
-            UnlockCondition obj = make(oc);
-            readFields(obj, data);
-            return obj;
+            return readTyped(data, SectorComplete.class);
         });
-        put(Ability.class, (type, data) -> {
-            Class<? extends Ability> oc = resolve(data.getString("type", ""));
-            data.remove("type");
-            Ability obj = make(oc);
-            readFields(obj, data);
-            return obj;
-        });
+        put(Ability.class, (type, data) -> readTyped(data, null));
         put(Weapon.class, (type, data) -> {
-            var oc = resolve(data.getString("type", ""), Weapon.class);
-            data.remove("type");
-            var weapon = make(oc);
-            readFields(weapon, data);
+            Weapon weapon = readTyped(data, Weapon.class);
             if(currentMod != null){
                 weapon.name = currentMod.name + "-" + weapon.name;
             }
             return weapon;
         });
-        put(Consume.class, (type, data) -> {
-            var oc = resolve(data.getString("type", ""), Consume.class);
-            data.remove("type");
-            var consume = make(oc);
-            readFields(consume, data);
-            return consume;
-        });
-        put(ConsumeLiquidBase.class, (type, data) -> {
-            var oc = resolve(data.getString("type", ""), ConsumeLiquidBase.class);
-            data.remove("type");
-            var consume = make(oc);
-            readFields(consume, data);
-            return consume;
-        });
+        put(Consume.class, (type, data) -> readTyped(data, Consume.class));
+        put(ConsumeLiquidBase.class, (type, data) -> readTyped(data, ConsumeLiquidBase.class));
         put(Team.class, (type, data) -> {
             if(data.isString()){
                 Team out = Structs.find(Team.baseTeams, t -> t.name.equals(data.asString()));
@@ -426,9 +324,10 @@ public class ContentParser{
 
         private <T> T internalRead(Class<T> type, Class elementType, Jval jsonData, Class keyType){
             if(type != null){
-                if(classParsers.containsKey(type)){
+                FieldParser fieldParser = classParsers.get(type);
+                if(fieldParser != null){
                     try{
-                        return (T)classParsers.get(type).parse(type, jsonData);
+                        return (T)fieldParser.parse(type, jsonData);
                     }catch(Exception e){
                         if(e instanceof RuntimeException rt){
                             throw rt;
@@ -505,7 +404,7 @@ public class ContentParser{
                     String[] values = child.isString() ? new String[]{child.asString()} : child.asStringArray();
                     for(String type : values){
                         if(type.equals("all")){
-                            block.removeConsumers(b -> true);
+                            block.removeConsumers(Structs.always());
                         }else{
                             Class<?> consumeType = resolve("Consume" + Strings.capitalize(type), Consume.class);
                             if(consumeType != Consume.class){
@@ -636,9 +535,7 @@ public class ContentParser{
                 if(value.has("waves")){
                     Jval waves = value.remove("waves");
                     SpawnGroup[] groups = parser.readValue(SpawnGroup[].class, waves);
-                    for(SpawnGroup group : groups){
-                        group.type = unit;
-                    }
+                    Structs.each(group -> group.type = unit, groups);
 
                     Waves.defaults().addAll(groups);
                 }
@@ -724,16 +621,7 @@ public class ContentParser{
                 value.remove("planet");
 
                 if(value.has("rules")){
-                    Jval r = value.remove("rules");
-                    if(!r.isObject()) throw new RuntimeException("Rules must be an object!");
-                    preset.rules = rules -> {
-                        try{
-                            //Use standard JSON, this is not content-parser relevant
-                            JsonIO.json.readFields(rules, r);
-                        }catch(Throwable e){ //Try not to crash here, as that would be catastrophic and confusing
-                            Log.err(e);
-                        }
-                    };
+                    preset.rules = rulesReader(value.remove("rules"));
                 }
 
                 readFields(preset, value);
@@ -752,46 +640,15 @@ public class ContentParser{
             value.remove("sectorSize");
 
             if(value.has("mesh")){
-                var mesh = value.get("mesh");
-                if(!mesh.isObject() && !mesh.isArray()) throw new RuntimeException("Meshes must be objects.");
-                value.remove("mesh");
-                planet.meshLoader = () -> {
-                    //don't crash, just log an error
-                    try{
-                        return parseMesh(planet, mesh);
-                    }catch(Exception e){
-                        Log.err(e);
-                        return new ShaderSphereMesh(planet, Shaders.unlit, 2);
-                    }
-                };
+                planet.meshLoader = meshLoader(planet, value.remove("mesh"), () -> new ShaderSphereMesh(planet, Shaders.unlit, 2));
             }
 
             if(value.has("cloudMesh")){
-                var mesh = value.get("cloudMesh");
-                if(!mesh.isObject() && !mesh.isArray()) throw new RuntimeException("Meshes must be objects.");
-                value.remove("cloudMesh");
-                planet.cloudMeshLoader = () -> {
-                    //don't crash, just log an error
-                    try{
-                        return parseMesh(planet, mesh);
-                    }catch(Exception e){
-                        Log.err(e);
-                        return null;
-                    }
-                };
+                planet.cloudMeshLoader = meshLoader(planet, value.remove("cloudMesh"), () -> null);
             }
 
             if(value.has("rules")){
-                Jval r = value.remove("rules");
-                if(!r.isObject()) throw new RuntimeException("Rules must be an object!");
-                planet.ruleSetter = rules -> {
-                    try{
-                        //Use standard JSON, this is not content-parser relevant
-                        JsonIO.json.readFields(rules, r);
-                    }catch(Throwable e){ //Try not to crash here, as that would be catastrophic and confusing
-                        Log.err(e);
-                    }
-                };
+                planet.ruleSetter = rulesReader(value.remove("rules"));
             }
 
             //always one sector right now...
@@ -1087,6 +944,69 @@ public class ContentParser{
             case "curve" -> data.has("interp") ? base.curve(parser.readValue(Interp.class, data.get("interp"))) : base.curve(data.getFloat("offset"), data.getFloat("duration"));
             default -> throw new RuntimeException("Unknown operation '" + op + "', check PartProgress class for a list of methods.");
         };
+    }
+
+    private <T> T audio(Jval data, Class<?> constants, Class<T> type, Prov<T> none, Func<String, T> loader){
+        if(headless) return none.get(); //no reason to fetch on a server
+
+        String name = data.asString();
+        Object field = fieldOpt(constants, data);
+        //try grabbing it from the asset manager directly
+        if(field == null) field = Core.assets.getOrNull(name + ".ogg", type);
+        if(field == null) field = Core.assets.getOrNull(name + ".mp3", type);
+        if(field == null) field = Core.assets.getOrNull(name, type);
+
+        if(!allowAssetLoading && field == null){
+            warn(type.getSimpleName() + " not found: @", name);
+            return none.get();
+        }
+        return field != null ? type.cast(field) : loader.get(name);
+    }
+
+    private Prov<GenericMesh> meshLoader(Planet planet, Jval mesh, Prov<GenericMesh> fallback){
+        if(!mesh.isObject() && !mesh.isArray()) throw new RuntimeException("Meshes must be objects.");
+        return () -> {
+            //just log an error
+            try{
+                return parseMesh(planet, mesh);
+            }catch(Exception e){
+                Log.err(e);
+                return fallback.get();
+            }
+        };
+    }
+
+    private Cons<Rules> rulesReader(Jval json){
+        if(!json.isObject()) throw new RuntimeException("Rules must be an object!");
+        return rules -> {
+            try{
+                JsonIO.json.readFields(rules, json);
+            }catch(Throwable e){
+                Log.err(e);
+            }
+        };
+    }
+
+    /** @return the attribute with this name, added if it doesn't exist. */
+    private static Attribute attribute(String name){
+        return Attribute.exists(name) ? Attribute.get(name) : Attribute.add(name);
+    }
+
+    /** @return the unit command or stance with this name. */
+    private <T> T named(Jval data, String kind, Func<String, T> lookup){
+        if(!data.isString()) throw new IllegalArgumentException("Unit " + kind + "s must be strings.");
+        T result = lookup.get(data.asString());
+        if(result == null) throw new IllegalArgumentException("Unknown unit " + kind + " name: " + data.asString());
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    <T> T readTyped(Jval data, @Nullable Class<?> defaultType){
+        Class<T> type = resolve(data.getString("type", ""), (Class<T>)defaultType);
+        data.remove("type");
+        T result = make(type);
+        readFields(result, data);
+        return result;
     }
 
     <T> T make(Class<T> type){

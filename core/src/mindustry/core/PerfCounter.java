@@ -66,7 +66,7 @@ public enum PerfCounter{
         if(!began) return;
         lastUpdateFrame = Core.graphics.getFrameId();
         began = false;
-        mean.add(Time.timeSinceNanos(beginTime) - subtract);
+        mean.add(Time.sinceNanos(beginTime) - subtract);
     }
 
     public void checkUpdate(){
@@ -83,7 +83,7 @@ public enum PerfCounter{
     public void endPart(){
         if(!began) return;
         began = false;
-        partValue += Time.timeSinceNanos(beginTime);
+        partValue += Time.sinceNanos(beginTime);
     }
 
     public void finishParts(){
@@ -94,7 +94,7 @@ public enum PerfCounter{
 
     /** Value with a periodic refresh interval applied, to prevent jittery UI. */
     public float valueMs(){
-        if(Time.timeSinceMillis(valueRefreshTime) > refreshTimeMillis){
+        if(Time.sinceMillis(valueRefreshTime) > refreshTimeMillis){
             refreshValue = rawValueMs();
             valueRefreshTime = Time.millis();
         }

@@ -105,27 +105,19 @@ public class BlockIndexer{
 
     private void updatePresentOres(){
         allPresentOres.clear();
-        for(Item item : content.items()){
-            if(hasOre(item) || hasWallOre(item)){
-                allPresentOres.add(item);
-            }
-        }
+        content.items().each(item -> hasOre(item) || hasWallOre(item), item -> allPresentOres.add(item));
     }
 
     public void removeFloorIndex(Tile tile, Floor floor){
         if(floor.flags.size == 0 || floorMap == null) return;
 
-        for(var flag : floor.flags.array){
-            getFlaggedFloors(flag).remove(tile);
-        }
+        Structs.each(flag -> getFlaggedFloors(flag).remove(tile), floor.flags.array);
     }
 
     public void addFloorIndex(Tile tile, Floor floor){
         if(floor.flags.size == 0 || !floor.shouldIndex(tile) || floorMap == null) return;
 
-        for(var flag : floor.flags.array){
-            getFlaggedFloors(flag).add(tile);
-        }
+        Structs.each(flag -> getFlaggedFloors(flag).add(tile), floor.flags.array);
     }
 
     public Seq<Tile> getFlaggedFloors(BlockFlag flag){
@@ -143,9 +135,7 @@ public class BlockIndexer{
             var data = team.data();
 
             if(flags.size > 0){
-                for(BlockFlag flag : flags.array){
-                    getFlagged(team)[flag.ordinal()].remove(build);
-                }
+                Structs.each(flag -> getFlagged(team)[flag.ordinal()].remove(build), flags.array);
             }
 
             {
@@ -585,9 +575,7 @@ public class BlockIndexer{
             if(tile.block().flags.size > 0 && tile.isCenter()){
                 var map = getFlagged(team);
 
-                for(BlockFlag flag : tile.block().flags.array){
-                    map[flag.ordinal()].add(tile.build);
-                }
+                Structs.each(flag -> map[flag.ordinal()].add(tile.build), tile.block().flags.array);
             }
 
             var targetTypes = data.buildingTypes.get(tile.block(), () -> new Seq<>(false));

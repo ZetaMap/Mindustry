@@ -27,19 +27,15 @@ public class HaloPart extends DrawPart{
 
     @Override
     public void draw(PartParams params){
-        float z = Draw.z();
-        if(layer > 0) Draw.z(layer);
-        if(under && turretShading) Draw.z(z - 0.0001f);
-
-        Draw.z(Draw.z() + layerOffset);
+        float z = applyLayer(layer, layerOffset);
 
         float
         prog = progress.getClamp(params, clampProgress),
         baseRot = Vars.state.time * rotateSpeed,
-        rad = radiusTo < 0 ? radius : Mathf.lerp(radius, radiusTo, prog),
-        triLen = triLengthTo < 0 ? triLength : Mathf.lerp(triLength, triLengthTo, prog),
-        str = strokeTo < 0 ? stroke : Mathf.lerp(stroke, strokeTo, prog),
-        haloRad = haloRadiusTo < 0 ? haloRadius : Mathf.lerp(haloRadius, haloRadiusTo, prog);
+        rad = lerpTo(radius, radiusTo, prog),
+        triLen = lerpTo(triLength, triLengthTo, prog),
+        str = lerpTo(stroke, strokeTo, prog),
+        haloRad = lerpTo(haloRadius, haloRadiusTo, prog);
 
         int len = mirror && params.sideOverride == -1 ? 2 : 1;
 
@@ -54,11 +50,7 @@ public class HaloPart extends DrawPart{
             rx = params.x + Tmp.v1.x,
             ry = params.y + Tmp.v1.y;
 
-            if(color != null && colorTo != null){
-                Draw.color(color, colorTo, prog);
-            }else if(color != null){
-                Draw.color(color);
-            }
+            applyColor(color, colorTo, prog);
 
             float haloRot = (haloRotation + haloRotateSpeed * Vars.state.time) * sign;
 

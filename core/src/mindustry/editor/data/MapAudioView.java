@@ -32,9 +32,7 @@ public class MapAudioView implements AssetView{
         float h = 50f;
 
         list.defaults().pad(4f);
-        for(var asset : assets){
-            if(diag.searchString != null && !asset.name.toLowerCase().contains(diag.searchString)) continue;
-
+        for(var asset : Structs.selectView(assets, asset -> diag.matchesSearch(asset.name))){
             Fi file = asset.getCacheFile();
             var audioSource = (AudioSource)Core.assets.getOrNull(DataAudioLoader.prefix + asset.name, (Class<?>)(type == DataAssetType.music ? Music.class : Sound.class));
 

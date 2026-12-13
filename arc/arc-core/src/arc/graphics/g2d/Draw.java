@@ -14,7 +14,6 @@ public class Draw{
     private static ScreenQuad squad;
 
     private static final Color[] carr = new Color[3];
-    private static final float[] vertices = new float[SpriteBatch.spriteSize];
     private static @Nullable FloatFloatf zTransformer;
     private static float actualZ;
     private static Color retColor = new Color(), retPackedColor = new Color();
@@ -178,7 +177,7 @@ public class Draw{
     }
 
     public static void mixcol(Color color, float a){
-        Core.batch.setPackedMixColor(Color.toFloatBits(color.r, color.g, color.b, Mathf.clamp(a)));
+        Core.batch.setPackedMixColor(Color.toFloatBits(color.r, color.g, color.b, a));
     }
 
     public static void mixcol(Color a, Color b, float prog){
@@ -212,7 +211,7 @@ public class Draw{
     }
 
     public static void color(Color color, float alpha){
-        Core.batch.setPackedColor(Color.toFloatBits(color.r, color.g, color.b, Mathf.clamp(alpha)));
+        Core.batch.setPackedColor(Color.toFloatBits(color.r, color.g, color.b, alpha));
     }
 
     public static void color(int color){
@@ -244,7 +243,7 @@ public class Draw{
     }
 
     public static void color(float r, float g, float b, float a){
-        Core.batch.setPackedColor(Color.toFloatBits(r, g, b, Mathf.clamp(a)));
+        Core.batch.setPackedColor(Color.toFloatBits(r, g, b, a));
     }
 
     /** Lightness color. */
@@ -278,9 +277,7 @@ public class Draw{
 
     public static void alpha(float alpha){
         int abgr = Color.floatToIntColor(batch.getPackedColor());
-        int rawAlpha = (int)(Mathf.clamp(alpha) * 255);
-
-        batch.setPackedColor(Color.intToFloatColor((abgr & 0x00ffffff) | (rawAlpha << 24)));
+        batch.setPackedColor(Color.intToFloatColor((abgr & 0x00ffffff) | (Color.alpha(alpha) << 24)));
     }
 
     /** Draws a portion of a world-sized texture. */
@@ -329,46 +326,11 @@ public class Draw{
     }
 
     public static void quad(TextureRegion region, float x1, float y1, float c1, float x2, float y2, float c2, float x3, float y3, float c3, float x4, float y4, float c4){
-        float mcolor = Core.batch.getPackedMixColor();
-        float u = region.u;
-        float v = region.v2;
-        float u2 = region.u2;
-        float v2 = region.v;
-        float depth = region.getDepth();
-
-        vertices[0]  = x1;
-        vertices[1]  = y1;
-        vertices[2]  = u;
-        vertices[3]  = v;
-        vertices[4]  = depth;
-        vertices[5]  = c1;
-        vertices[6]  = mcolor;
-
-        vertices[7]  = x2;
-        vertices[8]  = y2;
-        vertices[9]  = u;
-        vertices[10] = v2;
-        vertices[11] = depth;
-        vertices[12] = c2;
-        vertices[13] = mcolor;
-
-        vertices[14] = x3;
-        vertices[15] = y3;
-        vertices[16] = u2;
-        vertices[17] = v2;
-        vertices[18] = depth;
-        vertices[19] = c3;
-        vertices[20] = mcolor;
-
-        vertices[21] = x4;
-        vertices[22] = y4;
-        vertices[23] = u2;
-        vertices[24] = v;
-        vertices[25] = depth;
-        vertices[26] = c4;
-        vertices[27] = mcolor;
-
-        Draw.vert(region.texture, vertices, 0, vertices.length);
+        Fill.quad(region.texture,
+        x1, y1, c1, region.u, region.v2,
+        x2, y2, c2, region.u, region.v,
+        x3, y3, c3, region.u2, region.v,
+        x4, y4, c4, region.u2, region.v2);
     }
 
     /** Fill a white quad to the camera. */
@@ -520,48 +482,8 @@ public class Draw{
         x4 = Tmp.v1.x;
         y4 = Tmp.v1.y;
 
-        final float u = region.u;
-        final float v = region.v2;
-        final float u2 = region.u2;
-        final float v2 = region.v;
-
-        final float color = batch.getPackedColor();
-        final float mixColor = batch.getPackedMixColor();
-        final float depth = region.getDepth();
-
-        vertices[0]  = x1;
-        vertices[1]  = y1;
-        vertices[2]  = u;
-        vertices[3]  = v;
-        vertices[4]  = depth;
-        vertices[5]  = color;
-        vertices[6]  = mixColor;
-
-        vertices[7]  = x2;
-        vertices[8]  = y2;
-        vertices[9]  = u;
-        vertices[10] = v2;
-        vertices[11] = depth;
-        vertices[12] = color;
-        vertices[13] = mixColor;
-
-        vertices[14] = x3;
-        vertices[15] = y3;
-        vertices[16] = u2;
-        vertices[17] = v2;
-        vertices[18] = depth;
-        vertices[19] = color;
-        vertices[20] = mixColor;
-
-        vertices[21] = x4;
-        vertices[22] = y4;
-        vertices[23] = u2;
-        vertices[24] = v;
-        vertices[25] = depth;
-        vertices[26] = color;
-        vertices[27] = mixColor;
-
-        Draw.vert(region.texture, vertices, 0, vertices.length);
+        float color = batch.getPackedColor();
+        quad(region, x1, y1, color, x2, y2, color, x3, y3, color, x4, y4, color);
     }
 
 }

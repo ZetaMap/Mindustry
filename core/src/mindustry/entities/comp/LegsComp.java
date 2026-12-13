@@ -72,9 +72,7 @@ abstract class LegsComp implements Posc, Rotc, Hitboxc, Unitc{
 
             Tmp.v2.set(l.base).sub(l.joint).inv().setLength(type.legExtension);
 
-            for(Vec2 vec : new Vec2[]{base, l.joint, l.base}){
-                Damage.dynamicExplosion(vec.x, vec.y, 0f, 0f, 0f, legExplodeRad, state.rules.damageExplosions, false, team, type.deathExplosionEffect);
-            }
+            Structs.each(vec -> Damage.dynamicExplosion(vec.x, vec.y, 0f, 0f, 0f, legExplodeRad, state.rules.damageExplosions, false, team, type.deathExplosionEffect), base, l.joint, l.base);
 
             Fx.legDestroy.at(base.x, base.y, 0f, new LegDestroyData(base.cpy(), l.joint, type.legRegion));
             Fx.legDestroy.at(l.joint.x, l.joint.y, 0f, new LegDestroyData(l.joint.cpy().add(Tmp.v2), l.base, type.legBaseRegion));

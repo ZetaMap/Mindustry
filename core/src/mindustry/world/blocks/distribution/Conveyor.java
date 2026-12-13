@@ -92,9 +92,10 @@ public class Conveyor extends Block implements Autotiler{
     public boolean blendsArmored(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
         if(!noSideBlend) return Autotiler.super.blendsArmored(tile, rotation, otherx, othery, otherrot, otherblock);
 
+        Tile facing;
         return Point2.equals(tile.x + Geometry.d4(rotation).x, tile.y + Geometry.d4(rotation).y, otherx, othery)
-            || ((!otherblock.rotatedOutput(otherx, othery, tile) && Edges.getFacingEdge(otherblock, otherx, othery, tile) != null &&
-            Edges.getFacingEdge(otherblock, otherx, othery, tile).relativeTo(tile) == rotation) ||
+            || ((!otherblock.rotatedOutput(otherx, othery, tile) && (facing = Edges.getFacingEdge(otherblock, otherx, othery, tile)) != null &&
+            facing.relativeTo(tile) == rotation) ||
             (otherblock instanceof Conveyor && otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(otherx + Geometry.d4(otherrot).x, othery + Geometry.d4(otherrot).y, tile.x, tile.y)));
     }
 
@@ -368,8 +369,9 @@ public class Conveyor extends Block implements Autotiler{
             if(len >= capacity) return false;
             Tile facing = Edges.getFacingEdge(source.tile, tile);
             if(facing == null) return false;
-            if(noSideBlend && !(source.block instanceof Conveyor || facing.relativeTo(tile) == rotation)) return false;
-            int direction = Math.abs(facing.relativeTo(tile.x, tile.y) - rotation);
+            int relative = facing.relativeTo(tile.x, tile.y);
+            if(noSideBlend && !(source.block instanceof Conveyor || relative == rotation)) return false;
+            int direction = Math.abs(relative - rotation);
             return (((direction == 0) && minitem >= itemSpace) || ((direction % 2 == 1) && minitem > 0.7f)) && !(source.block.rotate && next == source);
         }
 
@@ -379,13 +381,13 @@ public class Conveyor extends Block implements Autotiler{
 
             int r = rotation;
             Tile facing = Edges.getFacingEdge(source.tile, tile);
-            int ang = ((facing.relativeTo(tile.x, tile.y) - r));
+            int ang = facing.relativeTo(tile.x, tile.y) - r;
             float x = (ang == -1 || ang == 3) ? 1 : (ang == 1 || ang == -3) ? -1 : 0;
 
             noSleep();
             items.add(item, 1);
 
-            if(Math.abs(facing.relativeTo(tile.x, tile.y) - r) == 0){ //idx = 0
+            if(ang == 0){ //idx = 0
                 add(0);
                 xs[0] = x;
                 ys[0] = 0;

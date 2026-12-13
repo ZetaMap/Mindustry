@@ -428,7 +428,7 @@ public class Vars implements Loadable{
                         }
                     }
 
-                    ui.consolefrag.addMessage(Log.removeColors(result));
+                    ui.consolefrag.addMessage(ColorCodes.apply(result, false));
                 }
             }
         };
@@ -460,7 +460,7 @@ public class Vars implements Loadable{
                 log.log(level, text);
 
                 try{
-                    writer.write("[" + Character.toUpperCase(level.name().charAt(0)) + "] " + Log.removeColors(text) + "\n");
+                    writer.write("[" + Character.toUpperCase(level.name().charAt(0)) + "] " + ColorCodes.apply(text, false) + "\n");
                     writer.flush();
                 }catch(IOException e){
                     e.printStackTrace();
@@ -492,9 +492,7 @@ public class Vars implements Loadable{
             settings.load();
 
             //this should not be necessary, but in case Binding is initialized before Settings#load(), do that here
-            for(KeyBind bind : KeyBind.all){
-                bind.load();
-            }
+            KeyBind.all.each(KeyBind::load);
 
             Binding.init();
         }
@@ -553,9 +551,7 @@ public class Vars implements Loadable{
             if(locale.toString().equals("router")){
                 I18NBundle defBundle = I18NBundle.createBundle(Core.files.internal("bundles/bundle"));
                 String router = Character.toString(Iconc.blockRouter);
-                for(String s : bundle.getKeys()){
-                    bundle.getProperties().put(s, Strings.stripColors(defBundle.get(s)).replaceAll("\\S", router));
-                }
+                Structs.each(bundle.getKeys(), s -> bundle.getProperties().put(s, Strings.stripColors(defBundle.get(s)).replaceAll("\\S", router)));
             }
         }
 

@@ -1,6 +1,7 @@
 package mindustry.maps.filters;
 
 import arc.struct.*;
+import arc.util.*;
 import mindustry.content.*;
 import mindustry.core.*;
 import mindustry.gen.*;
@@ -26,11 +27,7 @@ public class EnemySpawnFilter extends GenerateFilter{
     @Override
     public void apply(World world, GenerateInput in){
         IntSeq spawns = new IntSeq();
-        for(Tile tile : world){
-            if(tile.overlay() == Blocks.spawn){
-                spawns.add(tile.pos());
-            }
-        }
+        Structs.each(world, tile -> tile.overlay() == Blocks.spawn, tile -> spawns.add(tile.pos()));
 
         spawns.shuffle();
 

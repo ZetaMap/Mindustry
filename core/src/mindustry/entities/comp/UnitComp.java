@@ -945,9 +945,7 @@ abstract class UnitComp implements Healthc, Physicsc, Hitboxc, Statusc, Teamc, I
             }
         }
 
-        for(Ability a : abilities){
-            a.death(self());
-        }
+        Structs.each(a -> a.death(self()), abilities);
 
         type.killed(self());
 

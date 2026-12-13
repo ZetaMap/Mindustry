@@ -238,9 +238,7 @@ public class BlockRenderer{
         floorTree = new FloorQuadtree(new Rect(0, 0, state.world.unitWidth, state.world.unitHeight));
 
         for(var arr : caches){
-            for(SpriteCache cache : arr){
-                cache.dispose();
-            }
+            arr.each(SpriteCache::dispose);
             arr.clear();
         }
         int chunksx = Mathf.ceil((float)(state.world.width) / chunkSize), chunksy = Mathf.ceil((float)(state.world.height) / chunkSize);
@@ -596,15 +594,9 @@ public class BlockRenderer{
             }
         });
 
-        for(var seq : queuedCacheIndices){
-            seq.clear();
-        }
+        Structs.each(seq -> seq.clear(), queuedCacheIndices);
 
-        for(var arr : queuedCacheDraws){
-            for(var seq : arr){
-                seq.clear();
-            }
-        }
+        Structs.each(arr -> arr.each(seq -> seq.clear()), queuedCacheDraws);
 
         //begin by checking any stale/uncached chunks, and caching them if necessary
         chunksToDraw.each(xy -> {
@@ -662,6 +654,36 @@ public class BlockRenderer{
         Draw.reset();
     }
 
+    /** Draws the sprite caches of a building cache layer queued in processBlocks(). */
+    private void drawCacheLayer(int layer){
+        if(layer == 0){
+            dirtyChunks.each(c -> {
+                int cx = Point2.x(c), cy = Point2.y(c);
+                var chunk = cacheChunks[cx][cy];
+
+                for(int l = 0; l < BuildingCacheLayer.amount; l++){
+                    if(chunk == null || chunk.dirty[l]){
+                        cacheChunk(l, cx, cy);
+                    }
+                }
+            });
+            dirtyChunks.clear();
+
+            //minor optimization: don't transfer the matrix every time
+            SpriteCache.getDefaultShader().bind();
+            SpriteCache.getDefaultShader().setUniformMatrix4("u_projectionViewMatrix", camera.mat);
+        }
+
+        queuedCacheIndices[layer].each(spriteCacheIndex -> {
+            Draw.flush();
+            SpriteCache sprites = caches[layer].get(spriteCacheIndex);
+            IntSeq cachesToDraw = queuedCacheDraws[layer].get(spriteCacheIndex);
+            sprites.begin(false);
+            cachesToDraw.each(sprites::draw);
+            sprites.end();
+        });
+    }
+
     public void drawBlocks(){
         Team pteam = player.team();
 
@@ -671,36 +693,7 @@ public class BlockRenderer{
 
             for(int mlayer = 0; mlayer < BuildingCacheLayer.amount; mlayer++){
                 int layer = mlayer;
-                float z = BuildingCacheLayer.layers[layer];
-
-                Draw.draw(z, () -> {
-                    if(layer == 0){
-                        dirtyChunks.each(c -> {
-                            int cx = Point2.x(c), cy = Point2.y(c);
-                            var chunk = cacheChunks[cx][cy];
-
-                            for(int l = 0; l < BuildingCacheLayer.amount; l++){
-                                if(chunk == null || chunk.dirty[l]){
-                                    cacheChunk(l, Point2.x(c), Point2.y(c));
-                                }
-                            }
-                        });
-                        dirtyChunks.clear();
-
-                        //minor optimization: don't transfer the matrix every time
-                        SpriteCache.getDefaultShader().bind();
-                        SpriteCache.getDefaultShader().setUniformMatrix4("u_projectionViewMatrix", camera.mat);
-                    }
-
-                    queuedCacheIndices[layer].each(spriteCacheIndex -> {
-                        Draw.flush();
-                        SpriteCache sprites = caches[layer].get(spriteCacheIndex);
-                        IntSeq cachesToDraw = queuedCacheDraws[layer].get(spriteCacheIndex);
-                        sprites.begin(false);
-                        cachesToDraw.each(sprites::draw);
-                        sprites.end();
-                    });
-                });
+                Draw.draw(BuildingCacheLayer.layers[layer], () -> drawCacheLayer(layer));
             }
         }
 

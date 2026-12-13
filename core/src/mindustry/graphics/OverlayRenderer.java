@@ -67,9 +67,7 @@ public class OverlayRenderer{
 
         //if this is laggy, it could be shoved in another thread.
         var result = Voronoi.generate(pos.toArray(Vec2.class), 0, state.world.unitWidth, 0, state.world.unitHeight);
-        for(var edge : result){
-            cedges.add(new CoreEdge(edge.x1, edge.y1, edge.x2, edge.y2, teams.get(edge.site1).team, teams.get(edge.site2).team));
-        }
+        result.each(edge -> cedges.add(new CoreEdge(edge.x1, edge.y1, edge.x2, edge.y2, teams.get(edge.site1).team, teams.get(edge.site2).team)));
     }
 
     public void drawBottom(){

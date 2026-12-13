@@ -97,9 +97,7 @@ public class LiquidBulletType extends BulletType{
         if(liquid.temperature <= 0.5f && liquid.flammability < 0.3f){
             float intensity = 400f * (liquid.heatCapacity / 0.4f) * (puddleSize / 6f);
             Fires.extinguish(state.world.tileWorld(hitx, hity), intensity);
-            for(Point2 p : Geometry.d4){
-                Fires.extinguish(state.world.tileWorld(hitx + p.x * tilesize, hity + p.y * tilesize), intensity);
-            }
+            Structs.each(p -> Fires.extinguish(state.world.tileWorld(hitx + p.x * tilesize, hity + p.y * tilesize), intensity), Geometry.d4);
         }
     }
 }

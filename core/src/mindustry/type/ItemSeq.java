@@ -3,6 +3,7 @@ package mindustry.type;
 import arc.struct.*;
 import arc.util.serialization.*;
 import arc.util.serialization.Json.*;
+import arc.util.*;
 import mindustry.*;
 import mindustry.io.*;
 import mindustry.world.modules.*;
@@ -71,9 +72,7 @@ public class ItemSeq implements Iterable<ItemStack>, JsonSerializable{
     }
 
     public void min(int number){
-        for(Item item : Vars.content.items()){
-            set(item, Math.min(get(item), number));
-        }
+        Vars.content.items().each(item -> set(item, Math.min(get(item), number)));
     }
 
     public boolean has(Item item){
@@ -106,9 +105,7 @@ public class ItemSeq implements Iterable<ItemStack>, JsonSerializable{
     }
 
     public void add(ItemStack[] stacks){
-        for(var s : stacks){
-            add(s);
-        }
+        Structs.each(s -> add(s), stacks);
     }
 
     public void add(ItemSeq seq){
@@ -155,11 +152,7 @@ public class ItemSeq implements Iterable<ItemStack>, JsonSerializable{
 
     @Override
     public void write(Json json, JsonWriter writer){
-        for(Item item : Vars.content.items()){
-            if(values[item.id] != 0){
-                json.writeValue(writer, item.name, values[item.id]);
-            }
-        }
+        Vars.content.items().each(item -> values[item.id] != 0, item -> json.writeValue(writer, item.name, values[item.id]));
     }
 
     @Override

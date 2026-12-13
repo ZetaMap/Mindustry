@@ -296,15 +296,11 @@ public class Renderer implements ApplicationListener{
     }
 
     public void toggleBloom(boolean enabled){
-        if(enabled){
-            if(bloom == null){
-                setupBloom();
-            }
-        }else{
-            if(bloom != null){
-                bloom.dispose();
-                bloom = null;
-            }
+        if(enabled && bloom == null){
+            setupBloom();
+        }else if(!enabled && bloom != null){
+            bloom.dispose();
+            bloom = null;
         }
     }
 
@@ -351,39 +347,23 @@ public class Renderer implements ApplicationListener{
         Draw.drawRange(Layer.blockBuilding, () -> Draw.shader(Shaders.blockbuild, true), Draw::shader);
 
         //render all matching environments
-        for(var renderer : envRenderers){
-            if(state.rules.env.containsAll(renderer.env)){
-                renderer.renderer.run();
-            }
-        }
+        envRenderers.each(renderer -> state.rules.env.containsAll(renderer.env), renderer -> renderer.renderer.run());
 
         //draw objective markers
         float scaleFactor = 4f / renderer.getDisplayScale();
         state.rules.objectives.eachRunning(obj -> {
-            for(var marker : obj.markers){
-                if(marker.world != -1){
-                    marker.draw(marker.autoscale ? scaleFactor : 1);
-                }
-            }
+            Structs.each(marker -> marker.world != -1, marker -> marker.draw(marker.autoscale ? scaleFactor : 1), obj.markers);
         });
 
-        for(var marker : state.markers.worldMarkers){
-            marker.draw(marker.autoscale ? scaleFactor : 1);
-        }
+        state.markers.worldMarkers.each(marker -> marker.draw(marker.autoscale ? scaleFactor : 1));
         Draw.reset();
 
         lights.add(() -> {
             state.rules.objectives.eachRunning(obj -> {
-                for(var marker : obj.markers){
-                    if(marker.light != -1){
-                        marker.drawLight(marker.autoscale ? scaleFactor : 1);
-                    }
-                }
+                Structs.each(marker -> marker.light != -1, marker -> marker.drawLight(marker.autoscale ? scaleFactor : 1), obj.markers);
             });
 
-            for(var marker : state.markers.lightMarkers){
-                marker.drawLight(marker.autoscale ? scaleFactor : 1);
-            }
+            state.markers.lightMarkers.each(marker -> marker.drawLight(marker.autoscale ? scaleFactor : 1));
 
             Draw.reset();
         });
@@ -409,21 +389,8 @@ public class Renderer implements ApplicationListener{
         Draw.draw(Layer.plans, overlays::drawBottom);
 
         if(animateSurfaces && Shaders.shield != null){
-            Draw.drawRange(Layer.shields, 1f, () -> effectBuffer.begin(Color.clear), () -> {
-                boolean drawn = batch.hasPending();
-                effectBuffer.end();
-                if(drawn){
-                    Shaders.shield.render(effectBuffer);
-                }
-            });
-
-            Draw.drawRange(Layer.buildBeam, 1f, () -> effectBuffer.begin(Color.clear), () -> {
-                boolean drawn = batch.hasPending();
-                effectBuffer.end();
-                if(drawn){
-                    effectBuffer.blit(Shaders.buildBeam);
-                }
-            });
+            Draw.drawRange(Layer.shields, 1f, () -> effectBuffer.begin(Color.clear), () -> endEffects(false));
+            Draw.drawRange(Layer.buildBeam, 1f, () -> effectBuffer.begin(Color.clear), () -> endEffects(true));
         }
 
         Draw.reset();
@@ -456,6 +423,19 @@ public class Renderer implements ApplicationListener{
         Events.fire(Trigger.postDraw);
     }
 
+    /** Ends the effect buffer of the shields or build beams, then draws it with their shader. */
+    private void endEffects(boolean buildBeams){
+        boolean drawn = batch.hasPending();
+        effectBuffer.end();
+        if(drawn){
+            if(buildBeams){
+                effectBuffer.blit(Shaders.buildBeam);
+            }else{
+                Shaders.shield.render(effectBuffer);
+            }
+        }
+    }
+
     protected void drawBackground(){
         //draw background only if there is no planet background with a skybox
         if(state.rules.backgroundTexture != null && (state.rules.planetBackground == null || !state.rules.planetBackground.drawSkybox)){
@@ -467,12 +447,11 @@ public class Renderer implements ApplicationListener{
                     return;
                 }
 
-                var desc = assets.load(state.rules.backgroundTexture, Texture.class, new TextureParameter(){{
-                    wrapU = wrapV = TextureWrap.mirroredRepeat;
-                    magFilter = minFilter = TextureFilter.linear;
-                }});
+                var params = new TextureParameter();
+                params.wrapU = params.wrapV = TextureWrap.mirroredRepeat;
+                params.magFilter = params.minFilter = TextureFilter.linear;
 
-                assets.finishLoadingAsset(desc);
+                assets.finishLoadingAsset(assets.load(state.rules.backgroundTexture, Texture.class, params));
             }
 
             Texture tex = assets.get(state.rules.backgroundTexture, Texture.class);
@@ -528,8 +507,9 @@ public class Renderer implements ApplicationListener{
             Draw.rect(Draw.wrap(backgroundBuffer.texture), camera.position.x, camera.position.y, drawSize, -drawSize);
         }
 
-        if(state.rules.customBackgroundCallback != null && customBackgrounds.containsKey(state.rules.customBackgroundCallback)){
-            customBackgrounds.get(state.rules.customBackgroundCallback).run();
+        Runnable background = state.rules.customBackgroundCallback == null ? null : customBackgrounds.get(state.rules.customBackgroundCallback);
+        if(background != null){
+            background.run();
         }
     }
 
@@ -551,7 +531,7 @@ public class Renderer implements ApplicationListener{
     }
 
     public float maxScale(){
-        return (float)(control.input.logicCutscene ? Mathf.round(Scl.scl(maxZoom)) : Mathf.round(Scl.scl(maxZoomInGame)));
+        return Mathf.round(Scl.scl(control.input.logicCutscene ? maxZoom : maxZoomInGame));
     }
 
     public float getScale(){

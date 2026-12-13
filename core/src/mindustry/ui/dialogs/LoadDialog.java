@@ -239,9 +239,7 @@ public class LoadDialog extends BaseDialog{
 
                         Collapser col = new Collapser(base -> base.pane(t -> {
                             t.margin(14f);
-                            for(var asset : missing){
-                                t.add("[accent]" + asset.getType() + ": [lightgray]" + asset.path).left().row();
-                            }
+                            missing.each(asset -> t.add("[accent]" + asset.getType() + ": [lightgray]" + asset.path).left().row());
                         }), true);
 
                         d.cont.button("@save.assets.missing.list", Styles.togglet, col::toggle).size(180f, 50f).checked(b -> !col.isCollapsed()).fillX().right();

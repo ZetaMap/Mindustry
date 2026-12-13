@@ -182,23 +182,17 @@ public class World implements Iterable<Tile>{
     @Nullable
     public Tile tileBuilding(int x, int y){
         Tile tile = tile(x, y);
-        if(tile == null) return null;
-        if(tile.build != null){
-            return tile.build.tile;
-        }
-        return tile;
+        return tile == null || tile.build == null ? tile : tile.build.tile;
     }
 
     public @Nullable Building build(int x, int y){
         Tile tile = tile(x, y);
-        if(tile == null) return null;
-        return tile.build;
+        return tile == null ? null : tile.build;
     }
 
     public @Nullable Building build(int pos){
         Tile tile = tile(pos);
-        if(tile == null) return null;
-        return tile.build;
+        return tile == null ? null : tile.build;
     }
 
     public Tile rawTile(int x, int y){
@@ -236,11 +230,7 @@ public class World implements Iterable<Tile>{
     }
 
     public void clearBuildings(){
-        for(Tile tile : array){
-            if(tile != null && tile.build != null){
-                tile.build.remove();
-            }
-        }
+        Structs.each(tile -> tile != null && tile.build != null, tile -> tile.build.remove(), array);
     }
 
     public Rect getQuadBounds(Rect in){
@@ -395,25 +385,7 @@ public class World implements Iterable<Tile>{
     }
 
     public static void raycastEach(int x1, int y1, int x2, int y2, Raycaster cons){
-        int x = x1, dx = Math.abs(x2 - x), sx = x < x2 ? 1 : -1;
-        int y = y1, dy = Math.abs(y2 - y), sy = y < y2 ? 1 : -1;
-        int e2, err = dx - dy;
-
-        while(true){
-            if(cons.accept(x, y)) break;
-            if(x == x2 && y == y2) break;
-
-            e2 = 2 * err;
-            if(e2 > -dy){
-                err -= dy;
-                x += sx;
-            }
-
-            if(e2 < dx){
-                err += dx;
-                y += sy;
-            }
-        }
+        raycastHit(x1, y1, x2, y2, cons);
     }
 
     public static void raycastEachNoDiagonalWorld(float x0, float y0, float x1, float y1, Raycaster cons){
@@ -456,13 +428,13 @@ public class World implements Iterable<Tile>{
 
             e2 = 2 * err;
             if(e2 > -dy){
-                err = err - dy;
-                x = x + sx;
+                err -= dy;
+                x += sx;
             }
 
             if(e2 < dx){
-                err = err + dx;
-                y = y + sy;
+                err += dx;
+                y += sy;
             }
         }
     }

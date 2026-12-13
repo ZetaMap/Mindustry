@@ -31,10 +31,8 @@ public class Universe{
 
     /** Update regardless of whether the player is in the campaign. */
     public void updateGlobal(){
-        for(Planet planet : content.planets()){
-            //update all parentless planets (solar system root), regardless of which one the player is in
-            if(planet.parent == null) updatePlanet(planet);
-        }
+        //update all parentless planets (solar system root), regardless of which one the player is in
+        content.planets().each(planet -> planet.parent == null, planet -> updatePlanet(planet));
     }
 
     public int turn(){
@@ -47,9 +45,7 @@ public class Universe{
         if(planet.parent != null){
             planet.position.add(planet.parent.position);
         }
-        for(Planet child : planet.children){
-            updatePlanet(child);
-        }
+        planet.children.each(child -> updatePlanet(child));
     }
 
     /** Update planet rotations, global time and relevant state. */
@@ -157,11 +153,7 @@ public class Universe{
 
             if(planet.campaignRules.legacyLaunchPads){
                 //first pass: clear import stats
-                for(Sector sector : planet.sectors){
-                    if(sector.hasBase() && !sector.isBeingPlayed()){
-                        sector.info.lastImported.clear();
-                    }
-                }
+                planet.sectors.each(sector -> sector.hasBase() && !sector.isBeingPlayed(), sector -> sector.info.lastImported.clear());
 
                 //second pass: update export & import statistics
                 for(Sector sector : planet.sectors){

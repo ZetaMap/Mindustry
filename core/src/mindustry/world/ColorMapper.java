@@ -15,9 +15,7 @@ public class ColorMapper{
     public static void load(){
         color2block.clear();
 
-        for(Block block : Vars.content.blocks()){
-            color2block.put(block.mapColor.rgba(), block);
-        }
+        Vars.content.blocks().each(block -> color2block.put(block.mapColor.rgba(), block));
 
         color2block.put(Color.rgba8888(0, 0, 0, 1), Blocks.air);
     }

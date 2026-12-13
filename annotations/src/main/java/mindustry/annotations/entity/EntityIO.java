@@ -141,7 +141,7 @@ public class EntityIO{
             Revision rev = revisions.peek();
 
             //base read code
-            st("if(lastUpdated != 0) updateSpacing = $T.timeSinceMillis(lastUpdated)", Time.class);
+            st("if(lastUpdated != 0) updateSpacing = $T.sinceMillis(lastUpdated)", Time.class);
             st("lastUpdated = $T.millis()", Time.class);
             st("boolean islocal = isLocal()");
 
@@ -189,7 +189,7 @@ public class EntityIO{
             }
         }else{
             //base read code
-            st("if(lastUpdated != 0) updateSpacing = $T.timeSinceMillis(lastUpdated)", Time.class);
+            st("if(lastUpdated != 0) updateSpacing = $T.sinceMillis(lastUpdated)", Time.class);
             st("lastUpdated = $T.millis()", Time.class);
 
             //just read the field
@@ -208,7 +208,7 @@ public class EntityIO{
         cont("if(lastUpdated != 0 && updateSpacing != 0)");
 
         //base calculations
-        st("float timeSinceUpdate = Time.timeSinceMillis(lastUpdated)");
+        st("float timeSinceUpdate = Time.sinceMillis(lastUpdated)");
         st("float alpha = Math.min(timeSinceUpdate / updateSpacing, 2f)");
 
         //write interpolated data, using slerp / lerp

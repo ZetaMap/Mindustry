@@ -180,7 +180,7 @@ public class ArcNetProvider implements NetProvider{
                     }catch(Throwable e){
                         long time = Time.millis();
                         //only kick due to errors if there are two within a short span of time
-                        if(Time.timeSinceMillis(k.lastErrorTime) < 2000){
+                        if(Time.sinceMillis(k.lastErrorTime) < 2000){
                             k.connection.close(DcReason.error);
                             Log.err("Closing connection due to error: " + k.address + " / " + k.uuid, e);
                         }else{
@@ -297,7 +297,7 @@ public class ArcNetProvider implements NetProvider{
             socket.receive(packet);
 
             ByteBuffer buffer = ByteBuffer.wrap(packet.getData());
-            Host host = NetworkIO.readServerData((int)Time.timeSinceMillis(time), packet.getAddress().getHostAddress(), buffer);
+            Host host = NetworkIO.readServerData((int)Time.sinceMillis(time), packet.getAddress().getHostAddress(), buffer);
             host.port = port;
             return host;
         }
@@ -315,7 +315,7 @@ public class ArcNetProvider implements NetProvider{
                         return;
                     }
                     ByteBuffer buffer = ByteBuffer.wrap(packet.getData());
-                    Host host = NetworkIO.readServerData((int)Time.timeSinceMillis(time), packet.getAddress().getHostAddress(), buffer);
+                    Host host = NetworkIO.readServerData((int)Time.sinceMillis(time), packet.getAddress().getHostAddress(), buffer);
                     Core.app.post(() -> callback.get(host));
                     foundAddresses.add(packet.getAddress());
                 }catch(Exception e){
@@ -519,7 +519,7 @@ public class ArcNetProvider implements NetProvider{
             if(byteBuffer.limit() == 0) return null;
 
             if(debug){
-                if(Time.timeSinceMillis(lastDownload) >= 1000){
+                if(Time.sinceMillis(lastDownload) >= 1000){
                     lastDownload = Time.millis();
                     download.add(downloadAccum);
                     downloadAccum = 0;
@@ -605,7 +605,7 @@ public class ArcNetProvider implements NetProvider{
             }
 
             if(debug){
-                if(Time.timeSinceMillis(lastUpload) >= 1000){
+                if(Time.sinceMillis(lastUpload) >= 1000){
                     lastUpload = Time.millis();
                     upload.add(uploadAccum);
                     uploadAccum = 0;

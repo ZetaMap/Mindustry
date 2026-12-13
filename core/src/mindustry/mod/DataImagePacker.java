@@ -92,11 +92,7 @@ public class DataImagePacker{
             }
         }
 
-        for(var image : pending){
-            if(!generatedNames.contains(image.name)){
-                toPack.add(image);
-            }
-        }
+        pending.each(image -> !generatedNames.contains(image.name), image -> toPack.add(image));
 
         var tasks = new Seq<Future<?>>();
         for(var image : toPack){
@@ -235,10 +231,7 @@ public class DataImagePacker{
         Log.debug("[Patch Atlas] " +  (packer.getPages().size > 1 ? "&fb&lr" : "&lg") + "@ page@&lc (" + total + " sprites)", packer.getPages().size, packer.getPages().size > 1 ? "s" : "");
         int i = 0;
         for(var page : packer.getPages()){
-            float totalArea = 0;
-            for(var region : page.getRects().values()){
-                totalArea += region.area();
-            }
+            float totalArea = Structs.sumf(page.getRects().values(), region -> region.area());
 
             Log.debug("[Patch Atlas] - [@] @x@ (&lk@% used&fr)", i, page.getPixmap().width, page.getPixmap().height, (int)(totalArea / (page.getPixmap().width * page.getPixmap().height) * 100f));
 

@@ -205,7 +205,7 @@ public class Saves{
         if(current != null && state.isGame()
         && !(state.isPaused() && Core.scene.hasDialog())){
             if(lastTimestamp != 0){
-                long change = Time.timeSinceMillis(lastTimestamp);
+                long change = Time.sinceMillis(lastTimestamp);
                 totalPlaytime += change;
                 if(state.isCampaign()){
                     state.getPlanet().stats().playtime += change;
@@ -295,11 +295,7 @@ public class Saves{
     }
 
     public void deleteAll(){
-        for(SaveSlot slot : saves.copy()){
-            if(!slot.isSector()){
-                slot.delete();
-            }
-        }
+        saves.copy().each(slot -> !slot.isSector(), SaveSlot::delete);
     }
 
     public class SaveSlot{

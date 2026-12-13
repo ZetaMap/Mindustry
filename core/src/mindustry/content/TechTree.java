@@ -116,9 +116,7 @@ public class TechTree{
 
             if(researchCostMultipliers.size > 0){
                 requirements = ItemStack.copy(requirements);
-                for(ItemStack requirement : requirements){
-                    requirement.amount = (int)(requirement.amount * researchCostMultipliers.get(requirement.item, 1));
-                }
+                Structs.each(requirement -> requirement.amount = (int)(requirement.amount * researchCostMultipliers.get(requirement.item, 1)), requirements);
             }
 
             setupRequirements(requirements);
@@ -140,9 +138,7 @@ public class TechTree{
         /** Recursively iterates through everything that is a child of this node. Includes itself. */
         public void each(Cons<TechNode> consumer){
             consumer.get(this);
-            for(var child : children){
-                child.each(consumer);
-            }
+            children.each(child -> child.each(consumer));
         }
 
         /** Adds the specified database tab to all the content in this tree. */
@@ -175,9 +171,7 @@ public class TechTree{
 
         /** Resets finished requirements and saves. */
         public void reset(){
-            for(ItemStack stack : finishedRequirements){
-                stack.amount = 0;
-            }
+            Structs.each(stack -> stack.amount = 0, finishedRequirements);
             save();
         }
 

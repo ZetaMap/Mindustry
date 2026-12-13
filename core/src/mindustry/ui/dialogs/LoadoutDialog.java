@@ -58,9 +58,7 @@ public class LoadoutDialog extends BaseDialog{
     }
 
     public void maxItems(){
-        for(ItemStack stack : stacks){
-            stack.amount = total == null ? capacity : Math.max(Math.min(capacity, total.get(stack.item)), 0);
-        }
+        stacks.each(stack -> stack.amount = total == null ? capacity : Math.max(Math.min(capacity, total.get(stack.item)), 0));
     }
 
     public void show(int capacity, Seq<ItemStack> stacks, Boolf<Item> validator, Runnable reseter, Runnable updater, Runnable hider){

@@ -193,9 +193,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
     public static void setItems(Building build, ItemStack[] items){
         if(build == null || build.items == null) return;
 
-        for(ItemStack stack : items){
-            build.items.set(stack.item, stack.amount);
-        }
+        Structs.each(stack -> build.items.set(stack.item, stack.amount), items);
     }
 
     @Remote(called = Loc.server, unreliable = true)
@@ -224,9 +222,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
     public static void setLiquids(Building build, LiquidStack[] liquids){
         if(build == null || build.liquids == null) return;
 
-        for(LiquidStack stack : liquids){
-            build.liquids.set(stack.liquid, stack.amount);
-        }
+        Structs.each(stack -> build.liquids.set(stack.liquid, stack.amount), liquids);
     }
 
     @Remote(called = Loc.server, unreliable = true)
@@ -433,12 +429,8 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
                 //make sure its current stance is valid with its current command
                 stancesOut.clear();
                 unit.type.getUnitStances(unit, stancesOut);
-                for(var stance : content.unitStances()){
-                    //disable stances that the unit does not support anymore (TODO: this is slow!)
-                    if(ai.hasStance(stance) && !stancesOut.contains(stance)){
-                        ai.disableStance(stance);
-                    }
-                }
+                //disable stances that the unit does not support anymore (TODO: this is slow!)
+                content.unitStances().each(stance -> ai.hasStance(stance) && !stancesOut.contains(stance), stance -> ai.disableStance(stance));
             }
         }
     }
@@ -941,11 +933,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
     }
 
     public void getSyncedPlans(Seq<BuildPlan> out){
-        for(var plan : lastPlans){
-            if(!plan.breaking){
-                out.add(plan);
-            }
-        }
+        Structs.each(lastPlans, plan -> !plan.breaking, plan -> out.add(plan));
     }
 
     public void update(){
@@ -971,15 +959,11 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
             var playerPlans = player.unit().plans;
             if(player.unit() != lastUnit && playerPlans.size <= 1){
                 playerPlans.ensureCapacity(lastPlans.size);
-                for(var plan : lastPlans){
-                    playerPlans.addLast(plan);
-                }
+                lastPlans.each(plan -> playerPlans.addLast(plan));
             }
             if(lastPlans.size != playerPlans.size || (lastPlans.size > 0 && playerPlans.size > 0 && lastPlans.first() != playerPlans.first())){
                 lastPlans.clear();
-                for(var plan : playerPlans){
-                    lastPlans.addLast(plan);
-                }
+                playerPlans.each(plan -> lastPlans.addLast(plan));
             }
         }
 
@@ -1219,17 +1203,9 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
     }
 
     public void drawCommanded(){
-        Draw.draw(Layer.plans, () -> {
-            drawCommanded(true);
-        });
-
-        Draw.draw(Layer.groundUnit - 1, () -> {
-            drawCommanded(false);
-        });
-
-        Draw.draw(Layer.overlayUI, () -> {
-            drawCommandedTargets();
-        });
+        Draw.draw(Layer.plans, () -> drawCommanded(true));
+        Draw.draw(Layer.groundUnit - 1, () -> drawCommanded(false));
+        Draw.draw(Layer.overlayUI, this::drawCommandedTargets);
     }
 
     public void drawCommandedTargets(){
@@ -1364,14 +1340,10 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
         if(commandRect && commandMode){
             float x2 = input.mouseWorldX(), y2 = input.mouseWorldY();
             var units = selectedCommandUnits(commandRectX, commandRectY, x2 - commandRectX, y2 - commandRectY);
-            for(var unit : units){
-                drawCommand(unit);
-            }
+            units.each(unit -> drawCommand(unit));
             if(units.isEmpty()){
                 var buildings = selectedCommandBuildings(commandRectX, commandRectY, x2 - commandRectX, y2 - commandRectY);
-                for(var build : buildings){
-                    drawCommand(build);
-                }
+                buildings.each(build -> drawCommand(build));
             }
 
             Draw.color(Pal.accent, 0.3f);
@@ -1701,19 +1673,11 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
         Lines.stroke(1f);
 
         if(!player.dead()){
-            for(var plan : player.unit().plans()){
-                if(!plan.breaking && plan.bounds(Tmp.r2).overlaps(Tmp.r1)){
-                    drawBreaking(plan);
-                }
-            }
+            Structs.each(player.unit().plans(), plan -> !plan.breaking && plan.bounds(Tmp.r2).overlaps(Tmp.r1), plan -> drawBreaking(plan));
         }
 
         if(useSelectPlans){
-            for(var plan : selectPlans){
-                if(!plan.breaking && plan.bounds(Tmp.r2).overlaps(Tmp.r1)){
-                    drawBreaking(plan);
-                }
-            }
+            selectPlans.each(plan -> !plan.breaking && plan.bounds(Tmp.r2).overlaps(Tmp.r1), plan -> drawBreaking(plan));
         }
 
         for(BlockPlan plan : player.team().data().plans){
@@ -2226,7 +2190,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
     }
 
     public Seq<Unit> selectedCommandUnits(float x, float y, float w, float h){
-        return selectedCommandUnits(x, y, w, h, u -> true);
+        return selectedCommandUnits(x, y, w, h, Structs.always());
     }
 
     public void remove(){

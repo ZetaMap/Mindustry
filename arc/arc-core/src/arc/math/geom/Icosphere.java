@@ -2,6 +2,7 @@ package arc.math.geom;
 
 import arc.math.*;
 import arc.struct.*;
+import arc.util.*;
 
 public class Icosphere{
     private static final float t = (Mathf.sqrt(5) - 1f) / 2f;
@@ -14,13 +15,9 @@ public class Icosphere{
     public static MeshResult create(int level){
         MeshResult data = new MeshResult();
 
-        for(Vec3 v : baseVert){
-            data.vertices.add(v.x, v.y, v.z);
-        }
+        Structs.each(v -> data.vertices.add(v.x, v.y, v.z), baseVert);
 
-        for(int[] f : baseFace){
-            subdivide(f[0], f[1], f[2], data.vertices, data.indices, level);
-        }
+        Structs.each(f -> subdivide(f[0], f[1], f[2], data.vertices, data.indices, level), baseFace);
 
         return data;
     }

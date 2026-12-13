@@ -166,10 +166,7 @@ public class FreeType{
         @Override
         public void dispose(){
             doneFreeType(address);
-            for(ByteBuffer buffer : fontData.values()){
-                if(Buffers.isUnsafeByteBuffer(buffer))
-                    Buffers.disposeUnsafeByteBuffer(buffer);
-            }
+            Structs.each(fontData.values(), Buffers::isUnsafeByteBuffer, Buffers::disposeUnsafeByteBuffer);
         }
 
         public Face newFace(Fi font, int faceIndex){

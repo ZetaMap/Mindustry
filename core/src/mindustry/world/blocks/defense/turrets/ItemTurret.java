@@ -4,6 +4,7 @@ import arc.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.bullet.*;
@@ -39,9 +40,7 @@ public class ItemTurret extends Turret{
 
     /** Limits bullet range to this turret's range value. */
     public void limitRange(float margin){
-        for(var entry : ammoTypes.entries()){
-            limitRange(entry.value, margin);
-        }
+        Structs.each(ammoTypes.entries(), entry -> limitRange(entry.value, margin));
     }
 
     @Override

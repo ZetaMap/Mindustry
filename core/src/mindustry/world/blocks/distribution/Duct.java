@@ -84,9 +84,10 @@ public class Duct extends Block implements Autotiler{
 
     @Override
     public boolean blendsArmored(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
+        Tile facing;
         return Point2.equals(tile.x + Geometry.d4(rotation).x, tile.y + Geometry.d4(rotation).y, otherx, othery)
-            || ((!otherblock.rotatedOutput(otherx, othery, tile) && Edges.getFacingEdge(otherblock, otherx, othery, tile) != null &&
-            Edges.getFacingEdge(otherblock, otherx, othery, tile).relativeTo(tile) == rotation) ||
+            || ((!otherblock.rotatedOutput(otherx, othery, tile) && (facing = Edges.getFacingEdge(otherblock, otherx, othery, tile)) != null &&
+            facing.relativeTo(tile) == rotation) ||
 
             ((otherblock.rotatedOutput(otherx, othery, tile)) && (otherblock.isDuct) && Point2.equals(otherx + Geometry.d4(otherrot).x, othery + Geometry.d4(otherrot).y, tile.x, tile.y)));
     }
@@ -215,14 +216,15 @@ public class Duct extends Block implements Autotiler{
 
         @Override
         public boolean acceptItem(Building source, Item item){
-            return current == null && items.total() == 0 &&
-                (noSideBlend ?
-                    //armored acceptance
-                    ((source.block.rotate && source.front() == this && source.block.hasItems && source.block.isDuct) ||
-                    Edges.getFacingEdge(source.tile, tile).relativeTo(tile) == rotation) :
-                    //standard acceptance - do not accept from front
-                    !(source.block.rotate && next == source) && Edges.getFacingEdge(source.tile, tile) != null && Math.abs(Edges.getFacingEdge(source.tile, tile).relativeTo(tile.x, tile.y) - rotation) != 2
-                );
+            if(current != null || items.total() != 0) return false;
+
+            Tile facing = Edges.getFacingEdge(source.tile, tile);
+            return noSideBlend ?
+                //armored acceptance
+                ((source.block.rotate && source.front() == this && source.block.hasItems && source.block.isDuct) ||
+                facing.relativeTo(tile) == rotation) :
+                //standard acceptance - do not accept from front
+                !(source.block.rotate && next == source) && facing != null && Math.abs(facing.relativeTo(tile.x, tile.y) - rotation) != 2;
         }
 
         @Override

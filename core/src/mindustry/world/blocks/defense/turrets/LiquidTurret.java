@@ -136,7 +136,8 @@ public class LiquidTurret extends Turret{
 
         @Override
         public boolean hasAmmo(){
-            return ammoTypes.get(liquids.current()) != null && liquids.currentAmount() >= ammoTypes.get(liquids.current()).ammoUsed;
+            BulletType type = ammoTypes.get(liquids.current());
+            return type != null && liquids.currentAmount() >= type.ammoUsed;
         }
 
         @Override

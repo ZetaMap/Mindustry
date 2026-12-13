@@ -449,9 +449,7 @@ public class Planet extends UnlockableContent{
         }
 
         if(generator != null){
-            for(Sector sector : sectors){
-                generator.generateSector(sector);
-            }
+            sectors.each(sector -> generator.generateSector(sector));
         }
 
         clipRadius = Math.max(clipRadius, radius + atmosphereRadOut + 0.5f);

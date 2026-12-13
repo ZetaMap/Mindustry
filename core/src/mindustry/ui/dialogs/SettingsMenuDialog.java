@@ -125,11 +125,7 @@ public class SettingsMenuDialog extends BaseDialog{
             t.button("@settings.clearplanetresearch", Icon.trash, style, () -> {
                 ui.showConfirm("@confirm", bundle.format("settings.clearplanetresearch.confirm", planet.localizedName), () -> {
                     universe.clearLoadoutInfo();
-                    for(TechNode node : TechTree.all){
-                        if(node.rootNode == planet.techTree){
-                            node.reset();
-                        }
-                    }
+                    TechTree.all.each(node -> node.rootNode == planet.techTree, TechNode::reset);
                     content.each(c -> {
                         if(c instanceof UnlockableContent u && u.databaseTabs.contains(planet)){
                             u.clearUnlock();
@@ -157,11 +153,7 @@ public class SettingsMenuDialog extends BaseDialog{
                         planet.reloadMeshAsync();
                     }
 
-                    for(var slot : control.saves.getSaveSlots().copy()){
-                        if(slot.isSector() && slot.getSector().planet == planet){
-                            slot.delete();
-                        }
-                    }
+                    control.saves.getSaveSlots().copy().each(slot -> slot.isSector() && slot.getSector().planet == planet, slot -> slot.delete());
                 });
             }).marginLeft(4);
 
@@ -177,17 +169,11 @@ public class SettingsMenuDialog extends BaseDialog{
 
             t.button("@settings.cleardata", Icon.trash, style, () -> ui.showConfirm("@confirm", "@settings.clearall.confirm", () -> {
                 ObjectMap<String, Object> map = new ObjectMap<>();
-                for(String value : Core.settings.keys()){
-                    if(value.contains("usid") || value.contains("uuid")){
-                        map.put(value, Core.settings.get(value, null));
-                    }
-                }
+                Structs.each(Core.settings.keys(), value -> value.contains("usid") || value.contains("uuid"), value -> map.put(value, Core.settings.get(value, null)));
                 Core.settings.clear();
                 Core.settings.putAll(map);
 
-                for(Fi file : dataDirectory.list()){
-                    file.deleteDirectory();
-                }
+                Structs.each(Fi::deleteDirectory, dataDirectory.list());
 
                 Core.app.exit();
             })).marginLeft(4);
@@ -207,9 +193,7 @@ public class SettingsMenuDialog extends BaseDialog{
             t.button("@settings.clearresearch", Icon.trash, style, () -> {
                 ui.showConfirm("@confirm", "@settings.clearresearch.confirm", () -> {
                     universe.clearLoadoutInfo();
-                    for(TechNode node : TechTree.all){
-                        node.reset();
-                    }
+                    TechTree.all.each(TechNode::reset);
                     content.each(c -> {
                         if(c instanceof UnlockableContent u){
                             u.clearUnlock();
@@ -239,11 +223,7 @@ public class SettingsMenuDialog extends BaseDialog{
                         }
                     }
 
-                    for(var slot : control.saves.getSaveSlots().copy()){
-                        if(slot.isSector()){
-                            slot.delete();
-                        }
-                    }
+                    control.saves.getSaveSlots().copy().each(slot -> slot.isSector(), slot -> slot.delete());
                 });
             }).marginLeft(4);
 
@@ -302,9 +282,7 @@ public class SettingsMenuDialog extends BaseDialog{
         Fi log = settings.getDataDirectory().child("last_log.txt");
 
         StringBuilder out = new StringBuilder();
-        for(Fi fi : settings.getDataDirectory().child("crashes").list()){
-            out.append(fi.name()).append("\n\n").append(fi.readString()).append("\n");
-        }
+        Structs.each(fi -> out.append(fi.name()).append("\n\n").append(fi.readString()).append("\n"), settings.getDataDirectory().child("crashes").list());
 
         if(log.exists()){
             out.append("\nlast log:\n").append(log.readString());
@@ -643,9 +621,7 @@ public class SettingsMenuDialog extends BaseDialog{
 
         Seq<Table> tables = new Seq<>();
         tables.addAll(game, graphics, sound, dev);
-        for(var custom : categories){
-            tables.add(custom.table);
-        }
+        categories.each(custom -> tables.add(custom.table));
 
         prefs.add(tables.get(index));
     }
@@ -791,9 +767,7 @@ public class SettingsMenuDialog extends BaseDialog{
         public void rebuild(){
             clearChildren();
 
-            for(Setting setting : list){
-                setting.add(this);
-            }
+            list.each(setting -> setting.add(this));
 
             button(bundle.get("settings.reset", "Reset to Defaults"), () -> {
                 for(Setting setting : list){

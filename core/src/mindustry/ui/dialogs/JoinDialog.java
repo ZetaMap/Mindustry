@@ -235,9 +235,7 @@ public class JoinDialog extends BaseDialog{
     }
 
     void refreshRemote(){
-        for(Server server : servers){
-            refreshServer(server);
-        }
+        servers.each(server -> refreshServer(server));
     }
 
     void refreshServer(Server server){

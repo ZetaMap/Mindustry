@@ -65,19 +65,17 @@ public final class FxProcessor implements Disposable{
 
             pingPongBuffer.resize(width, height);
 
-            for(FxFilter filter : effectsAll){
+            effectsAll.each(filter -> {
                 filter.resize(width, height);
                 filter.rebind();
-            }
+            });
         }
     }
 
     public void rebind(){
         bufferRenderer.rebind();
 
-        for(FxFilter filter : effectsAll){
-            filter.rebind();
-        }
+        effectsAll.each(FxFilter::rebind);
     }
 
     public int getWidth(){
@@ -169,8 +167,7 @@ public final class FxProcessor implements Disposable{
 
     public void addEffect(FxFilter effect, int priority){
         effectsAll.add(effect);
-        priorities.put(effect, priority);
-        effectsAll.sort(e -> priorities.get(effect, 0));
+        setEffectPriority(effect, priority);
         effect.resize(width, height);
         effect.rebind();
     }

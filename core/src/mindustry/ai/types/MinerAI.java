@@ -59,13 +59,7 @@ public class MinerAI extends AIController{
                     if(ore == null && unit.type.mineWalls) ore = state.indexer.findClosestWallOre(core.x, core.y, targetItem);
                 }
 
-                if(ore != null){
-                    moveTo(ore, unit.type.mineRange / 2f, 20f);
-
-                    if(unit.within(ore, unit.type.mineRange) && unit.validMine(ore)){
-                        unit.mineTile = ore;
-                    }
-                }
+                moveToMine(ore);
             }
         }else{
             unit.mineTile = null;
@@ -75,12 +69,7 @@ public class MinerAI extends AIController{
                 return;
             }
 
-            if(unit.within(core, unit.type.range)){
-                if(core.acceptStack(unit.stack.item, unit.stack.amount, unit) > 0){
-                    Call.transferItemTo(unit, unit.stack.item, unit.stack.amount, unit.x, unit.y, core);
-                }
-
-                unit.clearItem();
+            if(depositItems(core)){
                 mining = true;
             }
 

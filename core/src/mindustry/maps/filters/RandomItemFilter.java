@@ -20,11 +20,7 @@ public class RandomItemFilter extends GenerateFilter{
     public void apply(World world, GenerateInput in){
         for(Tile tile : world){
             if(tile.block() instanceof StorageBlock && !(tile.block() instanceof CoreBlock)){
-                for(ItemStack stack : drops){
-                    if(Mathf.chance(chance)){
-                        tile.build.items.add(stack.item, Math.min(Mathf.random(stack.amount), tile.block().itemCapacity));
-                    }
-                }
+                drops.each(stack -> Mathf.chance(chance), stack -> tile.build.items.add(stack.item, Math.min(Mathf.random(stack.amount), tile.block().itemCapacity)));
             }
         }
     }

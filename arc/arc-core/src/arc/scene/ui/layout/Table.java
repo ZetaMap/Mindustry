@@ -17,6 +17,8 @@ import arc.struct.*;
 import arc.util.*;
 import arc.util.pooling.*;
 
+import java.util.*;
+
 import static arc.Core.*;
 import static arc.scene.ui.layout.Cell.*;
 
@@ -676,12 +678,7 @@ public class Table extends WidgetGroup{
 
     /** Returns the cell for the specified actor in this table, or null. */
     public <T extends Element> Cell getCell(T actor){
-        Seq<Cell> cells = this.cells;
-        for(int i = 0, n = cells.size; i < n; i++){
-            Cell c = cells.get(i);
-            if(c.element == actor) return c;
-        }
-        return null;
+        return cells.find(c -> c.element == actor);
     }
 
     /** Returns the cells for this table. */
@@ -872,8 +869,7 @@ public class Table extends WidgetGroup{
 
     private float[] ensureSize(float[] array, int size){
         if(array == null || array.length < size) return new float[size];
-        for(int i = 0, n = array.length; i < n; i++)
-            array[i] = 0;
+        Arrays.fill(array, 0);
         return array;
     }
 

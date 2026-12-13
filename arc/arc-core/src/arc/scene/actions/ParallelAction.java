@@ -97,15 +97,6 @@ public class ParallelAction extends Action{
     }
 
     public String toString(){
-        StringBuilder buffer = new StringBuilder(64);
-        buffer.append(super.toString());
-        buffer.append('(');
-        Seq<Action> actions = this.actions;
-        for(int i = 0, n = actions.size; i < n; i++){
-            if(i > 0) buffer.append(", ");
-            buffer.append(actions.get(i));
-        }
-        buffer.append(')');
-        return buffer.toString();
+        return super.toString() + "(" + actions.toString(", ") + ")";
     }
 }

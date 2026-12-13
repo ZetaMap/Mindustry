@@ -69,9 +69,7 @@ public abstract class PatchNode{
     }
 
     public void assignAll(Jval json){
-        for(var entry : json.asObject()){
-            assign(entry.key, entry.value);
-        }
+        json.asObject().each(this::assign);
     }
 
     /** Creates the node for a child value. */
@@ -91,9 +89,7 @@ public abstract class PatchNode{
     protected Seq<Object> readAll(PatchType elementType, Jval json){
         Seq<Object> result = new Seq<>();
         if(json.isArray()){
-            for(var element : json.asArray()){
-                result.add(context.read(this, elementType, element));
-            }
+            json.asArray().each(element -> result.add(context.read(this, elementType, element)));
         }else{
             result.add(context.read(this, elementType, json));
         }

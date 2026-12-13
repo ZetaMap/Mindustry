@@ -139,12 +139,7 @@ public class Drill extends Block{
     @Override
     public boolean canPlaceOn(Tile tile, Team team, int rotation){
         if(isMultiblock()){
-            for(Tile other : tile.getLinkedTilesAs(this, tempTiles)){
-                if(canMine(other)){
-                    return true;
-                }
-            }
-            return false;
+            return tile.getLinkedTilesAs(this, tempTiles).contains(this::canMine);
         }else{
             return canMine(tile);
         }
@@ -216,15 +211,9 @@ public class Drill extends Block{
         oreCount.clear();
         itemArray.clear();
 
-        for(Tile other : tile.getLinkedTilesAs(this, tempTiles)){
-            if(canMine(other)){
-                oreCount.increment(getDrop(other), 0, 1);
-            }
-        }
+        tile.getLinkedTilesAs(this, tempTiles).each(other -> canMine(other), other -> oreCount.increment(getDrop(other), 0, 1));
 
-        for(Item item : oreCount.keys()){
-            itemArray.add(item);
-        }
+        itemArray.addAll(oreCount.keys());
 
         itemArray.sort((item1, item2) -> {
             int type = Boolean.compare(!item1.lowPriority, !item2.lowPriority);

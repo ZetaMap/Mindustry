@@ -23,9 +23,7 @@ public class SaveIO{
     public static final Seq<SaveVersion> versionArray = Seq.with(new Save1(), new Save2(), new Save3(), new Save4(), new Save5(), new Save6(), new Save7(), new Save8(), new Save9(), new Save10(), new Save11(), new Save12(), new Save13());
 
     static{
-        for(SaveVersion version : versionArray){
-            versions.put(version.version, version);
-        }
+        versionArray.each(version -> versions.put(version.version, version));
     }
 
     public static SaveVersion getSaveWriter(){

@@ -34,9 +34,7 @@ public class DataEmojiLoader{
     public void unload(){
         if(loadedNames.isEmpty()) return;
 
-        for(String s : loadedNames){
-            Fonts.unregisterIcon(s);
-        }
+        loadedNames.each(s -> Fonts.unregisterIcon(s));
         loadedNames.clear();
     }
 }

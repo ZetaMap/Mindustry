@@ -42,9 +42,7 @@ public class RailBulletType extends BulletType{
             return;
         }
 
-        if(b.damage > 0){
-            pierceEffect.at(x, y, b.rotation());
-        }
+        pierceEffect.at(x, y, b.rotation());
 
         //subtract health from each consecutive pierce
         b.damage -= Math.min(b.damage, sub);

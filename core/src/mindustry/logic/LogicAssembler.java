@@ -31,7 +31,7 @@ public class LogicAssembler{
 
         asm.privileged = privileged;
 
-        asm.instructions = st.map(l -> l.build(asm)).retainAll(l -> l != null).toArray(LogicInstruction.class);
+        asm.instructions = st.map(l -> l.build(asm)).retainAll(Structs::notNull).toArray(LogicInstruction.class);
         return asm;
     }
 

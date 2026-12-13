@@ -24,6 +24,7 @@ import static mindustry.Vars.*;
 
 public class WallCrafter extends Block{
     static int idx = 0;
+    private static final Point2 sidePos = new Point2();
 
     public @Load("@-top") TextureRegion topRegion;
     public @Load("@-rotator-bottom") TextureRegion rotatorBottomRegion;
@@ -138,29 +139,10 @@ public class WallCrafter extends Block{
 
     float getEfficiency(int tx, int ty, int rotation, @Nullable Cons<Tile> ctile, @Nullable Intc2 cpos){
         float eff = 0f;
-        int cornerX = tx - (size-1)/2, cornerY = ty - (size-1)/2, s = size;
 
         for(int i = 0; i < size; i++){
-            int rx = 0, ry = 0;
-
-            switch(rotation){
-                case 0 -> {
-                    rx = cornerX + s;
-                    ry = cornerY + i;
-                }
-                case 1 -> {
-                    rx = cornerX + i;
-                    ry = cornerY + s;
-                }
-                case 2 -> {
-                    rx = cornerX - 1;
-                    ry = cornerY + i;
-                }
-                case 3 -> {
-                    rx = cornerX + i;
-                    ry = cornerY - 1;
-                }
-            }
+            nearbySide(tx, ty, rotation, i, sidePos);
+            int rx = sidePos.x, ry = sidePos.y;
 
             if(cpos != null){
                 cpos.get(rx, ry);

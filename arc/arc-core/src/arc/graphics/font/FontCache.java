@@ -56,9 +56,7 @@ public class FontCache{
         if(font.regions.size == 0)
             throw new IllegalArgumentException("The specified font must contain at least one texture page.");
 
-        for(TextureRegion region : font.regions){
-            pageTextures.addUnique(region.texture);
-        }
+        font.regions.each(region -> pageTextures.addUnique(region.texture));
 
         int pageCount = pageTextures.size;
         pageVertices = new float[pageCount][];

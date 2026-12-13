@@ -284,14 +284,7 @@ public class GameService{
         });
 
         Events.on(TurnEvent.class, e -> {
-            int total = 0;
-            for(var planet : content.planets()){
-                for(var sector : planet.sectors){
-                    if(sector.hasBase()){
-                        total += sector.items().total;
-                    }
-                }
-            }
+            int total = content.planets().sum(planet -> planet.sectors.sum(sector -> sector.hasBase() ? sector.items().total : 0));
 
             SStat.totalCampaignItems.max(total);
         });

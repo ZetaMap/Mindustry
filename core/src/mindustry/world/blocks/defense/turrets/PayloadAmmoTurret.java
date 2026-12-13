@@ -3,6 +3,7 @@ package mindustry.world.blocks.defense.turrets;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.entities.bullet.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -44,9 +45,7 @@ public class PayloadAmmoTurret extends Turret{
 
     /** Makes copies of all bullets and limits their range. */
     public void limitRange(float margin){
-        for(var entry : ammoTypes.copy().entries()){
-            entry.value.lifetime = (range + margin) / entry.value.speed;
-        }
+        Structs.each(ammoTypes.copy().entries(), entry -> entry.value.lifetime = (range + margin) / entry.value.speed);
     }
 
     @Override

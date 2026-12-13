@@ -12,13 +12,6 @@ public class SeqNode extends ListNode{
         seq = (Seq<Object>)value;
     }
 
-    void snapshot(){
-        context.record(seq, null, () -> {
-            Seq<Object> copy = seq.copy();
-            return () -> seq.set(copy);
-        });
-    }
-
     @Override
     protected int size(){
         return seq.size;
@@ -31,7 +24,7 @@ public class SeqNode extends ListNode{
 
     @Override
     protected void append(Seq<Object> values){
-        snapshot();
+        context.snapshot(seq);
         seq.addAll(values);
     }
 
@@ -42,7 +35,7 @@ public class SeqNode extends ListNode{
 
     @Override
     protected void put(Integer key, @Nullable Object value){
-        snapshot();
+        context.snapshot(seq);
         seq.set(key, value);
     }
 }

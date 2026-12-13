@@ -238,7 +238,7 @@ public class Settings{
             throw new RuntimeException("Error writing preferences: " + file, e);
         }
 
-        if(Time.timeSinceMillis(lastBackupTime) > minBackupIntervalMs){
+        if(Time.sinceMillis(lastBackupTime) > minBackupIntervalMs){
             lastBackupTime = Time.millis();
 
             executor.submit(() -> {
@@ -309,7 +309,8 @@ public class Settings{
     }
 
     public synchronized Object get(String name, Object def){
-        return values.containsKey(name) ? values.get(name) : def;
+        Object value = values.get(name);
+        return value == null ? def : value;
     }
 
     public boolean isModified(){
@@ -410,9 +411,7 @@ public class Settings{
     }
 
     public void putAll(ObjectMap<String, Object> map){
-        for(Entry<String, Object> entry : map.entries()){
-            put(entry.key, entry.value);
-        }
+        map.each(this::put);
     }
 
     /** Toggles a boolean value. */

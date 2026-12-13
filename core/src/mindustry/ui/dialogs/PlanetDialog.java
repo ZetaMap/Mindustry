@@ -653,11 +653,7 @@ public class PlanetDialog extends BaseDialog implements PlanetInterfaceRenderer{
                                     hovered.generateEnemyBase = !hovered.generateEnemyBase;
                                 }else{
                                     selectDialog.show(state.planet, result -> {
-                                        for(var other : state.planet.sectors){
-                                            if(other.preset == result){
-                                                other.preset = null;
-                                            }
-                                        }
+                                        state.planet.sectors.each(other -> other.preset == result, other -> other.preset = null);
                                         hovered.preset = result;
                                     });
                                 }
@@ -1077,8 +1073,7 @@ public class PlanetDialog extends BaseDialog implements PlanetInterfaceRenderer{
             if(sector.save != null && sector.info.resources.any()){
                 c.add("@sectors.resources").left().row();
                 c.table(t -> {
-                    for(UnlockableContent uc : sector.info.resources){
-                        if(uc == null) continue;
+                    for(UnlockableContent uc : Structs.selectView(sector.info.resources, Structs::notNull)){
                         t.image(uc.uiIcon).scaling(Scaling.fit).padRight(3).size(iconSmall);
                     }
                 }).padLeft(10f).left().row();
@@ -1153,9 +1148,7 @@ public class PlanetDialog extends BaseDialog implements PlanetInterfaceRenderer{
                 //after dialog is hidden
                 Time.runTask(7f, () -> {
                     //force game over in a more dramatic fashion
-                    for(var core : player.team().cores().copy()){
-                        core.kill();
-                    }
+                    player.team().cores().copy().each(core -> core.kill());
                 });
             }else{
                 sector.info.items.clear();

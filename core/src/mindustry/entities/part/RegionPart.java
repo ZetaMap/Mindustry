@@ -65,11 +65,7 @@ public class RegionPart extends DrawPart{
 
     @Override
     public void draw(PartParams params){
-        float z = Draw.z();
-        if(layer > 0) Draw.z(layer);
-        //TODO 'under' should not be special cased like this...
-        if(under && turretShading) Draw.z(z - 0.0001f);
-        Draw.z(Draw.z() + layerOffset);
+        float z = applyLayer(layer, layerOffset);
 
         float prevZ = Draw.z();
         float prog = progress.getClamp(params, clampProgress), sclProg = growProgress.getClamp(params, clampProgress);
@@ -122,11 +118,7 @@ public class RegionPart extends DrawPart{
             }
 
             if(drawRegion && region.found()){
-                if(color != null && colorTo != null){
-                    Draw.color(color, colorTo, prog);
-                }else if(color != null){
-                    Draw.color(color);
-                }
+                applyColor(color, colorTo, prog);
 
                 if(mixColor != null && mixColorTo != null){
                     Draw.mixcol(mixColor, mixColorTo, prog);
@@ -215,8 +207,6 @@ public class RegionPart extends DrawPart{
         if(outline && drawRegion){
             out.addAll(regions);
         }
-        for(var child : children){
-            child.getOutlines(out);
-        }
+        children.each(child -> child.getOutlines(out));
     }
 }

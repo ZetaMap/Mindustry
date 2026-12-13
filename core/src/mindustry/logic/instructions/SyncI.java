@@ -21,7 +21,7 @@ public class SyncI implements LogicInstruction{
 
     @Override
     public void run(LogicExecutor exec){
-        if(!variable.constant && Time.timeSinceMillis(variable.syncTime) > syncInterval && exec.build != null){
+        if(!variable.constant && Time.sinceMillis(variable.syncTime) > syncInterval && exec.build != null){
             variable.syncTime = Time.millis();
             Call.syncVariable(exec.build, variable.id, variable.isobj ? variable.objval : variable.numval);
         }

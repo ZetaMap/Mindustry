@@ -133,9 +133,7 @@ public abstract class SaveVersion extends SaveFileReader{
         }
 
         //flush tech node progress
-        for(TechNode node : TechTree.all){
-            node.save();
-        }
+        TechTree.all.each(TechNode::save);
 
         StringMap result = new StringMap();
         if(tags != null) result.putAll(tags);
@@ -687,12 +685,7 @@ public abstract class SaveVersion extends SaveFileReader{
     public void writeContentHeader(DataOutput stream) throws IOException{
         Seq<Content>[] map = content.getContentMap();
 
-        int mappable = 0;
-        for(Seq<Content> arr : map){
-            if(arr.size > 0 && arr.first() instanceof MappableContent){
-                mappable++;
-            }
-        }
+        int mappable = Structs.count(map, arr -> arr.size > 0 && arr.first() instanceof MappableContent);
 
         stream.writeByte(mappable);
         for(Seq<Content> arr : map){

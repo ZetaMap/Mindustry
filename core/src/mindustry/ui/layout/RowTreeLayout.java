@@ -1,6 +1,7 @@
 package mindustry.ui.layout;
 
 import arc.struct.*;
+import arc.util.*;
 
 public class RowTreeLayout implements TreeLayout{
 
@@ -29,8 +30,6 @@ public class RowTreeLayout implements TreeLayout{
         node.x = size * nexts.get(depth);
         node.y = size * depth;
         nexts.incr(depth, 1);
-        for(TreeNode child : node.children){
-            layout(child, depth + 1, nexts);
-        }
+        Structs.each(child -> layout(child, depth + 1, nexts), node.children);
     }
 }

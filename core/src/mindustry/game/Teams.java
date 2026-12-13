@@ -86,9 +86,7 @@ public class Teams{
     public void eachEnemyCore(Team team, Cons<Building> ret){
         for(TeamData data : active){
             if(team != data.team){
-                for(Building tile : data.cores){
-                    ret.get(tile);
-                }
+                data.cores.each(tile -> ret.get(tile));
             }
         }
     }
@@ -263,11 +261,7 @@ public class Teams{
         for(TeamData data : active){
             Seq<Team> enemies = new Seq<>();
 
-            for(TeamData other : active){
-                if(data.team != other.team){
-                    enemies.add(other.team);
-                }
-            }
+            active.each(other -> data.team != other.team, other -> enemies.add(other.team));
 
             data.coreEnemies = enemies.toArray(Team.class);
         }
@@ -380,11 +374,7 @@ public class Teams{
                 buildingTree.intersect(x - range, y - range, range * 2f, range * 2f, builds);
             }
 
-            for(var build : builds){
-                if(!build.block.privileged && build.within(x, y, range) && !cores.contains(c -> c.within(build, range))){
-                    scheduleDerelict(build);
-                }
-            }
+            builds.each(build -> !build.block.privileged && build.within(x, y, range) && !cores.contains(c -> c.within(build, range)), build -> scheduleDerelict(build));
             finishScheduleDerelict();
 
             //do block replacements in a radius

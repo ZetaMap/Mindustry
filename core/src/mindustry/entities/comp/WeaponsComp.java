@@ -20,9 +20,7 @@ abstract class WeaponsComp implements Teamc, Posc, Rotc, Velc, Statusc{
     boolean isShooting;
 
     void setWeaponRotation(float rotation){
-        for(WeaponMount mount : mounts){
-            mount.rotation = rotation;
-        }
+        Structs.each(mount -> mount.rotation = rotation, mounts);
     }
 
     void setupWeapons(UnitType def){

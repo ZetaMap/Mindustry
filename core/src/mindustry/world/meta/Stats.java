@@ -128,9 +128,7 @@ public class Stats{
         //sort stats by index if they've been modified
         if(dirty){
             map.orderedKeys().sort();
-            for(var entry : map.entries()){
-                entry.value.orderedKeys().sort();
-            }
+            Structs.each(map.entries(), entry -> entry.value.orderedKeys().sort());
 
             dirty = false;
         }

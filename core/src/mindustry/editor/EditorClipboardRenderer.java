@@ -123,16 +123,12 @@ public class EditorClipboardRenderer implements Disposable{
 
         shader.bind();
         shader.setUniformMatrix4("u_projTrans", Tmp.m1.set(camMat).translate(worldX - pad, worldY - pad).scale(packW, packH));
-        for(EditorSpriteCache cache : caches){
-            cache.render(shader);
-        }
+        caches.each(cache -> cache.render(shader));
     }
 
     @Override
     public void dispose(){
-        for(EditorSpriteCache cache : caches){
-            cache.dispose();
-        }
+        caches.each(EditorSpriteCache::dispose);
         caches.clear();
 
         if(current != null){

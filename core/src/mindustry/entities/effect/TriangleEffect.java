@@ -51,21 +51,19 @@ public class TriangleEffect extends Effect{
     public void render(EffectContainer e){
         float realRotation = (useRotation ? (flippable ? Math.abs(e.rotation) : e.rotation) : baseRotation);
         int flip = flippable ? -Mathf.sign(e.rotation) : 1;
-        float rawfin = e.fin();
+        float fin = Mathf.clamp(e.fin());
         float colFin = e.fin(interp);
-        float width = widthInterp.apply(widthFrom, widthTo, Mathf.curve(rawfin, 0, 1f));
-        float height = heightInterp.apply(heightFrom, heightTo, Mathf.curve(rawfin, 0, 1f));
-        float lightOpac = colorInterp.apply(lightOpacityFrom, lightOpacityTo, Mathf.curve(rawfin, 0, 1f));
+        float width = widthInterp.apply(widthFrom, widthTo, fin);
+        float height = heightInterp.apply(heightFrom, heightTo, fin);
+        float lightOpac = colorInterp.apply(lightOpacityFrom, lightOpacityTo, fin);
 
-        float cx = interp.apply(startX, endX, Mathf.curve(rawfin, 0, 1f));
-        float cy = interp.apply(startY, endY, Mathf.curve(rawfin, 0, 1f));
-        Vec2 pos = new Vec2(cx, cy);
-        pos.rotate(realRotation);
+        Tmp.v1.set(interp.apply(startX, endX, fin), interp.apply(startY, endY, fin)).rotate(realRotation);
+        float x = Tmp.v1.x + e.x, y = Tmp.v1.y + e.y;
 
         Draw.color(colorFrom, colorTo, colFin);
         Color lightColor = this.lightColor == null ? Draw.getColor() : this.lightColor;
 
-        Drawf.tri(pos.x + e.x, pos.y + e.y, width, height, realRotation + offset + e.time * spin);
-        Drawf.light(pos.x + e.x, pos.y + e.y, lightScl, lightColor, lightOpac * Draw.getColorAlpha());
+        Drawf.tri(x, y, width, height, realRotation + offset + e.time * spin);
+        Drawf.light(x, y, lightScl, lightColor, lightOpac * Draw.getColorAlpha());
     }
 }

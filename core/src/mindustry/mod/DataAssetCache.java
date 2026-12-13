@@ -13,9 +13,7 @@ public class DataAssetCache{
 
     public void load(){
         //TODO: is this necessary? you could just resolve the file on the filesystem instead...
-        for(Fi file : Vars.assetCacheDirectory.list()){
-            hashToFile.put(file.name(), file);
-        }
+        Structs.each(file -> hashToFile.put(file.name(), file), Vars.assetCacheDirectory.list());
     }
 
     public synchronized void addOverride(String hash, Fi source){

@@ -62,11 +62,7 @@ public abstract class PlanetGenerator extends BasicGenerator implements HexMeshe
             tmpItems.clear();
 
             var rules = destination.preset.generator.map.rules();
-            for(var stack : rules.loadout){
-                if(stack.item.isOnPlanet(destination.planet)){
-                    tmpItems.add(stack.item, stack.amount);
-                }
-            }
+            rules.loadout.each(stack -> stack.item.isOnPlanet(destination.planet), stack -> tmpItems.add(stack.item, stack.amount));
 
             //currently played (selected) sector has all the resources
             if(selected != null && selected.planet == destination.planet && selected.hasBase() && selected.items().has(tmpItems) && !selected.isAttacked()){

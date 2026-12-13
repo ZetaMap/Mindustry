@@ -301,25 +301,17 @@ public class Logic implements ApplicationListener{
 
         //add starting items
         if(!state.isCampaign() || !state.rules.sector.planet.allowLaunchLoadout || (state.rules.sector.preset != null && state.rules.sector.preset.addStartingItems)){
-            for(TeamData team : state.teams.getActive()){
-                if(team.hasCore()){
-                    CoreBuild entity = team.core();
-                    entity.items.clear();
+            state.teams.getActive().each(TeamData::hasCore, team -> {
+                CoreBuild entity = team.core();
+                entity.items.clear();
 
-                    for(ItemStack stack : state.rules.loadout){
-                        //make sure to cap storage
-                        entity.items.add(stack.item, Math.min(stack.amount, entity.storageCapacity - entity.items.get(stack.item)));
-                    }
-                }
-            }
+                //make sure to cap storage
+                state.rules.loadout.each(stack -> entity.items.add(stack.item, Math.min(stack.amount, entity.storageCapacity - entity.items.get(stack.item))));
+            });
         }
 
         //heal all cores on game start
-        for(TeamData team : state.teams.getActive()){
-            for(var entity : team.cores){
-                entity.heal();
-            }
-        }
+        state.teams.getActive().each(team -> team.cores.each(Building::heal));
     }
 
     public void reset(){
@@ -615,9 +607,6 @@ public class Logic implements ApplicationListener{
 
                 if(state.isCampaign()){
                     state.rules.sector.info.update();
-                }
-
-                if(state.isCampaign()){
                     universe.update();
                 }
                 updateTime();

@@ -1,8 +1,10 @@
 package mindustry.entities.part;
 
+import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.*;
 
 public abstract class DrawPart{
@@ -20,6 +22,28 @@ public abstract class DrawPart{
     public abstract void draw(PartParams params);
     public void load(String name){}
     public void getOutlines(Seq<TextureRegion> out){}
+
+    /** Moves the drawing to the layer of this part. @return the previous layer, to restore once drawn. */
+    protected float applyLayer(float layer, float layerOffset){
+        float z = Draw.z();
+        if(layer > 0) Draw.z(layer);
+        //TODO 'under' should not be special cased like this...
+        if(under && turretShading) Draw.z(z - 0.0001f);
+        Draw.z(Draw.z() + layerOffset);
+        return z;
+    }
+
+    protected void applyColor(@Nullable Color color, @Nullable Color colorTo, float progress){
+        if(color != null && colorTo != null){
+            Draw.color(color, colorTo, progress);
+        }else if(color != null){
+            Draw.color(color);
+        }
+    }
+
+    protected float lerpTo(float from, float to, float progress){
+        return to < 0 ? from : Mathf.lerp(from, to, progress);
+    }
 
     /** Parameters for drawing a part in draw(). */
     public static class PartParams{

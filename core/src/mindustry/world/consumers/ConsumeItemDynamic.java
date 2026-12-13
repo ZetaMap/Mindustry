@@ -2,6 +2,7 @@ package mindustry.world.consumers;
 
 import arc.func.*;
 import arc.scene.ui.layout.*;
+import arc.util.*;
 import mindustry.gen.*;
 import mindustry.type.*;
 import mindustry.ui.*;
@@ -51,9 +52,7 @@ public class ConsumeItemDynamic extends Consume{
 
     @Override
     public void trigger(Building build){
-        for(ItemStack stack : items.get(build)){
-            build.items.remove(stack.item, Math.round(stack.amount * multiplier.get(build)));
-        }
+        Structs.each(stack -> build.items.remove(stack.item, Math.round(stack.amount * multiplier.get(build))), items.get(build));
     }
 
     @Override

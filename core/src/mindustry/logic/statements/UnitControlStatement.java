@@ -21,10 +21,9 @@ public class UnitControlStatement extends LogicStatement{
 
         table.button(b -> {
             b.label(() -> bundle(type));
-            b.clicked(() -> showSelect(b, Structs.filter(LogicUnitControl.class, LogicUnitControl.all, t ->
-            t == LogicUnitControl.build ? state.rules.logicUnitBuild :
-            t == LogicUnitControl.deconstruct ? state.rules.logicUnitDeconstruct :
-            true
+            b.clicked(() -> showSelect(b, Structs.filter(LogicUnitControl.all, t ->
+            t == LogicUnitControl.build ? !state.rules.logicUnitBuild :
+            t == LogicUnitControl.deconstruct && !state.rules.logicUnitDeconstruct
             ), type, t -> {
                 type = t;
                 build(table);

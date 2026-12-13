@@ -231,9 +231,7 @@ public class MapEditorDialog extends Dialog implements Disposable{
                                     }
                                 }
                                 Vars.logic.updateTime();
-                                for(var build : builds){
-                                    build.update();
-                                }
+                                builds.each(build -> build.update());
                                 state.entities.powerGraph.update();
                                 state.entities.bullet.update(); //needed for mass drivers...
                             }
@@ -347,11 +345,7 @@ public class MapEditorDialog extends Dialog implements Disposable{
             state.endMapLoad();
             player.clearUnit();
 
-            for(var unit : state.entities.unit){
-                if(unit.spawnedByCore){
-                    unit.remove();
-                }
-            }
+            state.entities.unit.each(unit -> unit.spawnedByCore, unit -> unit.remove());
 
             state.entities.weather.clear();
             logic.play();

@@ -122,9 +122,7 @@ public class ForceProjector extends Block{
             stats.add(Stat.booster, (table) -> {
                 table.row();
                 table.table(c -> {
-                    for(Liquid liquid : content.liquids()){
-                        if(!consumesLiquid(liquid)) continue;
-
+                    for(Liquid liquid : Structs.selectView(content.liquids(), liquid -> consumesLiquid(liquid))){
                         c.table(Styles.grayPanel, b -> {
                             b.image(liquid.uiIcon).size(40).pad(10f).left().scaling(Scaling.fit).with(i -> StatValues.withTooltip(i, liquid, false));
                             b.table(info -> {

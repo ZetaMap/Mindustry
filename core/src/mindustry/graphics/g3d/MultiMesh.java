@@ -1,6 +1,7 @@
 package mindustry.graphics.g3d;
 
 import arc.math.*;
+import arc.util.*;
 
 public class MultiMesh implements GenericMesh{
     GenericMesh[] meshes;
@@ -11,15 +12,11 @@ public class MultiMesh implements GenericMesh{
 
     @Override
     public void render(PlanetParams params, Mat3D projection, Mat3D transform){
-        for(var v : meshes){
-            v.render(params, projection, transform);
-        }
+        Structs.each(v -> v.render(params, projection, transform), meshes);
     }
 
     @Override
     public void dispose(){
-        for(var mesh : meshes){
-            mesh.dispose();
-        }
+        Structs.each(mesh -> mesh.dispose(), meshes);
     }
 }

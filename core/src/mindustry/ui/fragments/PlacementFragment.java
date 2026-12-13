@@ -208,7 +208,7 @@ public class PlacementFragment{
                             break;
                         }
                     }
-                }else if(blockSelectEnd || Time.timeSinceMillis(blockSelectSeqMillis) > 400){ //1st number of combo, select category
+                }else if(blockSelectEnd || Time.sinceMillis(blockSelectSeqMillis) > 400){ //1st number of combo, select category
                     //select only visible categories
                     if(!getUnlockedByCategory(Category.all[i]).isEmpty()){
                         currentCategory = Category.all[i];
@@ -291,8 +291,7 @@ public class PlacementFragment{
                     ButtonGroup<ImageButton> group = new ButtonGroup<>();
                     group.setMinCheckCount(0);
 
-                    for(Block block : getUnlockedByCategory(currentCategory)){
-                        if(!unlocked(block)) continue;
+                    for(Block block : Structs.selectView(getUnlockedByCategory(currentCategory), block -> unlocked(block))){
                         if(index++ % rowWidth == 0){
                             blockTable.row();
                         }
@@ -638,13 +637,9 @@ public class PlacementFragment{
                                     stancesOut.clear();
                                     unit.type.getUnitStances(unit, stancesOut);
 
-                                    for(var stance : stancesOut){
-                                        availableStances.set(stance.id);
-                                    }
+                                    stancesOut.each(stance -> availableStances.set(stance.id));
 
-                                    for(var command : unit.type.commands){
-                                        availableCommands.set(command.id);
-                                    }
+                                    unit.type.commands.each(command -> availableCommands.set(command.id));
                                 }
 
                                 if(!usedCommands.equals(availableCommands) || !usedStances.equals(availableStances) || !prevActiveTypes.equals(activeTypes)){

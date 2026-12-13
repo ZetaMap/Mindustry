@@ -217,7 +217,7 @@ public class MapImagesView implements AssetView{
         for(var image : getImages()){
             //showing generated images is confusing, so don't.
             if(image.isGenerated()) continue;
-            if(diag.searchString != null && !image.path.toLowerCase().contains(diag.searchString)) continue;
+            if(!diag.matchesSearch(image.path)) continue;
 
             TextureRegion region = Core.atlas.find(regionPrefix + image.name, "nomap");
             boolean found = Core.atlas.has(regionPrefix + image.name);

@@ -93,8 +93,7 @@ public class SpawnGroup implements JsonSerializable, Cloneable{
 
         //load up spawn payloads
         if(payloads != null && unit instanceof Payloadc pay){
-            for(var type : payloads){
-                if(type == null) continue;
+            for(var type : Structs.selectView(payloads, Structs::notNull)){
                 Unit payload = type.create(unit.team);
                 pay.pickup(payload);
             }

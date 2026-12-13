@@ -175,7 +175,7 @@ public class SoundControl{
                     if(current == null){
                         playRandom();
                     }
-                }else if(Time.timeSinceMillis(lastPlayed) > 1000 * musicInterval / 60f){
+                }else if(Time.sinceMillis(lastPlayed) > 1000 * musicInterval / 60f){
                     //chance to play it per interval
                     if(Mathf.chance(musicChance)){
                         lastPlayed = Time.millis();
@@ -543,11 +543,8 @@ public class SoundControl{
             //copy built-up data to output buffer
             synchronized(outputData){
                 outputData.size = 0;
-                for(var data : localData){
-
-                    //this allocates, which is bad, but it only happens at 20fps with a few audio types at most
-                    outputData.add(data.clone());
-                }
+                //this allocates, which is bad, but it only happens at 20fps with a few audio types at most
+                localData.each(data -> outputData.add(data.clone()));
             }
 
             //reset data for next iteration
@@ -572,7 +569,7 @@ public class SoundControl{
                         doLoop();
                     }
 
-                    long elapsed = Time.timeSinceNanos(nanos);
+                    long elapsed = Time.sinceNanos(nanos);
                     if(elapsed < targetNanos){
                         long remaining = targetNanos - elapsed;
                         Thread.sleep(remaining / Time.nanosPerMilli, (int)(remaining % Time.nanosPerMilli));

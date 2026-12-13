@@ -1,6 +1,7 @@
 package mindustry.io;
 
 import arc.files.*;
+import arc.func.*;
 import arc.graphics.*;
 import arc.math.geom.*;
 import arc.util.*;
@@ -33,7 +34,7 @@ public class JsonIO{
         }
 
         @Override
-        protected String convertToString(Object object, Class knownType){
+        public String convertToString(Object object, Class knownType){
             if(object instanceof MappableContent c) return c.name;
             return super.convertToString(object, knownType);
         }
@@ -171,31 +172,16 @@ public class JsonIO{
             }
         });
 
-        json.setSerializer(SectorPreset.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, SectorPreset object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public SectorPreset read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                return Vars.content.getByName(ContentType.sector, jsonData.asString());
-            }
-        });
-
-        json.setSerializer(Liquid.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, Liquid object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public Liquid read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                if(jsonData.asString() == null) return Liquids.water;
-                Liquid i = Vars.content.getByName(ContentType.liquid, jsonData.asString());
-                return i == null ? Liquids.water : i;
-            }
-        });
+        json.setSerializer(SectorPreset.class, contentSerializer(ContentType.sector, name -> null));
+        json.setSerializer(Liquid.class, contentSerializer(ContentType.liquid, name -> Liquids.water));
+        json.setSerializer(Item.class, contentSerializer(ContentType.item, name -> Items.copper));
+        json.setSerializer(Block.class, contentSerializer(ContentType.block, name -> {
+            Block block = name == null ? null : Vars.content.getByName(ContentType.block, SaveVersion.fallback.get(name, ""));
+            return block == null ? Blocks.air : block;
+        }));
+        json.setSerializer(Planet.class, contentSerializer(ContentType.planet, name -> name == null ? null : Planets.serpulo));
+        json.setSerializer(Weather.class, contentSerializer(ContentType.weather, name -> null));
+        json.setSerializer(UnitType.class, contentSerializer(ContentType.unit, name -> UnitTypes.dagger));
 
         json.setSerializer(Attribute.class, new JsonSerializer<>(){
             @Override
@@ -209,20 +195,6 @@ public class JsonIO{
             }
         });
 
-        json.setSerializer(Item.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, Item object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public Item read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                if(jsonData.asString() == null) return Items.copper;
-                Item i = Vars.content.getByName(ContentType.item, jsonData.asString());
-                return i == null ? Items.copper : i;
-            }
-        });
-
         json.setSerializer(Team.class, new JsonSerializer<>(){
             @Override
             public void write(Json json, JsonWriter writer, Team object, Class knownType, Class elementType, Class keyType){
@@ -232,62 +204,6 @@ public class JsonIO{
             @Override
             public Team read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
                 return Team.get(jsonData.asInt());
-            }
-        });
-
-        json.setSerializer(Block.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, Block object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public Block read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                Block block = Vars.content.getByName(ContentType.block, jsonData.asString());
-                if(block == null) block = Vars.content.getByName(ContentType.block, SaveVersion.fallback.get(jsonData.asString(), ""));
-                return block == null ? Blocks.air : block;
-            }
-        });
-
-        json.setSerializer(Planet.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, Planet object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public Planet read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                if(jsonData.asString() == null){
-                    return null;
-                }
-                Planet block = Vars.content.getByName(ContentType.planet, jsonData.asString());
-                return block == null ? Planets.serpulo : block;
-            }
-        });
-
-        json.setSerializer(Weather.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, Weather object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public Weather read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                return Vars.content.getByName(ContentType.weather, jsonData.asString());
-            }
-        });
-
-        json.setSerializer(UnitType.class, new JsonSerializer<>(){
-            @Override
-            public void write(Json json, JsonWriter writer, UnitType object, Class knownType, Class elementType, Class keyType){
-                json.writeValue(writer, object.name);
-            }
-
-            @Override
-            public UnitType read(Json json, Jval jsonData, Class type, Class elementType, Class keyType){
-                if(jsonData.asString() == null) return UnitTypes.dagger;
-                UnitType u = Vars.content.getByName(ContentType.unit, jsonData.asString());
-                return u == null ? UnitTypes.dagger : u;
             }
         });
 
@@ -330,9 +246,7 @@ public class JsonIO{
                     json.writeFields(writer, obj);
 
                     writer.writeArrayStart("parents");
-                    for(var parent : obj.parents){
-                        json.writeValue(writer, exec.all.indexOf(parent));
-                    }
+                    obj.parents.each(parent -> json.writeValue(writer, exec.all.indexOf(parent)));
 
                     writer.writeArrayEnd();
 
@@ -387,6 +301,23 @@ public class JsonIO{
             var i = filter.get();
             json.addClassTag(Strings.camelize(i.getClass().getSimpleName().replace("Filter", "")), i.getClass());
         }
+    }
+
+    /** Content written by its name, with a fallback when the name is null or unknown. */
+    static <T extends MappableContent> JsonSerializer<T> contentSerializer(ContentType type, Func<String, T> fallback){
+        return new JsonSerializer<T>(){
+            @Override
+            public void write(Json json, JsonWriter writer, T object, Class knownType, Class elementType, Class keyType){
+                json.writeValue(writer, object.name);
+            }
+
+            @Override
+            public T read(Json json, Jval jsonData, Class t, Class elementType, Class keyType){
+                String name = jsonData.asString();
+                T content = name == null ? null : Vars.content.getByName(type, name);
+                return content != null ? content : fallback.get(name);
+            }
+        };
     }
 
     /** Parses an {@link Environments} from an array of env names. Legacy int bitmasks are only accepted if legacyNumbers is true. */

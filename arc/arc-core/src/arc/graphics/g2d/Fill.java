@@ -20,44 +20,8 @@ public class Fill{
 
     public static void quad(float x1, float y1, float c1, float x2, float y2, float c2, float x3, float y3, float c3, float x4, float y4, float c4){
         TextureRegion region = atlas.white();
-        float mcolor = Core.batch.getPackedMixColor();
-        float u = region.u;
-        float v = region.v;
-        float depth = region.getDepth();
-
-        vertices[0]  = x1;
-        vertices[1]  = y1;
-        vertices[2]  = u;
-        vertices[3]  = v;
-        vertices[4]  = depth;
-        vertices[5]  = c1;
-        vertices[6]  = mcolor;
-
-        vertices[7]  = x2;
-        vertices[8]  = y2;
-        vertices[9]  = u;
-        vertices[10] = v;
-        vertices[11] = depth;
-        vertices[12] = c2;
-        vertices[13] = mcolor;
-
-        vertices[14] = x3;
-        vertices[15] = y3;
-        vertices[16] = u;
-        vertices[17] = v;
-        vertices[18] = depth;
-        vertices[19] = c3;
-        vertices[20] = mcolor;
-
-        vertices[21] = x4;
-        vertices[22] = y4;
-        vertices[23] = u;
-        vertices[24] = v;
-        vertices[25] = depth;
-        vertices[26] = c4;
-        vertices[27] = mcolor;
-
-        Draw.vert(region.texture, vertices, 0, vertices.length);
+        float u = region.u, v = region.v;
+        quad(region.texture, x1, y1, c1, u, v, x2, y2, c2, u, v, x3, y3, c3, u, v, x4, y4, c4, u, v);
     }
 
     public static void quad(TextureRegion region, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4){
@@ -233,7 +197,8 @@ public class Fill{
     }
 
     public static void poly(Polygon p){
-        poly(p.getTransformedVertices(), p.getTransformedVertices().length);
+        float[] vertices = p.getTransformedVertices();
+        poly(vertices, vertices.length);
     }
 
     public static void poly(FloatSeq vertices){

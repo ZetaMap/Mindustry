@@ -53,9 +53,7 @@ public class BaseBuilderAI{
         //fill cores.
         if(data.team.cores().size > 0){
             var core = data.team.cores().first();
-            for(Item item : content.items()){
-                core.items.set(item, core.getMaximumAccepted(item));
-            }
+            content.items().each(item -> core.items.set(item, core.getMaximumAccepted(item)));
         }
 
         if(data.team.rules().aiCoreSpawn && timer.get(timerSpawn, 60 * 6f) && data.hasCore()){
@@ -120,9 +118,7 @@ public class BaseBuilderAI{
                         }
 
                         calcPath.add(calcTile.pos());
-                        for(Point2 p : Geometry.d8){
-                            calcPath.add(Point2.pack(p.x + calcTile.x, p.y + calcTile.y));
-                        }
+                        Structs.each(p -> calcPath.add(Point2.pack(p.x + calcTile.x, p.y + calcTile.y)), Geometry.d8);
 
                         //found the end.
                         if(calcTile.build instanceof CoreBuild b && b.team != data.team){
@@ -257,9 +253,7 @@ public class BaseBuilderAI{
         }
 
         //queue it
-        for(Stile tile : result.tiles){
-            data.plans.add(new BlockPlan(cx + tile.x, cy + tile.y, tile.rotation, tile.block, tile.config));
-        }
+        result.tiles.each(tile -> data.plans.add(new BlockPlan(cx + tile.x, cy + tile.y, tile.rotation, tile.block, tile.config)));
 
         return true;
     }

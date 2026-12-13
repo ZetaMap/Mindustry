@@ -3,6 +3,7 @@ package mindustry.type;
 import arc.struct.*;
 import arc.util.serialization.*;
 import arc.util.serialization.Json.*;
+import arc.util.*;
 
 import java.util.*;
 
@@ -13,9 +14,7 @@ public class MapLocales extends ObjectMap<String, StringMap> implements JsonSeri
 
     @Override
     public void write(Json json, JsonWriter writer){
-        for(var entry : entries()){
-            json.writeValue(writer, entry.key, entry.value, StringMap.class, String.class);
-        }
+        Structs.each(entries(), entry -> json.writeValue(writer, entry.key, entry.value, StringMap.class, String.class));
     }
 
     @Override
@@ -23,9 +22,7 @@ public class MapLocales extends ObjectMap<String, StringMap> implements JsonSeri
         for(var entry : jsonData.asObject()){
             StringMap map = new StringMap();
 
-            for(var innerEntry : entry.value.asObject()){
-                map.put(innerEntry.key, innerEntry.value.asString());
-            }
+            entry.value.asObject().each((key, value) -> map.put(key, value.asString()));
 
             put(entry.key, map);
         }

@@ -55,15 +55,11 @@ public class PerformanceFragment{
 
                 float fscl = 1f;
                 i.defaults().left();
-                for(PerfCounter counter : displayedCounters){
-                    i.label(() -> counter.name() + ": " + Strings.fixed(counter.valueMs(), 1)).style(Styles.outlineLabel).color(color(counter)).with(l -> l.setFontScale(fscl)).row();
-                }
+                Structs.each(counter -> i.label(() -> counter.name() + ": " + Strings.fixed(counter.valueMs(), 1)).style(Styles.outlineLabel).color(color(counter)).with(l -> l.setFontScale(fscl)).row(), displayedCounters);
 
                 i.add().height(30f).row();
 
-                for(PerfCounter counter : all){
-                    if(Structs.contains(displayedCounters, counter)) continue;
-
+                for(PerfCounter counter : Structs.selectView(all, counter -> !Structs.contains(displayedCounters, counter))){
                     i.label(() -> counter.name() + ": " + Strings.fixed(counter.valueMs(), 1)).style(Styles.outlineLabel).with(l -> l.setFontScale(fscl)).color(color(counter)).row();
                 }
             }).left();
@@ -77,8 +73,7 @@ public class PerformanceFragment{
         @Override
         public void draw(){
             Vec2 mouse = screenToLocalCoordinates(Core.input.mouse()).add(x, y);
-            float sum = 0;
-            for(var counter : displayedCounters) sum += counter.valueMs();
+            float sum = Structs.sumf(displayedCounters, PerfCounter::valueMs);
             float total = Math.max(sum, frame.valueMs());
             float accumulator = 0f;
             PerfCounter hoveredCounter = null;

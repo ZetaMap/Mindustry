@@ -356,8 +356,6 @@ public class Lines{
         int sides = 10 + (int)(radius * scaleFactor);
         if(sides % 2 == 1) sides++;
 
-        vector.set(0, 0);
-
         for(int i = 0; i < sides; i += 2){
             vector.set(radius, 0).rotate(360f / sides * i + 90);
             float x1 = vector.x;
@@ -370,7 +368,6 @@ public class Lines{
     }
 
     public static void spikes(float x, float y, float radius, float length, int spikes, float rot){
-        vector.set(0, 1);
         float step = 360f / spikes;
 
         for(int i = 0; i < spikes; i++){
@@ -387,12 +384,11 @@ public class Lines{
     }
 
     public static void quad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4){
-        floatBuilder.clear();
+        floats.clear();
+        floats.add(x1, y1, x2, y2);
+        floats.add(x3, y3, x4, y4);
 
-        floatBuilder.add(x1, y1, x2, y2);
-        floatBuilder.add(x3, y3, x4, y4);
-
-        polyline(floatBuilder, true);
+        polyline(floats, true);
     }
 
     public static void poly(float x, float y, int sides, float radius, float startAngle, float endAngle){
@@ -489,12 +485,7 @@ public class Lines{
 
         for(int i = 0; i <= max; i++){
             vector.trns((float)i / max * fraction * 360f + rotation, radius);
-            float x1 = vector.x;
-            float y1 = vector.y;
-
-            vector.trns((float)(i + 1) / max * fraction * 360f + rotation, radius);
-
-            floats.add(x1 + x, y1 + y);
+            floats.add(x + vector.x, y + vector.y);
         }
 
         polyline(floats, false);

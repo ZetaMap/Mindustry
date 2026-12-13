@@ -16,6 +16,7 @@ import mindustry.graphics.*;
 import mindustry.io.*;
 import mindustry.logic.*;
 import mindustry.world.blocks.*;
+import mindustry.world.blocks.distribution.*;
 import mindustry.world.meta.*;
 
 import static mindustry.Vars.*;
@@ -104,25 +105,7 @@ public class PayloadMassDriver extends PayloadBlock{
     public void drawPlace(int x, int y, int rotation, boolean valid){
         super.drawPlace(x, y, rotation, valid);
 
-        Drawf.dashCircle(x * tilesize, y * tilesize, range, Pal.accent);
-
-        //check if a mass driver is selected while placing this driver
-        if(!control.input.config.isShown()) return;
-        Building selected = control.input.config.getSelected();
-        if(selected == null || selected.block != this || !selected.within(x * tilesize, y * tilesize, range)) return;
-
-        //if so, draw a dotted line towards it while it is in range
-        float sin = Mathf.absin(Vars.state.time, 6f, 1f);
-        Tmp.v1.set(x * tilesize + offset, y * tilesize + offset).sub(selected.x, selected.y).limit((size / 2f + 1) * tilesize + sin + 0.5f);
-        float x2 = x * tilesize - Tmp.v1.x, y2 = y * tilesize - Tmp.v1.y,
-            x1 = selected.x + Tmp.v1.x, y1 = selected.y + Tmp.v1.y;
-        int segs = (int)(selected.dst(x * tilesize, y * tilesize) / tilesize);
-
-        Lines.stroke(4f, Pal.gray);
-        Lines.dashLine(x1, y1, x2, y2, segs);
-        Lines.stroke(2f, Pal.placing);
-        Lines.dashLine(x1, y1, x2, y2, segs);
-        Draw.reset();
+        MassDriver.drawPlaceLink(this, x, y, range);
     }
 
     @Override
@@ -440,43 +423,12 @@ public class PayloadMassDriver extends PayloadBlock{
 
         @Override
         public void drawConfigure(){
-            float sin = Mathf.absin(Vars.state.time, 6f, 1f);
-
-            Draw.color(Pal.accent);
-            Lines.stroke(1f);
-            Drawf.circles(x, y, (tile.block().size / 2f + 1) * tilesize + sin - 2f, Pal.accent);
-
-            for(var shooter : waitingShooters){
-                Drawf.circles(shooter.x, shooter.y, (tile.block().size / 2f + 1) * tilesize + sin - 2f, Pal.place);
-                Drawf.arrow(shooter.x, shooter.y, x, y, size * tilesize + sin, 4f + sin, Pal.place);
-            }
-
-            if(linkValid()){
-                Building target = Vars.state.world.build(link);
-                Drawf.circles(target.x, target.y, (target.block.size / 2f + 1) * tilesize + sin - 2f, Pal.place);
-                Drawf.arrow(x, y, target.x, target.y, size * tilesize + sin, 4f + sin);
-            }
-
-            Drawf.dashCircle(x, y, range, Pal.accent);
+            MassDriver.drawLinks(this, waitingShooters, linkValid() ? Vars.state.world.build(link) : null, range);
         }
 
         @Override
         public boolean onConfigureBuildTapped(Building other){
-            if(this == other){
-                if(link == -1) deselect();
-                configure(-1);
-                return false;
-            }
-
-            if(link == other.pos()){
-                configure(-1);
-                return false;
-            }else if(other.block instanceof PayloadMassDriver && other.dst(tile) <= range && other.team == team){
-                configure(other.pos());
-                return false;
-            }
-
-            return true;
+            return MassDriver.tapLink(this, link, other, other.block instanceof PayloadMassDriver && other.dst(tile) <= range && other.team == team);
         }
 
         @Override

@@ -19,10 +19,8 @@ public class CacheLayer{
 
     /** Registers cache layers that will render before the 'normal' layer. */
     public static void add(CacheLayer... layers){
-        for(var layer : layers){
-            //7 = 'normal' index
-            add(7, layer);
-        }
+        //7 = 'normal' index
+        Structs.each(layer -> add(7, layer), layers);
     }
 
     /** Register CacheLayers at the end of the array. This will render over "normal" tiles. This is likely not the method you want to use. */

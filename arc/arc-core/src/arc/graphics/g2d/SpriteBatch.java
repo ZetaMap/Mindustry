@@ -555,15 +555,15 @@ public class SpriteBatch extends Batch{
         }
     }
 
-    protected void sortRequestsThreaded(){
+    /** Groups the consecutive requests with the same z, as Point3s of <z, index, length>. */
+    protected int groupRequests(){
         final int numRequests = this.numRequests;
         final int[] itemZ = requestZ;
-
         int[] contiguous = this.contiguous;
         int ci = 0, cl = contiguous.length;
         int z = itemZ[0];
         int startI = 0;
-        // Point3: <z, index, length>
+
         for(int i = 1; i < numRequests; i++){
             if(itemZ[i] != z){ // if contiguous section should end
                 contiguous[ci] = z;
@@ -581,12 +581,13 @@ public class SpriteBatch extends Batch{
         contiguous[ci + 2] = numRequests - startI;
         this.contiguous = contiguous;
 
-        final int L = (ci / 3) + 1;
+        if(contiguousCopy.length < contiguous.length) contiguousCopy = new int[contiguous.length];
+        return (ci / 3) + 1;
+    }
 
-        if(contiguousCopy.length < contiguous.length) this.contiguousCopy = new int[contiguous.length];
-
+    protected void sortRequestsThreaded(){
+        final int L = groupRequests();
         final int[] sorted = CountingSort.countingSortMapMT(contiguous, contiguousCopy, L);
-
 
         final int[] locs = contiguous;
         locs[0] = 0;
@@ -604,33 +605,7 @@ public class SpriteBatch extends Batch{
 
     protected void sortRequestsStandard(){ // Non-threaded implementation for weak devices
         final int numRequests = this.numRequests;
-        final int[] itemZ = requestZ;
-        int[] contiguous = this.contiguous;
-        int ci = 0, cl = contiguous.length;
-        int z = itemZ[0];
-        int startI = 0;
-        // Point3: <z, index, length>
-        for(int i = 1; i < numRequests; i++){
-            if(itemZ[i] != z){ // if contiguous section should end
-                contiguous[ci] = z;
-                contiguous[ci + 1] = startI;
-                contiguous[ci + 2] = i - startI;
-                ci += 3;
-                if(ci + 3 > cl){
-                    contiguous = Arrays.copyOf(contiguous, cl <<= 1);
-                }
-                z = itemZ[startI = i];
-            }
-        }
-        contiguous[ci] = z;
-        contiguous[ci + 1] = startI;
-        contiguous[ci + 2] = numRequests - startI;
-        this.contiguous = contiguous;
-
-        final int L = (ci / 3) + 1;
-
-        if(contiguousCopy.length < contiguous.length) contiguousCopy = new int[contiguous.length];
-
+        final int L = groupRequests();
         final int[] sorted = CountingSort.countingSortMap(contiguous, contiguousCopy, L);
 
         if(copy.length < numRequests) copy = new DrawRequest[numRequests + (numRequests >> 3)];

@@ -186,13 +186,7 @@ public class Damage{
     }
 
     private static float findLength(Bullet b, float length, boolean laser, int pierceCap, boolean absorb){
-        if(pierceCap > 0){
-            length = findPierceLength(b, pierceCap, laser, length, absorb);
-        }else{
-            length = findLaserLength(b, length, absorb);
-        }
-
-        return length;
+        return pierceCap > 0 ? findPierceLength(b, pierceCap, laser, length, absorb) : findLaserLength(b, length, absorb);
     }
 
     private static float findLaserLength(Bullet b, float length, boolean absorb){
@@ -371,7 +365,7 @@ public class Damage{
             World.raycastEachNoDiagonalWorld(x, y, seg2.x, seg2.y, (cx, cy) -> {
                 Building tile = state.world.build(cx, cy);
                 boolean collide = tile != null && tile.collide(hitter) && hitter.checkUnderBuild(tile, cx * tilesize, cy * tilesize)
-                && ((tile.team != team && tile.collide(hitter)) || hitter.type.testCollision(hitter, tile)) && collidedBlocks.add(tile.pos());
+                && (tile.team != team || hitter.type.testCollision(hitter, tile)) && collidedBlocks.add(tile.pos());
                 if(collide){
                     collided.add(collidePool.obtain().set(cx * tilesize, cy * tilesize, tile));
 
@@ -487,25 +481,9 @@ public class Damage{
             });
         }
 
-        rect.setPosition(x, y).setSize(vec.x, vec.y);
-        float x2 = vec.x + x, y2 = vec.y + y;
-
-        if(rect.width < 0){
-            rect.x += rect.width;
-            rect.width *= -1;
-        }
-
-        if(rect.height < 0){
-            rect.y += rect.height;
-            rect.height *= -1;
-        }
-
         float expand = 3f;
-
-        rect.y -= expand;
-        rect.x -= expand;
-        rect.width += expand * 2;
-        rect.height += expand * 2;
+        float x2 = vec.x + x, y2 = vec.y + y;
+        rect.setPosition(x, y).setSize(vec.x, vec.y).normalize().grow(expand * 2f);
 
         tmpUnit = null;
 
@@ -513,15 +491,8 @@ public class Damage{
             if((tmpUnit != null && e.dst2(x, y) > tmpUnit.dst2(x, y)) || !e.checkTarget(hitter.type.collidesAir, hitter.type.collidesGround) || !e.targetable(hitter.team)) return;
 
             e.hitbox(hitrect);
-            Rect other = hitrect;
-            other.y -= expand;
-            other.x -= expand;
-            other.width += expand * 2;
-            other.height += expand * 2;
 
-            Vec2 vec = Geometry.raycastRect(x, y, x2, y2, other);
-
-            if(vec != null){
+            if(Geometry.raycastRect(x, y, x2, y2, hitrect.grow(expand * 2f)) != null){
                 tmpUnit = e;
             }
         });
@@ -539,7 +510,7 @@ public class Damage{
 
     /** Damages all entities and blocks in a radius that are enemies of the team. */
     public static void damageUnits(Team team, float x, float y, float size, float damage, Boolf<Unit> predicate, Cons<Unit> acceptor){
-        Cons<Unit> cons = entity -> {
+        eachUnit(team, x, y, size, entity -> {
             if(!predicate.get(entity) || !entity.hittable()) return;
 
             entity.hitbox(hitrect);
@@ -548,9 +519,12 @@ public class Damage{
             }
             entity.damage(damage);
             acceptor.get(entity);
-        };
+        });
+    }
 
-        rect.setSize(size * 2).setCenter(x, y);
+    /** Runs on the units in the square of this radius, only the enemies of the team if there is one. */
+    public static void eachUnit(@Nullable Team team, float x, float y, float radius, Cons<Unit> cons){
+        rect.setSize(radius * 2).setCenter(x, y);
         if(team != null){
             Units.nearbyEnemies(team, rect, cons);
         }else{
@@ -578,7 +552,7 @@ public class Damage{
     }
 
     public static void status(Team team, float x, float y, float radius, StatusEffect effect, float duration, boolean air, boolean ground, float chance){
-        Cons<Unit> cons = entity -> {
+        eachUnit(team, x, y, radius, entity -> {
             if(entity.team == team || !entity.checkTarget(air, ground) || !entity.hittable() || !entity.within(x, y, radius)){
                 return;
             }
@@ -586,14 +560,7 @@ public class Damage{
             if(Mathf.chance(chance)){
                 entity.apply(effect, duration);
             }
-        };
-
-        rect.setSize(radius * 2).setCenter(x, y);
-        if(team != null){
-            Units.nearbyEnemies(team, rect, cons);
-        }else{
-            Units.nearby(rect, cons);
-        }
+        });
     }
 
     /** Damages all entities and blocks in a radius that are enemies of the team. */
@@ -613,7 +580,7 @@ public class Damage{
 
     /** Damages all entities and blocks in a radius that are enemies of the team. */
     public static void damage(Team team, float x, float y, float radius, float damage, boolean complete, boolean air, boolean ground, boolean scaled, @Nullable Bullet source, float armorMult){
-        Cons<Unit> cons = unit -> {
+        eachUnit(team, x, y, radius, unit -> {
             if(unit.team == team  || !unit.checkTarget(air, ground) || !unit.hittable() || !unit.within(x, y, radius + (scaled ? unit.hitSize / 2f : 0f))){
                 return;
             }
@@ -642,14 +609,7 @@ public class Damage{
             if(complete && damage >= 9999999f && unit.isPlayer()){
                 Events.fire(Trigger.exclusionDeath);
             }
-        };
-
-        rect.setSize(radius * 2).setCenter(x, y);
-        if(team != null){
-            Units.nearbyEnemies(team, rect, cons);
-        }else{
-            Units.nearby(rect, cons);
-        }
+        });
 
         if(ground){
             if(!complete){

@@ -43,9 +43,7 @@ public class MapContentView implements AssetView{
         ContentType lastType = null;
 
         list.defaults().pad(4f);
-        for(var content : contents){
-            if(diag.searchString != null && !content.name.toLowerCase().contains(diag.searchString)) continue;
-
+        for(var content : Structs.selectView(contents, content -> diag.matchesSearch(content.name))){
             if(lastType != content.type){
                 lastType = content.type;
                 list.table(t -> {
@@ -99,64 +97,16 @@ public class MapContentView implements AssetView{
                 b.getLabel().setAlignment(Align.left, Align.left);
             });
 
-            list.button(Icon.refresh, Styles.graySquarei, Vars.iconMed, () -> {
-                Cons<String> handler = str -> {
-                    content.data = str;
-                    ui.loadAnd(() -> {
-                        state.data.reloadContent(false);
-                        state.data.regenerateContentSprites(false);
-                        diag.rebuild();
-                    });
-                };
-
-                BaseDialog dialog = new BaseDialog("@editor.import");
-                dialog.cont.pane(p -> {
-                    p.margin(10f);
-                    p.table(Tex.button, t -> {
-                        TextButtonStyle style = Styles.flatt;
-                        t.defaults().size(280f, 60f).left();
-                        t.row();
-                        t.button("@load.clipboard", Icon.copy, style, () -> {
-                            dialog.hide();
-                            handler.get(Core.app.getClipboardText());
-                        }).marginLeft(12f).disabled(b -> Core.app.getClipboardText() == null);
-                        t.row();
-                        t.button("@import.file", Icon.download, style, () -> FileChooser.open("json", "hjson", "json5").submit(file -> {
-                            dialog.hide();
-                            handler.get(file.readString());
-                        })).marginLeft(12f);
-                        t.row();
-                    });
+            list.button(Icon.refresh, Styles.graySquarei, Vars.iconMed, () -> diag.showTextImport(str -> {
+                content.data = str;
+                ui.loadAnd(() -> {
+                    state.data.reloadContent(false);
+                    state.data.regenerateContentSprites(false);
+                    diag.rebuild();
                 });
+            }, "json", "hjson", "json5")).size(h);
 
-                dialog.addCloseButton();
-                dialog.show();
-            }).size(h);
-
-            list.button(Icon.export, Styles.graySquarei, Vars.iconMed, () -> {
-                BaseDialog dialog = new BaseDialog("@editor.export");
-                dialog.addCloseButton();
-                dialog.cont.pane(p -> {
-                    p.margin(10f);
-                    p.table(Tex.button, t -> {
-                        TextButtonStyle style = Styles.flatt;
-                        t.defaults().size(280f, 60f).left();
-                        t.row();
-                        t.button("@copy.clipboard", Icon.copy, style, () -> {
-                            dialog.hide();
-                            Core.app.setClipboardText(content.data);
-                            ui.showInfoFade("@copied");
-                        }).marginLeft(12f).disabled(b -> Core.app.getClipboardText() == null);
-                        t.row();
-                        t.button("@export.file", Icon.export, style, () -> {
-                            dialog.hide();
-                            FileChooser.export(content.name, "json", file -> file.writeString(content.data));
-                        }).marginLeft(12f);
-                        t.row();
-                    });
-                });
-                dialog.show();
-            }).size(h);
+            list.button(Icon.export, Styles.graySquarei, Vars.iconMed, () -> diag.showTextExport(() -> content.data, content.name, "json", file -> file.writeString(content.data))).size(h);
 
             list.button(Icon.trash, Styles.graySquarei, iconMed, () -> {
                 ui.showConfirm("@asset.delete.confirm",  () -> {
@@ -215,9 +165,7 @@ public class MapContentView implements AssetView{
 
             t.image(Tex.whiteui, Pal.accent).size(4f, 50f).pad(4f);
 
-            for(ContentType type : ContentAsset.loadableContent){
-                t.button(contentIcons.get(type), Styles.grayTogglei, iconMed, () -> selected[0] = type).checked(b -> selected[0] == type).size(50f).pad(4f).tooltip("@content." + type.name());
-            }
+            Structs.each(type -> t.button(contentIcons.get(type), Styles.grayTogglei, iconMed, () -> selected[0] = type).checked(b -> selected[0] == type).size(50f).pad(4f).tooltip("@content." + type.name()), ContentAsset.loadableContent);
         });
 
         choose.cont.row();

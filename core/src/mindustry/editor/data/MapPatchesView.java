@@ -18,7 +18,7 @@ public class MapPatchesView implements AssetView{
 
     @Override
     public void buildButtons(MapAssetsDialog diag, Table buttons){
-        buttons.button("@add", Icon.add, () -> showImport(s -> {
+        buttons.button("@add", Icon.add, () -> showImport(diag, s -> {
             addPatch(s);
             diag.rebuild();
         })).size(190f, 64f);
@@ -31,9 +31,7 @@ public class MapPatchesView implements AssetView{
         var patches = state.data.getPatches();
 
         list.defaults().pad(4f);
-        for(var patch : patches){
-            if(diag.searchString != null && !patch.name.toLowerCase().contains(diag.searchString)) continue;
-
+        for(var patch : Structs.selectView(patches, patch -> diag.matchesSearch(patch.name))){
             int fields = countFields(patch.json);
 
             if(patch.warnings.size > 0){
@@ -75,7 +73,7 @@ public class MapPatchesView implements AssetView{
             }).size(h);
 
             list.button(Icon.refresh, Styles.graySquarei, Vars.iconMed, () -> {
-                showImport(str -> {
+                showImport(diag, str -> {
                     addPatch(str, patches.indexOf(patch));
                     diag.rebuild();
                 });
@@ -97,30 +95,9 @@ public class MapPatchesView implements AssetView{
         }
     }
 
-    void showImport(Cons<String> handler){
-        BaseDialog dialog = new BaseDialog("@editor.import");
-        dialog.cont.pane(p -> {
-            p.margin(10f);
-            p.table(Tex.button, t -> {
-                TextButtonStyle style = Styles.flatt;
-                t.defaults().size(280f, 60f).left();
-                t.row();
-                t.button("@load.clipboard", Icon.copy, style, () -> {
-                    dialog.hide();
-                    handler.get(Core.app.getClipboardText());
-                }).marginLeft(12f).disabled(b -> Core.app.getClipboardText() == null);
-                t.row();
-                //currently doesn't allow multi import because it could be replacing exactly 1 patch
-                t.button("@import.file", Icon.download, style, () -> FileChooser.open("json", "hjson", "json5").submit(file -> {
-                    dialog.hide();
-                    handler.get(file.readString());
-                })).marginLeft(12f);
-                t.row();
-            });
-        });
-
-        dialog.addCloseButton();
-        dialog.show();
+    void showImport(MapAssetsDialog diag, Cons<String> handler){
+        //currently doesn't allow multi import because it could be replacing exactly 1 patch
+        diag.showTextImport(handler, "json", "hjson", "json5");
     }
 
     void addPatch(String patch){
@@ -150,16 +127,7 @@ public class MapPatchesView implements AssetView{
 
     int countFields(Jval value){
         if(value.isObject() || value.isArray()){
-            int sum = 0;
-            if(value.isObject()){
-                for(var child : value.asObject()){
-                    sum += countFields(child.value);
-                }
-            }else{
-                for(var child : value.asArray()){
-                    sum += countFields(child);
-                }
-            }
+            int sum = value.isObject() ? Structs.sum(value.asObject().values(), this::countFields) : value.asArray().sum(this::countFields);
             return Math.max(sum, 1);
         }else{
             return 1;

@@ -287,9 +287,7 @@ public abstract class Graphics implements Disposable{
 
     @Override
     public void dispose(){
-        for(SystemCursor cursor : SystemCursor.values()){
-            cursor.dispose();
-        }
+        Structs.each(SystemCursor::dispose, SystemCursor.values());
     }
 
     /** Class describing the bits per pixel, depth buffer precision, stencil precision and number of MSAA samples. */

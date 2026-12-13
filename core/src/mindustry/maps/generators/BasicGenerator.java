@@ -169,11 +169,7 @@ public abstract class BasicGenerator implements WorldGenerator{
             tile.data = (byte)rotation;
         }
 
-        for(Tile tile : world){
-            if(tile.block() != Blocks.cliff && tile.block().isStatic()){
-                tile.setBlock(Blocks.air);
-            }
-        }
+        Structs.each(world, tile -> tile.block() != Blocks.cliff && tile.block().isStatic(), tile -> tile.setBlock(Blocks.air));
     }
 
     public void terrain(Block dst, float scl, float mag, float cmag){
@@ -311,9 +307,7 @@ public abstract class BasicGenerator implements WorldGenerator{
             read.set(write);
         }
 
-        for(var t : world){
-            t.setBlock(!read.get(t.x, t.y) ? Blocks.air : t.floor().wall);
-        }
+        world.eachTile(t -> t.setBlock(!read.get(t.x, t.y) ? Blocks.air : t.floor().wall));
     }
 
     protected float noise(float x, float y, double scl, double mag){
@@ -480,10 +474,6 @@ public abstract class BasicGenerator implements WorldGenerator{
             }
         }
 
-        for(Tile tile : world){
-            if(!used.get(tile.x, tile.y) && tile.block() == Blocks.air){
-                tile.setBlock(tile.floor().wall);
-            }
-        }
+        Structs.each(world, tile -> !used.get(tile.x, tile.y) && tile.block() == Blocks.air, tile -> tile.setBlock(tile.floor().wall));
     }
 }

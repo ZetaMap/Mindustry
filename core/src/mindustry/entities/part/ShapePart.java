@@ -22,16 +22,12 @@ public class ShapePart extends DrawPart{
 
     @Override
     public void draw(PartParams params){
-        float z = Draw.z();
-        if(layer > 0) Draw.z(layer);
-        if(under && turretShading) Draw.z(z - 0.0001f);
-
-        Draw.z(Draw.z() + layerOffset);
+        float z = applyLayer(layer, layerOffset);
 
         float prog = progress.getClamp(params, clampProgress),
         baseRot = Vars.state.time * rotateSpeed,
-        rad = radiusTo < 0 ? radius : Mathf.lerp(radius, radiusTo, prog),
-        str = strokeTo < 0 ? stroke : Mathf.lerp(stroke, strokeTo, prog);
+        rad = lerpTo(radius, radiusTo, prog),
+        str = lerpTo(stroke, strokeTo, prog);
 
         int len = mirror && params.sideOverride == -1 ? 2 : 1;
 
@@ -46,22 +42,20 @@ public class ShapePart extends DrawPart{
             rx = params.x + Tmp.v1.x,
             ry = params.y + Tmp.v1.y;
 
-            if(color != null && colorTo != null){
-                Draw.color(color, colorTo, prog);
-            }else if(color != null){
-                Draw.color(color);
-            }
+            applyColor(color, colorTo, prog);
             
+            float shapeRot = moveRot * prog * sign + params.rotation - 90 * sign + rotation * sign + baseRot * sign;
+
             if(!hollow){
                 if(!circle){
-                    Fill.poly(rx, ry, sides, rad, moveRot * prog * sign + params.rotation - 90 * sign + rotation * sign + baseRot * sign);
+                    Fill.poly(rx, ry, sides, rad, shapeRot);
                 }else{
                     Fill.circle(rx, ry, rad);
                 }
             }else if(str > 0.0001f){
                 Lines.stroke(str);
                 if(!circle){
-                    Lines.poly(rx, ry, sides, rad, moveRot * prog * sign + params.rotation - 90 * sign + rotation * sign + baseRot * sign);
+                    Lines.poly(rx, ry, sides, rad, shapeRot);
                 }else{
                     Lines.circle(rx, ry, rad);
                 }

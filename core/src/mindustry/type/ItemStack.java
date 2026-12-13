@@ -60,6 +60,13 @@ public class ItemStack implements Comparable<ItemStack>{
         return stacks;
     }
 
+    public static boolean contains(ItemStack[] stacks, Item item){
+        for(ItemStack stack : stacks){
+            if(stack.item == item) return true;
+        }
+        return false;
+    }
+
     public static ItemStack[] copy(ItemStack[] stacks){
         var out = new ItemStack[stacks.length];
         for(int i = 0; i < out.length; i++){

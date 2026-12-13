@@ -161,9 +161,7 @@ public class PlanetRenderer implements Disposable{
             planet.draw(params, cam.combined, planet.getTransform(mat));
         }
 
-        for(Planet child : planet.children){
-            renderPlanet(child, params);
-        }
+        planet.children.each(child -> renderPlanet(child, params));
     }
 
     public void renderTransparent(Planet planet, PlanetParams params){
@@ -179,9 +177,7 @@ public class PlanetRenderer implements Disposable{
             planet.drawAtmosphere(atmosphere, cam);
         }
 
-        for(Planet child : planet.children){
-            renderTransparent(child, params);
-        }
+        planet.children.each(child -> renderTransparent(child, params));
 
         batch.proj(cam.combined);
 

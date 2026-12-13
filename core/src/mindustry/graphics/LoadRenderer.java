@@ -75,7 +75,7 @@ public class LoadRenderer implements Disposable{
                 lastFrameTime = Time.millis();
             }
 
-            float timespace = Time.timeSinceMillis(lastFrameTime) / 1000f;
+            float timespace = Time.sinceMillis(lastFrameTime) / 1000f;
             renderTimes.add(timespace);
             lastFrameTime = Time.millis();
         }

@@ -2,12 +2,14 @@ package mindustry.editor.data;
 
 import arc.*;
 import arc.files.*;
+import arc.func.*;
 import arc.scene.style.*;
 import arc.scene.ui.TextButton.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
+import mindustry.core.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.mod.*;
@@ -106,6 +108,67 @@ public class MapAssetsDialog extends BaseDialog{
         }).growX().row();
 
         cont.pane(t -> list = t).grow().top();
+    }
+
+    /** @return whether something with this name is shown by the current search. */
+    boolean matchesSearch(String name){
+        return searchString == null || name.toLowerCase().contains(searchString);
+    }
+
+    /** Shows a dialog to import text from the clipboard, or from a file with one of these extensions. */
+    void showTextImport(Cons<String> handler, String... extensions){
+        BaseDialog dialog = new BaseDialog("@editor.import");
+        dialog.cont.pane(p -> {
+            p.margin(10f);
+            p.table(Tex.button, t -> {
+                TextButtonStyle style = Styles.flatt;
+                t.defaults().size(280f, 60f).left();
+                t.row();
+                t.button("@load.clipboard", Icon.copy, style, () -> {
+                    dialog.hide();
+                    handler.get(Core.app.getClipboardText());
+                }).marginLeft(12f).disabled(b -> Core.app.getClipboardText() == null);
+                t.row();
+                t.button("@import.file", Icon.download, style, () -> FileChooser.open(extensions).submit(file -> {
+                    dialog.hide();
+                    handler.get(file.readString());
+                })).marginLeft(12f);
+                t.row();
+            });
+        });
+
+        dialog.addCloseButton();
+        dialog.show();
+    }
+
+    /** Shows a dialog to export text to the clipboard, or to a file written with the writer. */
+    void showTextExport(Prov<String> text, String name, String extension, Platform.FileWriter writer){
+        BaseDialog dialog = new BaseDialog("@editor.export");
+        dialog.addCloseButton();
+        dialog.cont.pane(p -> {
+            p.margin(10f);
+            p.table(Tex.button, t -> {
+                TextButtonStyle style = Styles.flatt;
+                t.defaults().size(280f, 60f).left();
+                t.row();
+                t.button("@copy.clipboard", Icon.copy, style, () -> {
+                    dialog.hide();
+                    try{
+                        Core.app.setClipboardText(text.get());
+                        ui.showInfoFade("@copied");
+                    }catch(Exception e){
+                        ui.showException(e);
+                    }
+                }).marginLeft(12f);
+                t.row();
+                t.button("@export.file", Icon.export, style, () -> {
+                    dialog.hide();
+                    FileChooser.export(name, extension, writer);
+                }).marginLeft(12f);
+                t.row();
+            });
+        });
+        dialog.show();
     }
 
     void changeType(DataAssetType type){
