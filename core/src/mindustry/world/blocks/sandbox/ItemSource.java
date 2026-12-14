@@ -95,10 +95,18 @@ public class ItemSource extends Block{
 
             while(counter >= limit){
                 items.set(outputItem, 1);
-                dump(outputItem);
+                boolean dumped = dump(outputItem);
                 produced(outputItem);
                 items.set(outputItem, 0);
                 counter -= limit;
+
+                //nothing took the item, and nothing changed since
+                if(!dumped){
+                    while(counter >= limit){
+                        produced(outputItem);
+                        counter -= limit;
+                    }
+                }
             }
         }
 

@@ -168,7 +168,7 @@ public class ControlPathfinder implements Runnable{
 
         //main thread only!
         long lastUpdateId;
-        long lastRecomputeTime;
+        double lastRecomputeTick;
 
         //both threads
         volatile boolean notFound = false;
@@ -1166,7 +1166,7 @@ public class ControlPathfinder implements Runnable{
         //use existing request if it exists.
         if(request != null && (request.destination == destPos ||
             //can only recompute path only twice a second, unless it's far away
-            (Time.sinceMillis(request.lastRecomputeTime) < 1000 && Mathf.dst(destX, destY, request.destination % ww, request.destination / ww) <= 4f))){
+            (state.tick - request.lastRecomputeTick < 60.0 && Mathf.dst(destX, destY, request.destination % ww, request.destination / ww) <= 4f))){
             request.lastUpdateId = state.updateId;
 
             Tile initialTileOn = tileOn;
@@ -1307,7 +1307,7 @@ public class ControlPathfinder implements Runnable{
             request.oldCache = previousField;
 
             PathRequest f = request;
-            request.lastRecomputeTime = Time.millis();
+            request.lastRecomputeTick = state.tick;
 
             //on the pathfinding thread: initialize the request
             queue.post(() -> {

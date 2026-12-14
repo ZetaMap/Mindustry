@@ -71,6 +71,7 @@ abstract class TankComp implements Posc, Hitboxc, Unitc, ElevationMovec{
         int r = Math.max((int)(hitSize * 0.75f / tilesize), 0);
 
         int solids = 0, total = (r*2+1)*(r*2+1);
+        boolean crush = type.crushDamage > 0 && !disarmed && (walked || deltaLen() >= 0.01f);
         for(int dx = -r; dx <= r; dx++){
             for(int dy = -r; dy <= r; dy++){
                 Tile t = Vars.state.world.tileWorld(x + dx*tilesize, y + dy*tilesize);
@@ -84,7 +85,7 @@ abstract class TankComp implements Posc, Hitboxc, Unitc, ElevationMovec{
                     anyNonDeep = true;
                 }
 
-                if(type.crushDamage > 0 && !disarmed && (walked || deltaLen() >= 0.01f) && t != null
+                if(crush && t != null
                     //damage radius is 1 tile smaller to prevent it from just touching walls as it passes
                     && Math.max(Math.abs(dx), Math.abs(dy)) <= r - 1){
 

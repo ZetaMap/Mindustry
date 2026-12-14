@@ -105,10 +105,18 @@ public class QuadTree<T extends QuadTreeObject>{
 
     /** Rebuilds this tree from scratch using the given list of objects. */
     public void fill(Seq<T> list){
-        clear();
+        objects.clear();
         totalObjects = list.size;
 
         if(list.size <= maxObjectsPerNode || bounds.width <= minNodeSize || bounds.height <= minNodeSize){
+            //a leaf keeps no objects in its children
+            if(!leaf){
+                topLeft.clear();
+                topRight.clear();
+                botLeft.clear();
+                botRight.clear();
+                leaf = true;
+            }
             objects.addAll(list);
             return;
         }
@@ -222,10 +230,10 @@ public class QuadTree<T extends QuadTreeObject>{
      */
     public void intersect(float x, float y, float width, float height, Cons<T> out){
         if(!leaf){
-            if(topLeft.bounds.overlaps(x, y, width, height)) topLeft.intersect(x, y, width, height, out);
-            if(topRight.bounds.overlaps(x, y, width, height)) topRight.intersect(x, y, width, height, out);
-            if(botLeft.bounds.overlaps(x, y, width, height)) botLeft.intersect(x, y, width, height, out);
-            if(botRight.bounds.overlaps(x, y, width, height)) botRight.intersect(x, y, width, height, out);
+            intersectChild(topLeft, x, y, width, height, out);
+            intersectChild(topRight, x, y, width, height, out);
+            intersectChild(botLeft, x, y, width, height, out);
+            intersectChild(botRight, x, y, width, height, out);
         }
 
         for(int i = 0; i < objects.size; i++){
@@ -233,6 +241,39 @@ public class QuadTree<T extends QuadTreeObject>{
             hitbox(item);
             if(tmp.overlaps(x, y, width, height)) out.get(item);
         }
+    }
+
+    public void intersectChild(QuadTree<T> child, float x, float y, float width, float height, Cons<T> out){
+        Rect b = child.bounds;
+        if(!b.overlaps(x, y, width, height)) return;
+
+        //inserted objects always overlap their node, so a node inside the rectangle has nothing to check
+        if(staticObjects() && x < b.x && y < b.y && x + width > b.x + b.width && y + height > b.y + b.height){
+            child.eachObject(out);
+        }else{
+            child.intersect(x, y, width, height, out);
+        }
+    }
+
+    public void eachObject(Cons<T> out){
+        if(!leaf){
+            topLeft.eachObject(out);
+            topRight.eachObject(out);
+            botLeft.eachObject(out);
+            botRight.eachObject(out);
+        }
+
+        for(int i = 0; i < objects.size; i++){
+            out.get(objects.get(i));
+        }
+    }
+
+    /**
+     * @return whether the hitboxes of the objects never change while they are in this tree.
+     * Queries can then skip the checks of the nodes inside the rectangle.
+     */
+    protected boolean staticObjects(){
+        return false;
     }
 
     /**

@@ -117,8 +117,13 @@ public class BurstDrill extends Drill{
             dumpTimer += delta();
             float rate = Math.min(dumpTime, Math.max(drillTime / (dominantItems * drillMultipliers.get(dominantItem, 1f) * liquidBoostIntensity), 0.1f));
             while(dumpTimer >= rate){
-                dump(items.has(dominantItem) ? dominantItem : null);
+                boolean dumped = dump(items.has(dominantItem) ? dominantItem : null);
                 dumpTimer -= rate;
+
+                //nothing took an item, and nothing changed since
+                if(!dumped){
+                    while(dumpTimer >= rate) dumpTimer -= rate;
+                }
             }
         }
 

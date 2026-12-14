@@ -61,9 +61,9 @@ public class ConsumeLiquidsDynamic extends Consume{
         //scaled like the other liquid consumers, so heated blocks consume the right amount (#7288)
         float ed = build.edelta() * build.efficiencyScale();
         if(ed <= 0.00000001f) return 0f;
-        float min = 1f;
+        float mult = multiplier.get(build), min = 1f;
         for(LiquidStack stack : liquids.get(build)){
-            min = Math.min(build.liquids.get(stack.liquid) / (stack.amount * ed * multiplier.get(build)), min);
+            min = Math.min(build.liquids.get(stack.liquid) / (stack.amount * ed * mult), min);
         }
         return min;
     }

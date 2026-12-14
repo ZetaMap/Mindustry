@@ -30,6 +30,9 @@ public class BlockIndexer{
     private static boolean returnBool = false;
 
     private int quadWidth, quadHeight;
+    /** Buildings added or removed in each quadrant. */
+    private int[] quadrantChanges = {};
+    private int largestBlock = 1;
 
     //TODO: refactor to be field of state, and also refactor such that data is stored in teams when appropriate
     /** Stores all ore quadrants on the map. Maps ID to qX to qY to a list of tiles with that ore. */
@@ -61,11 +64,14 @@ public class BlockIndexer{
         wallOres = new IntSeq[content.items().size][][];
         quadWidth = Mathf.ceil(state.world.width / (float)quadrantSize);
         quadHeight = Mathf.ceil(state.world.height / (float)quadrantSize);
+        quadrantChanges = new int[quadWidth * quadHeight];
+        largestBlock = 1;
+        content.blocks().each(b -> largestBlock = Math.max(largestBlock, b.size));
         blocksPresent = new boolean[content.blocks().size];
 
         //so WorldLoadEvent gets called twice sometimes... ugh
         for(Team team : Team.all){
-            var data = state.teams.get(team);
+            var data = state.teams.getOrNull(team);
             if(data != null){
                 if(data.buildingTree != null) data.buildingTree.clear();
                 if(data.turretTree != null) data.turretTree.clear();
@@ -128,6 +134,7 @@ public class BlockIndexer{
     }
 
     public void removeIndex(Tile tile){
+        countChange(tile);
         var team = tile.team();
         if(tile.build != null && tile.isCenter()){
             var build = tile.build;
@@ -199,6 +206,7 @@ public class BlockIndexer{
     }
 
     public void addIndex(Tile base){
+        countChange(base);
         process(base);
 
         base.getLinkedTiles(tile -> {
@@ -276,6 +284,24 @@ public class BlockIndexer{
 
     public boolean eachBlock(Teamc team, float range, Boolf<Building> pred, Cons<Building> cons){
         return eachBlock(team.team(), team.getX(), team.getY(), range, pred, cons);
+    }
+
+    private void countChange(Tile tile){
+        int qx = tile.x / quadrantSize, qy = tile.y / quadrantSize;
+        if(qx >= 0 && qy >= 0 && qx < quadWidth && qy < quadHeight) quadrantChanges[qx + qy * quadWidth]++;
+    }
+
+    public int changesNear(float wx, float wy, float range){
+        float reach = (range + largestBlock * tilesize / 2f) / tilesize + 1f;
+        int minx = Math.max((int)(wx / tilesize - reach) / quadrantSize, 0), miny = Math.max((int)(wy / tilesize - reach) / quadrantSize, 0),
+            maxx = Math.min((int)(wx / tilesize + reach) / quadrantSize, quadWidth - 1), maxy = Math.min((int)(wy / tilesize + reach) / quadrantSize, quadHeight - 1);
+        int sum = 0;
+        for(int y = miny; y <= maxy; y++){
+            for(int x = minx; x <= maxx; x++){
+                sum += quadrantChanges[x + y * quadWidth];
+            }
+        }
+        return sum;
     }
 
     public boolean eachBlock(@Nullable Team team, float wx, float wy, float range, Boolf<Building> pred, Cons<Building> cons){

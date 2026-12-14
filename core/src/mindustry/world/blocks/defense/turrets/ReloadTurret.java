@@ -26,9 +26,10 @@ public class ReloadTurret extends BaseTurret{
         public float reloadCounter;
 
         protected void updateCooling(){
-            if(coolant != null && coolant.efficiency(this) > 0 && efficiency > 0){
+            float coolantEfficiency;
+            if(coolant != null && efficiency > 0 && (coolantEfficiency = coolant.efficiency(this)) > 0){
                 float capacity = coolant instanceof ConsumeLiquidFilter filter ? filter.getConsumed(this).heatCapacity : (coolant.consumes(liquids.current()) ? liquids.current().heatCapacity : 0.4f);
-                float amount = coolant.amount * coolant.efficiency(this);
+                float amount = coolant.amount * coolantEfficiency;
                 coolant.update(this);
                 reloadCounter += amount * edelta() * capacity * coolantMultiplier * ammoReloadMultiplier();
 

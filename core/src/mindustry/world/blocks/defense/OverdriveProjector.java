@@ -4,6 +4,7 @@ import arc.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
+import arc.struct.*;
 import arc.math.geom.*;
 import arc.util.*;
 import mindustry.*;
@@ -83,6 +84,10 @@ public class OverdriveProjector extends Block{
 
     public class OverdriveBuild extends Building implements Ranged{
         public float heat, charge = Mathf.random(reload), phaseHeat, smoothEfficiency, useProgress;
+        /** The buildings in range found by the last boost. */
+        protected transient Seq<Building> inRange = new Seq<>(Building.class);
+        protected transient int inRangeChanges = -1;
+        protected transient float inRangeRange = -1f;
 
         @Override
         public float range(){
@@ -108,7 +113,20 @@ public class OverdriveProjector extends Block{
                 float realRange = range + phaseHeat * phaseRangeBoost;
 
                 charge = 0f;
-                state.indexer.eachBlock(this, realRange, other -> other.block.canOverdrive, other -> other.applyBoost(realBoost(), reload + 1f));
+
+                int changes = state.indexer.changesNear(x, y, realRange);
+                if(changes != inRangeChanges || realRange != inRangeRange){
+                    inRange.clear();
+                    state.indexer.eachBlock(this, realRange, other -> other.block.canOverdrive, inRange::add);
+                    inRangeChanges = changes;
+                    inRangeRange = realRange;
+                }
+
+                float boost = realBoost();
+                Building[] items = inRange.items;
+                for(int i = 0; i < inRange.size; i++){
+                    items[i].applyBoost(boost, reload + 1f);
+                }
             }
 
             if(efficiency > 0){

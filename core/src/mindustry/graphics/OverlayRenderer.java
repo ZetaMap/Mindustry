@@ -106,9 +106,10 @@ public class OverlayRenderer{
             }
 
             if(Core.settings.getBool("indicators") && !state.rules.fog){
+                //the view rect is the same for every unit
+                rect.setSize(Core.camera.width * 0.9f, Core.camera.height * 0.9f).setCenter(Core.camera.position.x, Core.camera.position.y);
                 state.entities.unit.each(unit -> {
-                    if(!unit.isLocal() && unit.team != player.team() && !rect.setSize(Core.camera.width * 0.9f, Core.camera.height * 0.9f)
-                    .setCenter(Core.camera.position.x, Core.camera.position.y).contains(unit.x, unit.y)){
+                    if(!unit.isLocal() && unit.team != player.team() && !rect.contains(unit.x, unit.y)){
                         Tmp.v1.set(unit.x, unit.y).sub(player).setLength(indicatorLength);
 
                         Lines.stroke(1f, unit.team().color);

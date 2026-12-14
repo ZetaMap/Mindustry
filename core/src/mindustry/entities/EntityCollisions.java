@@ -45,6 +45,12 @@ public class EntityCollisions{
         entity.hitboxTile(r1);
         int r = Math.max(Math.round(r1.width / tilesize), 1);
 
+        //when no solid tile is near the path, every step below would be a plain translation
+        if(!anySolid(r1, deltax, deltay, r, solidCheck)){
+            entity.trns(deltax, deltay);
+            return;
+        }
+
         while(Math.abs(deltax) > 0 || !movedx){
             movedx = true;
             moveDelta(entity, Math.min(Math.abs(deltax), seg) * Mathf.sign(deltax), 0, r, true, solidCheck);
@@ -68,6 +74,22 @@ public class EntityCollisions{
                 deltay = 0f;
             }
         }
+    }
+
+    /** @return whether a solid tile is in the area checked when moving the hitbox by this delta. */
+    public static boolean anySolid(Rect hitbox, float deltax, float deltay, int r, SolidPred solidCheck){
+        float cx = hitbox.x + hitbox.width / 2f, cy = hitbox.y + hitbox.height / 2f;
+        //one more tile on each side, to avoid round errors
+        int pad = r + 1;
+        int x1 = Math.round(Math.min(cx, cx + deltax) / tilesize) - pad, x2 = Math.round(Math.max(cx, cx + deltax) / tilesize) + pad;
+        int y1 = Math.round(Math.min(cy, cy + deltay) / tilesize) - pad, y2 = Math.round(Math.max(cy, cy + deltay) / tilesize) + pad;
+
+        for(int x = x1; x <= x2; x++){
+            for(int y = y1; y <= y2; y++){
+                if(solidCheck.solid(x, y)) return true;
+            }
+        }
+        return false;
     }
 
     public static void moveDelta(Hitboxc entity, float deltax, float deltay, int r, boolean x, SolidPred solidCheck){
@@ -143,6 +165,8 @@ public class EntityCollisions{
     }
 
     private static void checkCollide(Hitboxc a, Hitboxc b){
+        if(a == b || !a.collides(b) || !b.collides(a)) return;
+
         a.hitbox(r1);
         b.hitbox(r2);
 
@@ -156,14 +180,12 @@ public class EntityCollisions{
         float vbx = b.getX() - b.lastX();
         float vby = b.getY() - b.lastY();
 
-        if(a != b && a.collides(b) && b.collides(a)){
-            l1.set(a.getX(), a.getY());
-            boolean collide = r1.overlaps(r2) || collide(r1.x, r1.y, r1.width, r1.height, vax, vay,
-            r2.x, r2.y, r2.width, r2.height, vbx, vby, l1);
-            if(collide){
-                a.collision(b, l1.x, l1.y);
-                b.collision(a, l1.x, l1.y);
-            }
+        l1.set(a.getX(), a.getY());
+        boolean collide = r1.overlaps(r2) || collide(r1.x, r1.y, r1.width, r1.height, vax, vay,
+        r2.x, r2.y, r2.width, r2.height, vbx, vby, l1);
+        if(collide){
+            a.collision(b, l1.x, l1.y);
+            b.collision(a, l1.x, l1.y);
         }
     }
 

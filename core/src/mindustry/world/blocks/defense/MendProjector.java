@@ -84,6 +84,10 @@ public class MendProjector extends Block{
     public class MendBuild extends Building implements Ranged{
         public float heat, charge = Mathf.random(reload), phaseHeat, smoothEfficiency;
         public float useTimer;
+        /** The buildings in range found by the last heal. */
+        protected transient Seq<Building> inRange = new Seq<>(Building.class);
+        protected transient int inRangeChanges = -1;
+        protected transient float inRangeRange = -1f;
 
         @Override
         public float range(){
@@ -113,12 +117,23 @@ public class MendProjector extends Block{
 
                 any = false;
 
-                state.indexer.eachBlock(this, realRange, b -> b.damaged() && !b.isHealSuppressed(), other -> {
-                    other.heal(other.maxHealth() * (healPercent + phaseHeat * phaseBoost) / 100f * efficiency);
-                    other.recentlyHealed();
-                    Fx.healBlockFull.at(other.x, other.y, other.block.size, baseColor, other.block);
-                    any = true;
-                });
+                int changes = state.indexer.changesNear(x, y, realRange);
+                if(changes != inRangeChanges || realRange != inRangeRange){
+                    inRange.clear();
+                    state.indexer.eachBlock(this, realRange, b -> true, inRange::add);
+                    inRangeChanges = changes;
+                    inRangeRange = realRange;
+                }
+
+                for(int i = 0; i < inRange.size; i++){
+                    Building other = inRange.get(i);
+                    if(other.damaged() && !other.isHealSuppressed()){
+                        other.heal(other.maxHealth() * (healPercent + phaseHeat * phaseBoost) / 100f * efficiency);
+                        other.recentlyHealed();
+                        Fx.healBlockFull.at(other.x, other.y, other.block.size, baseColor, other.block);
+                        any = true;
+                    }
+                }
 
                 if(any){
                     mendSound.at(this, 1f + Mathf.range(0.1f), mendSoundVolume);

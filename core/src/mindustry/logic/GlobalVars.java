@@ -30,6 +30,8 @@ public class GlobalVars{
     private static LogicVar
         varTime, varTick, varSecond, varMinute, varWave, varWaveTime, varMapW, varMapH, varWait, varServer,
         varClient, varClientLocale, varClientUnit, varClientName, varClientTeam, varClientMobile, varClientMusicPlaying, varClientCurrentMusic;
+    private @Nullable Fi lastMusicFile;
+    private @Nullable String lastMusicDataName;
 
     private ObjectMap<String, LogicVar> vars = new ObjectMap<>();
     private Seq<VarEntry> varEntries = new Seq<>();
@@ -199,8 +201,13 @@ public class GlobalVars{
             varClientMusicPlaying.numval = control.sound.isPlaying() ? 1 : 0;
 
             var music = control.sound.getCurrent();
-            String dpName = music == null || music.file == null ? null : state.data.getAudioName(music.file);
-            varClientCurrentMusic.objval = music == null || music.file == null ? null : (dpName == null ? music.file.nameWithoutExtension() : dpName);
+            Fi file = music == null ? null : music.file;
+            String dpName = file == null ? null : state.data.getAudioName(file);
+            if(file != lastMusicFile || dpName != lastMusicDataName){
+                lastMusicFile = file;
+                lastMusicDataName = dpName;
+                varClientCurrentMusic.objval = file == null ? null : (dpName == null ? file.nameWithoutExtension() : dpName);
+            }
         }
     }
 

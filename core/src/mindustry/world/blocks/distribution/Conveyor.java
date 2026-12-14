@@ -177,14 +177,16 @@ public class Conveyor extends Block implements Autotiler{
             Draw.z(Layer.block - 0.1f);
             float layer = Layer.block - 0.1f, wwidth = state.world.unitWidth, wheight = state.world.unitHeight, scaling = 0.01f;
 
+            Tmp.v1.trns(rotation * 90, tilesize, 0);
+            float forwardX = Tmp.v1.x, forwardY = Tmp.v1.y;
+
             for(int i = 0; i < len; i++){
                 Item item = ids[i];
-                Tmp.v1.trns(rotation * 90, tilesize, 0);
                 Tmp.v2.trns(rotation * 90, -tilesize / 2f, xs[i] * tilesize / 2f);
 
                 float
-                ix = (x + Tmp.v1.x * ys[i] + Tmp.v2.x),
-                iy = (y + Tmp.v1.y * ys[i] + Tmp.v2.y);
+                ix = (x + forwardX * ys[i] + Tmp.v2.x),
+                iy = (y + forwardY * ys[i] + Tmp.v2.y);
 
                 //keep draw position deterministic.
                 Draw.z(layer + (ix / wwidth + iy / wheight) * scaling);

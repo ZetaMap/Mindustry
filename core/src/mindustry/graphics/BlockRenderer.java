@@ -26,6 +26,8 @@ import static mindustry.Vars.*;
 public class BlockRenderer{
     //TODO cracks take up far to much space, so I had to limit it to 7. this means larger blocks won't have cracks - draw tiling mirrored stuff instead?
     public static final int crackRegions = 8, maxCrackSize = 7, chunkSize = 30, maxSpritesPerCacheTile = 6;
+    public static final int scanMargin = 4;
+    public static final int cacheCapacity = 16200;
     public static final boolean drawQuadtreeDebug = false;
     public static final boolean blockDrawCountDebug = false;
     public static final Color shadowColor = new Color(0, 0, 0, 0.71f), blendShadowColor = Color.white.cpy().lerp(Color.black, shadowColor.a);
@@ -62,6 +64,7 @@ public class BlockRenderer{
     private FloorQuadtree floorTree = new FloorQuadtree(new Rect(0, 0, 1, 1));
 
     private CacheChunk[][] cacheChunks;
+    private int cachedTileCount;
     private CacheBatch cbatch = new CacheBatch(null);
 
     private Seq<SpriteCache>[] caches = new Seq[BuildingCacheLayer.amount];
@@ -167,26 +170,27 @@ public class BlockRenderer{
     }
 
     public void cacheChunk(int layer, int cx, int cy){
-        int required = chunkSize * chunkSize * maxSpritesPerCacheTile;
-
         CacheChunk chunk = cacheChunks[cx][cy];
         if(chunk == null){
             chunk = cacheChunks[cx][cy] = new CacheChunk();
         }
 
+        //at most maxSpritesPerCacheTile sprites per tile covered by the cached buildings of the chunk
+        int needed = countCachedTiles(layer, cx, cy) * maxSpritesPerCacheTile;
         SpriteCache cache = chunk.caches[layer];
-        if(cache == null){
+        if(cache == null || needed > chunk.reserved[layer]){
+            //room for some more buildings
+            int required = Math.max(needed, Math.min(Math.max(needed + needed / 2, 4 * maxSpritesPerCacheTile), chunkSize * chunkSize * maxSpritesPerCacheTile));
             var cacheArr = caches[layer];
             if(cacheArr.isEmpty() || cacheArr.peek().getSpritesUsed() + required > cacheArr.peek().getSpriteCapacity()){
-                //there's no sense adding leftover space, since it will never be used
-                cacheArr.add(new SpriteCache(16382 - (16382 % required), true));
+                cacheArr.add(new SpriteCache(cacheCapacity, true));
                 queuedCacheDraws[layer].add(new IntSeq());
             }
             cache = chunk.caches[layer] = cacheArr.peek();
             chunk.spriteCacheIndices[layer] = cacheArr.size - 1;
+            chunk.reserved[layer] = required;
             cache.beginCache();
         }else{
-            cache = chunk.caches[layer];
             cache.beginCache(chunk.cacheIds[layer]);
         }
 
@@ -226,8 +230,21 @@ public class BlockRenderer{
         }
 
         chunk.dirty[layer] = false;
-        cache.reserve(required);
+        cache.reserve(chunk.reserved[layer]);
         chunk.cacheIds[layer] = cache.endCache();
+    }
+
+    /** @return the number of tiles covered by the cached buildings of this layer. */
+    private int countCachedTiles(int layer, int cx, int cy){
+        int x1 = cx * chunkSize, y1 = cy * chunkSize, x2 = x1 + chunkSize, y2 = y1 + chunkSize;
+        cachedTileCount = 0;
+        blockCachedTree.intersect(x1 * tilesize, y1 * tilesize, chunkSize * tilesize, chunkSize * tilesize, tile -> {
+            Block block = tile.block();
+            if(tile.x >= x1 && tile.x < x2 && tile.y >= y1 && tile.y < y2 && block.drawCached && block.buildingCacheLayer.ordinal() == layer){
+                cachedTileCount += block.size * block.size;
+            }
+        });
+        return cachedTileCount;
     }
 
     public void reload(){
@@ -532,7 +549,7 @@ public class BlockRenderer{
         }
 
 
-        if(avgx == lastCamX && avgy == lastCamY && lastRangeX == rangex && lastRangeY == rangey && lastTeam == player.team()){
+        if(Math.abs(avgx - lastCamX) <= scanMargin && Math.abs(avgy - lastCamY) <= scanMargin && lastRangeX == rangex && lastRangeY == rangey && lastTeam == player.team()){
             return;
         }
 
@@ -547,7 +564,7 @@ public class BlockRenderer{
         procLights.clear();
         dirtyChunks.clear();
 
-        var bounds = camera.bounds(Tmp.r3).grow(tilesize * 2f);
+        var bounds = camera.bounds(Tmp.r3).grow(tilesize * 2f + tilesize * scanMargin * 2f);
 
         //draw floor lights
         floorTree.intersect(bounds, lightview::add);
@@ -702,10 +719,20 @@ public class BlockRenderer{
             blockDrawSprites.clear();
         }
 
+        //skip what is outside the view
+        Rect view = camera.bounds(Tmp.r2).grow(tilesize * 2f);
+        float viewX = view.x, viewY = view.y, viewX2 = view.x + view.width, viewY2 = view.y + view.height;
+
         //draw most tile stuff
         for(int i = 0; i < tileview.size; i++){
             Tile tile = tileview.items[i];
             Block block = tile.block();
+
+            //power nodes are also added for their links into the view
+            if(!(block instanceof PowerNode)){
+                float half = block.clipSize / 2f, cx = tile.worldx() + block.offset, cy = tile.worldy() + block.offset;
+                if(cx + half < viewX || cx - half > viewX2 || cy + half < viewY || cy - half > viewY2) continue;
+            }
 
             Building build = tile.build;
 
@@ -881,6 +908,8 @@ public class BlockRenderer{
         //index of cache variable in list of global sprite caches
         int[] spriteCacheIndices = new int[BuildingCacheLayer.amount];
         int[] cacheIds = new int[BuildingCacheLayer.amount];
+        //sprites reserved in the cache of each layer
+        int[] reserved = new int[BuildingCacheLayer.amount];
         boolean[] dirty = new boolean[BuildingCacheLayer.amount];
 
         Team lastSeenTeam;
@@ -890,7 +919,19 @@ public class BlockRenderer{
         }
     }
 
-    static class BlockQuadtree extends QuadTree<Tile>{
+    static abstract class TileQuadtree extends QuadTree<Tile>{
+
+        public TileQuadtree(Rect bounds){
+            super(bounds);
+        }
+
+        @Override
+        protected boolean staticObjects(){
+            return true;
+        }
+    }
+
+    static class BlockQuadtree extends TileQuadtree{
 
         public BlockQuadtree(Rect bounds){
             super(bounds);
@@ -908,7 +949,7 @@ public class BlockRenderer{
         }
     }
 
-    static class BlockLightQuadtree extends QuadTree<Tile>{
+    static class BlockLightQuadtree extends TileQuadtree{
 
         public BlockLightQuadtree(Rect bounds){
             super(bounds);
@@ -926,7 +967,7 @@ public class BlockRenderer{
         }
     }
 
-    static class OverlayQuadtree extends QuadTree<Tile>{
+    static class OverlayQuadtree extends TileQuadtree{
         public OverlayQuadtree(Rect bounds){
             super(bounds);
         }
@@ -943,7 +984,7 @@ public class BlockRenderer{
         }
     }
 
-    static class FloorQuadtree extends QuadTree<Tile>{
+    static class FloorQuadtree extends TileQuadtree{
 
         public FloorQuadtree(Rect bounds){
             super(bounds);

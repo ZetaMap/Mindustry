@@ -180,8 +180,9 @@ public class Teams{
         present.clear();
         bosses.clear();
 
-        for(Team team : Team.all){
-            TeamData data = team.data();
+        //only teams that have data can have something to clear
+        for(TeamData data : map){
+            if(data == null) continue;
 
             data.presentFlag = data.buildings.size > 0;
             data.unitCount = 0;
@@ -239,18 +240,10 @@ public class Teams{
             count(unit);
         }
 
-        for(var player : state.entities.player){
-            player.team().data().players.add(player);
-        }
+        state.entities.player.each(player -> player.team().data().players.add(player));
 
-        //update presence of each team.
-        for(Team team : Team.all){
-            TeamData data = team.data();
-
-            if(data.presentFlag || data.active()){
-                present.add(data);
-            }
-        }
+        //update presence of each team; a team without data has nothing present.
+        Structs.each(data -> data != null && (data.presentFlag || data.active()), data -> present.add(data), map);
     }
 
     private void updateEnemies(){
