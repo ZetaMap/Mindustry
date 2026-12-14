@@ -197,7 +197,7 @@ public class BaseShield extends Block{
 
         @Override
         public void read(Reads read, byte revision){
-            super.read(read);
+            super.read(read, revision);
 
             if(revision >= 1){
                 smoothRadius = read.f();

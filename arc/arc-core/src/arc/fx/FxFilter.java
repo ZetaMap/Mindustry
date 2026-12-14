@@ -59,7 +59,7 @@ public abstract class FxFilter implements Disposable{
 
     @Override
     public void dispose(){
-        shader.dispose();
+        if(shader != null) shader.dispose();
     }
 
     /**

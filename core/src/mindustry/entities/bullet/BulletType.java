@@ -471,7 +471,7 @@ public class BulletType extends Content implements Cloneable{
             build.heal(healPercent / 100f * build.maxHealth + healAmount);
             healSound.at(build, 1f + Mathf.range(0.1f), healSoundVolume);
 
-            hit(b);
+            hit(b, direct ? b.x : x, direct ? b.y : y);
         }else if(build.team != b.team && direct){
             hit(b);
 

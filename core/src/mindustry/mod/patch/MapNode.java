@@ -21,7 +21,7 @@ public abstract class MapNode extends KeyedNode<Object>{
             return null;
         }
 
-        Object key = context.parser.getJson().fromJson(keyType(), name);
+        Object key = context.parser.getJson().convertFromString(name, keyType());
         if(key == null){
             warn("Null key: '@'", name);
         }

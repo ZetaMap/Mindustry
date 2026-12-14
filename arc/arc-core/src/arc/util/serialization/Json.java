@@ -908,7 +908,7 @@ public class Json{
         return plainString(object);
     }
 
-    protected <T> T convertFromString(String value, Class type){
+    public <T> T convertFromString(String value, Class type){
         if(value == null) return null;
         if(type == null || type == String.class || type == CharSequence.class || type == Object.class) return (T)value;
         JsonSerializer serializer = findSerializer(type);

@@ -340,7 +340,7 @@ public class ContentParser{
                 if(type == ItemStack.class && jsonData.isString() && jsonData.asString().contains("/")){
                     String[] split = jsonData.asString().split("/");
 
-                    return (T)new ItemStack(fromJson(Item.class, split[0]), Integer.parseInt(split[1]));
+                    return (T)new ItemStack(readValue(Item.class, Jval.valueOf(split[0].trim())), Integer.parseInt(split[1]));
                 }
 
                 //try to parse "payloaditem/amount" syntax
@@ -353,13 +353,9 @@ public class ContentParser{
                 }
 
                 //try to parse "liquid/amount" syntax
-                if(jsonData.isString() && jsonData.asString().contains("/")){
+                if((type == LiquidStack.class || type == ConsumeLiquid.class) && jsonData.isString() && jsonData.asString().contains("/")){
                     String[] split = jsonData.asString().split("/");
-                    if(type == LiquidStack.class){
-                        return (T)fromJson(LiquidStack.class, "{liquid: " + split[0] + ", amount: " + split[1] + "}");
-                    }else if(type == ConsumeLiquid.class){
-                        return (T)fromJson(ConsumeLiquid.class, "{liquid: " + split[0] + ", amount: " + split[1] + "}");
-                    }
+                    return readValue(type, Jval.newObject().put("liquid", Jval.valueOf(split[0].trim())).put("amount", Jval.valueOf(split[1].trim())));
                 }
 
                 //try to parse Rect as array
@@ -735,7 +731,7 @@ public class ContentParser{
             if(!Core.bundle.has(entryName + "description")){
                 bundle.getProperties().put(entryName + "description", value.getString("description"));
             }
-            content.description = value.getString("name");
+            content.description = value.getString("description");
             value.remove("description");
         }
     }

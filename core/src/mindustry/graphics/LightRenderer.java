@@ -66,8 +66,9 @@ public class LightRenderer{
     public void line(float x, float y, float x2, float y2, float stroke, Color tint, float alpha){
         if(!enabled()) return;
 
+        float tintColor = Color.toFloatBits(tint.r, tint.g, tint.b, alpha);
         add(() -> {
-            Draw.color(tint, alpha);
+            Draw.color(tintColor);
 
             float rot = Mathf.angleExact(x2 - x, y2 - y);
             TextureRegion ledge = Core.atlas.find("circle-end"), lmid = Core.atlas.find("circle-mid");

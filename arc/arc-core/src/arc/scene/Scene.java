@@ -185,7 +185,8 @@ public class Scene implements InputProcessor{
         if(Core.app.isDesktop() || Core.app.isWeb()){
             mouseOverElement = fireEnterAndExit(mouseOverElement, mouseScreenX, mouseScreenY, -1);
         }else{
-            mouseOverElement = hit(mouseScreenX, mouseScreenY, true);
+            screenToStageCoordinates(tempCoords.set(mouseScreenX, mouseScreenY));
+            mouseOverElement = hit(tempCoords.x, tempCoords.y, true);
         }
 
         if(scrollFocus != null && (!scrollFocus.visible || scrollFocus.getScene() == null)) scrollFocus = null;
@@ -285,6 +286,9 @@ public class Scene implements InputProcessor{
         pointerTouched[pointer] = true;
         pointerScreenX[pointer] = screenX;
         pointerScreenY[pointer] = screenY;
+        //a tap moves the mouse too
+        mouseScreenX = screenX;
+        mouseScreenY = screenY;
 
         screenToStageCoordinates(tempCoords.set(screenX, screenY));
 

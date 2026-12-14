@@ -162,7 +162,7 @@ public class Music extends AudioSource{
     }
 
     public float getPosition(){
-        if(handle == 0) return 0;
+        if(handle == 0 || voice <= 0) return 0;
 
         return idPosition(voice);
     }

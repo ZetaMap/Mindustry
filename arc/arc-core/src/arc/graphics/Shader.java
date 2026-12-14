@@ -191,6 +191,8 @@ public class Shader implements Disposable{
         fragmentShaderHandle = loadShader(Gl.fragmentShader, fragmentShader);
 
         if(vertexShaderHandle == -1 || fragmentShaderHandle == -1){
+            if(vertexShaderHandle != -1) Gl.deleteShader(vertexShaderHandle);
+            if(fragmentShaderHandle != -1) Gl.deleteShader(fragmentShaderHandle);
             isCompiled = false;
             return;
         }
@@ -205,23 +207,22 @@ public class Shader implements Disposable{
     }
 
     private int loadShader(int type, String source){
-        IntBuffer intbuf = Buffers.newIntBuffer(1);
-
         int shader = Gl.createShader(type);
         if(shader == 0) return -1;
 
         Gl.shaderSource(shader, source);
         Gl.compileShader(shader);
-        Gl.getShaderiv(shader, Gl.compileStatus, intbuf);
+        params.clear();
+        Gl.getShaderiv(shader, Gl.compileStatus, params);
 
         String infoLog = Gl.getShaderInfoLog(shader);
         if(!infoLog.isEmpty()){
-            log += type == Gl.vertexShader ? "Vertex shader\n" : "Fragment shader:\n";
+            log += type == Gl.vertexShader ? "Vertex shader:\n" : "Fragment shader:\n";
             log += infoLog;
         }
 
-        int compiled = intbuf.get(0);
-        if(compiled == 0){
+        if(params.get(0) == 0){
+            Gl.deleteShader(shader);
             return -1;
         }
 
@@ -240,14 +241,13 @@ public class Shader implements Disposable{
         Gl.attachShader(program, fragmentShaderHandle);
         Gl.linkProgram(program);
 
-        ByteBuffer tmp = ByteBuffer.allocateDirect(4);
-        tmp.order(ByteOrder.nativeOrder());
-        IntBuffer intbuf = tmp.asIntBuffer();
-
-        Gl.getProgramiv(program, Gl.linkStatus, intbuf);
-        int linked = intbuf.get(0);
-        if(linked == 0){
+        params.clear();
+        Gl.getProgramiv(program, Gl.linkStatus, params);
+        if(params.get(0) == 0){
             log = Gl.getProgramInfoLog(program);
+            Gl.deleteProgram(program);
+            Gl.deleteShader(vertexShaderHandle);
+            Gl.deleteShader(fragmentShaderHandle);
             return -1;
         }
 
@@ -740,26 +740,16 @@ public class Shader implements Disposable{
         val[10] = matrix.val[Mat.M22];
         val[12] = matrix.val[Mat.M02];
         val[13] = matrix.val[Mat.M12];
+
+        val[14] = 0;
         val[15] = 1;
         return val;
     }
 
     public static float[] copyTransform(Mat matrix, float near, float far){
-        val[4] = matrix.val[Mat.M01];
-        val[1] = matrix.val[Mat.M10];
-
-        val[0] = matrix.val[Mat.M00];
-        val[5] = matrix.val[Mat.M11];
-        val[10] = matrix.val[Mat.M22];
-        val[12] = matrix.val[Mat.M02];
-        val[13] = matrix.val[Mat.M12];
-        val[15] = 1;
-
-        float z_orth = -2 / (far - near);
-        float tz = -(far + near) / (far - near);
-
-        val[10] = z_orth;
-        val[14] = tz;
+        copyTransform(matrix);
+        val[10] = -2 / (far - near);
+        val[14] = -(far + near) / (far - near);
         return val;
     }
 }

@@ -51,7 +51,8 @@ public class ConsumeLiquidFilter extends ConsumeLiquidBase{
     @Override
     public float efficiency(Building build){
         var liq = getConsumed(build);
-        float ed = build.edelta();
+        //scaled like the other liquid consumers, so heated blocks consume the right amount (#7288)
+        float ed = build.edelta() * build.efficiencyScale();
         if(ed <= 0.00000001f) return 0f;
         return liq != null ? Math.min(build.liquids.get(liq) / (amount * ed * multiplier.get(build)), 1f) : 0f;
     }

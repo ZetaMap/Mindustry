@@ -84,7 +84,7 @@ public class Element{
     }
 
     public boolean hasMouse(){
-        Element e = Core.scene.hit(Core.input.mouseX(), Core.input.mouseY(), true);
+        Element e = Core.scene.getHoverElement();
         return e == this || (e != null && e.isDescendantOf(this));
     }
 

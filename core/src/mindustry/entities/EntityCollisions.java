@@ -100,7 +100,7 @@ public class EntityCollisions{
         if(solidChecker == null) return false;
 
         rect.getCenter(vector);
-        int r = Math.max(Math.round(r1.width / tilesize), 1);
+        int r = Math.max(Math.round(rect.width / tilesize), 1);
 
         //assumes tiles are centered
         int tilex = Math.round(vector.x / tilesize);

@@ -252,7 +252,9 @@ public class SpriteBatch extends Batch{
     }
 
     protected void prepare(int i){
-        if(requestVertOffset + i >= requestVerts.length) requestVerts = Arrays.copyOf(requestVerts, requestVerts.length << 1);
+        int needed = requestVertOffset + i;
+        //doubling isn't enough for vertices bigger than the array
+        if(needed >= requestVerts.length) requestVerts = Arrays.copyOf(requestVerts, Math.max(requestVerts.length << 1, needed + 1));
     }
 
     protected void expandRequests(){
@@ -729,11 +731,7 @@ public class SpriteBatch extends Batch{
 
             int unique = 0;
             for(int i = 0; i < threads; i++){
-                try{
-                    futures[i].get();
-                }catch(ExecutionException | InterruptedException e){
-                    commonPool.pool.execute(tasks[i]);
-                }
+                await(futures[i]);
                 unique += countses[i].size;
             }
 
@@ -787,13 +785,28 @@ public class SpriteBatch extends Batch{
                 futures[thread] = commonPool.pool.submit(task2s[thread]);
             }
             for(int i = 0; i < threads; i++){
-                try{
-                    futures[i].get();
-                }catch(ExecutionException | InterruptedException e){
-                    commonPool.pool.execute(task2s[i]);
-                }
+                await(futures[i]);
             }
             return swap;
+        }
+
+        private static void await(Future<?> future){
+            boolean interrupted = false;
+            try{
+                while(true){
+                    try{
+                        future.get();
+                        return;
+                    }catch(InterruptedException e){
+                        //the task is still running and its results are needed, so keep waiting
+                        interrupted = true;
+                    }
+                }
+            }catch(ExecutionException e){
+                throw new ArcRuntimeException("Failed to sort the draw requests", e.getCause());
+            }finally{
+                if(interrupted) Thread.currentThread().interrupt();
+            }
         }
 
         static int[] countingSortMap(final int[] arr, final int[] swap, final int end){

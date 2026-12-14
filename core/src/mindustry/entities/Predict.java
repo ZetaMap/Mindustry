@@ -81,7 +81,7 @@ public class Predict{
      * See {@link #intercept(float, float, float, float, float, float, float)}.
      */
     public static Vec2 intercept(Hitboxc src, Hitboxc dst, float v){
-        return intercept(src.getX(), src.getY(), dst.getX(), dst.getY(), dst.deltaX() - src.deltaX()/(2f* Time.delta), dst.deltaY() - src.deltaX()/(2f* Time.delta), v);
+        return intercept(src.getX(), src.getY(), dst.getX(), dst.getY(), dst.deltaX() - src.deltaX()/(2f* Time.delta), dst.deltaY() - src.deltaY()/(2f* Time.delta), v);
     }
 
     private static Vec2 quad(float a, float b, float c){
@@ -90,7 +90,7 @@ public class Predict{
             if(Math.abs(b) < 1e-6){
                 sol = Math.abs(c) < 1e-6 ? vec.set(0, 0) : null;
             }else{
-                vec.set(-c / b, -c / b);
+                sol = vec.set(-c / b, -c / b);
             }
         }else{
             float disc = b * b - 4 * a * c;

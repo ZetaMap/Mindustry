@@ -1398,7 +1398,8 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
             camera.bounds(Tmp.r1);
 
             player.previewPlanTree.intersect(Tmp.r1.grow(tilesize * 2f), plan -> {
-                if(plan.block == null || plan.isDone() || (current != null && player.x == current.x && player.y == current.y && player.unit().activelyBuilding())) return;
+                //the plan being built is already drawn as a construct block
+                if(plan.block == null || plan.isDone() || (current != null && plan.x == current.x && plan.y == current.y && player.unit().activelyBuilding())) return;
 
                 if(Tmp.r2.setCentered(plan.drawx(), plan.drawy(), plan.block.size * tilesize).contains(Tmp.v3)){
                     overlappingPlan = plan;

@@ -58,7 +58,8 @@ public class ConsumeLiquidsDynamic extends Consume{
 
     @Override
     public float efficiency(Building build){
-        float ed = build.edelta();
+        //scaled like the other liquid consumers, so heated blocks consume the right amount (#7288)
+        float ed = build.edelta() * build.efficiencyScale();
         if(ed <= 0.00000001f) return 0f;
         float min = 1f;
         for(LiquidStack stack : liquids.get(build)){

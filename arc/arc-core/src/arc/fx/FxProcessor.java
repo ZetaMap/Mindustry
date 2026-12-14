@@ -177,6 +177,7 @@ public final class FxProcessor implements Disposable{
      */
     public void removeEffect(FxFilter effect){
         effectsAll.remove(effect);
+        priorities.remove(effect);
     }
 
     /**
@@ -184,6 +185,7 @@ public final class FxProcessor implements Disposable{
      */
     public void removeAllEffects(){
         effectsAll.clear();
+        priorities.clear();
     }
 
     /**
@@ -191,7 +193,7 @@ public final class FxProcessor implements Disposable{
      */
     public void setEffectPriority(FxFilter effect, int priority){
         priorities.put(effect, priority);
-        effectsAll.sort(e -> priorities.get(effect, 0));
+        effectsAll.sort(e -> priorities.get(e, 0));
     }
 
     /**

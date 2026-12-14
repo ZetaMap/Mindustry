@@ -312,7 +312,7 @@ public class DataPatcher{
                 var b = tile.build;
                 if(b == null || !tile.isCenter()) continue;
                 if(b.items != null) b.items.checkArrayCapacity(items);
-                if(b.liquids != null) b.liquids.checkArrayCapacity(items);
+                if(b.liquids != null) b.liquids.checkArrayCapacity(liquids);
             }
         }
 

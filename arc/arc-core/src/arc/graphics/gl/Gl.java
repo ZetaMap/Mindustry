@@ -652,6 +652,7 @@ public class Gl{
         Arrays.fill(lastBoundTextures, -1);
         Arrays.fill(lastBoundTexturesArray, -1);
         lastUsedProgram = -1;
+        lastBlendSrc = lastBlendDst = lastBlendSrcAlpha = lastBlendDstAlpha = -1;
         enabled.clear();
         wasDepthMask = true;
     }

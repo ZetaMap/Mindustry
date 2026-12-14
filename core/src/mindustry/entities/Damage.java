@@ -374,7 +374,7 @@ public class Damage{
                         if(other != null && (large || Intersector.intersectSegmentRectangle(seg1, seg2, other.getBounds(Tmp.r1)))){
                             Building build = other.build;
                             if(build != null && hitter.checkUnderBuild(build, cx * tilesize, cy * tilesize) && collidedBlocks.add(build.pos())){
-                                collided.add(collidePool.obtain().set((p.x + cx * tilesize), (p.y + cy) * tilesize, build));
+                                collided.add(collidePool.obtain().set((p.x + cx) * tilesize, (p.y + cy) * tilesize, build));
                             }
                         }
                     }

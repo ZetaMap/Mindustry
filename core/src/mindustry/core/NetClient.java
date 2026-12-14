@@ -98,14 +98,9 @@ public class NetClient implements ApplicationListener{
                 disconnectQuietly();
             });
 
-            String locale = Core.settings.getString("locale");
-            if(locale.equals("default")){
-                locale = Locale.getDefault().toString();
-            }
-
             var c = new ConnectPacket();
             c.name = player.name;
-            c.locale = locale;
+            c.locale = player.locale;
             c.mods = mods.getModStrings();
             c.mobile = mobile;
             c.versionType = Version.type;

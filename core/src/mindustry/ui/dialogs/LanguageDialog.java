@@ -76,9 +76,8 @@ public class LanguageDialog extends BaseDialog{
             TextButton button = new TextButton(getDisplayName(loc), Styles.flatTogglet);
             button.clicked(() -> {
                 if(getLocale().equals(loc)) return;
-                Core.settings.put("locale", loc.toString());
+                setLocale(loc);
                 Log.info("Setting locale: @", loc.toString());
-                player.locale = loc.toString();
                 ui.showInfo("@language.restart");
             });
             langs.add(button).group(group).update(t -> t.setChecked(loc.equals(getLocale()))).size(400f, 50f).row();
@@ -92,6 +91,7 @@ public class LanguageDialog extends BaseDialog{
 
         if(loc.equals("default")){
             findClosestLocale();
+            loc = Core.settings.getString("locale");
         }
 
         if(lastLocale == null || !lastLocale.toString().equals(loc)){
@@ -110,7 +110,7 @@ public class LanguageDialog extends BaseDialog{
         //check exact locale
         for(Locale l : locales){
             if(l.equals(Locale.getDefault())){
-                Core.settings.put("locale", l.toString());
+                setLocale(l);
                 return;
             }
         }
@@ -118,11 +118,16 @@ public class LanguageDialog extends BaseDialog{
         //find by language
         for(Locale l : locales){
             if(l.getLanguage().equals(Locale.getDefault().getLanguage())){
-                Core.settings.put("locale", l.toString());
+                setLocale(l);
                 return;
             }
         }
 
-        Core.settings.put("locale", new Locale("en").toString());
+        setLocale(new Locale("en"));
+    }
+
+    void setLocale(Locale locale){
+        Core.settings.put("locale", locale.toString());
+        if(player != null) player.locale = locale.toString();
     }
 }

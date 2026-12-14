@@ -208,7 +208,9 @@ public class Fill{
     public static void poly(float[] vertices, int length){
         if(length < 2*3) return;
 
-        for(int i = 2; i < length - 4; i += 4){
+        //a fan around the first vertex, with two triangles per quad
+        int i = 2;
+        for(; i + 5 < length; i += 4){
             quad(
             vertices[0], vertices[1],
             vertices[i], vertices[i + 1],
@@ -216,6 +218,8 @@ public class Fill{
             vertices[i + 4], vertices[i + 5]
             );
         }
+        //an odd number of vertices leaves one triangle
+        if(i + 3 < length) tri(vertices[0], vertices[1], vertices[i], vertices[i + 1], vertices[i + 2], vertices[i + 3]);
     }
 
     public static void poly(float x, float y, int sides, float radius){
@@ -293,7 +297,6 @@ public class Fill{
 
             polyPoint(x + x1, y + y1);
         }
-        polyPoint(x, y);
 
         polyEnd();
     }

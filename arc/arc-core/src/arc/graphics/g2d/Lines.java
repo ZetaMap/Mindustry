@@ -89,7 +89,7 @@ public class Lines{
         }else{
             float hstroke = stroke/2f;
             float len = Mathf.len(x2 - x, y2 - y);
-            float diffx = (x2 - x) / len * hstroke, diffy = (y2 - y) / len * hstroke;
+            float diffx = len == 0f ? hstroke : (x2 - x) / len * hstroke, diffy = len == 0f ? 0f : (y2 - y) / len * hstroke;
 
             if(cap){
                 Fill.quad(
@@ -322,19 +322,6 @@ public class Lines{
 
     public static void ellipse(float x, float y, float rad, float width, float height, float rot){
         ellipse(circleVertices(rad), x, y, width * rad, height * rad, rot);
-
-        beginLine();
-        float sides = circleVertices(rad);
-        float space = 360f / sides;
-        for(int i = 0; i < sides; i++){
-            float a = space * i;
-            u.trns(rot,
-                rad * width * Mathf.cosDeg(a),
-                rad * height * Mathf.sinDeg(a)
-            );
-            linePoint(x + u.x, y + u.y);
-        }
-        endLine(true);
     }
 
     public static void ellipse(int sides, float x, float y, float width, float height, float rot){

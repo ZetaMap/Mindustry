@@ -166,10 +166,13 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
             on = Vars.state.world.tile(tx, ty);
             return on != null && Build.validPlace(tile.block, tile.team, tx, ty, tile.rotation, false);
         }else if(payload instanceof UnitPayload p){
-            var u = p.unit;
-            return !(!u.canPass(World.toTile(x + Tmp.v1.x), World.toTile(y + Tmp.v1.y)) || Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) > 1);
+            return canDropUnit(p.unit, x, y);
         }
         return false;
+    }
+
+    boolean canDropUnit(Unit u, float dropX, float dropY){
+        return u.canPass(World.toTile(dropX), World.toTile(dropY)) && Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) <= 1;
     }
 
     boolean dropUnit(UnitPayload payload){
@@ -180,7 +183,7 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
 
         //can't drop ground units
         //allow stacking for small units for now - otherwise, unit transfer would get annoying
-        if(!u.canPass(World.toTile(x + Tmp.v1.x), World.toTile(y + Tmp.v1.y)) || Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) > 1){
+        if(!canDropUnit(u, x + Tmp.v1.x, y + Tmp.v1.y)){
             return false;
         }
 

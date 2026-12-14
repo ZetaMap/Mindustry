@@ -248,10 +248,11 @@ public class TextField extends Element implements Disableable{
         if(background != null) visibleWidth -= background.getLeftWidth() + background.getRightWidth();
 
         int glyphCount = glyphPositions.size;
+        int lastGlyph = Math.max(glyphCount - 1, 0);
         float[] glyphPositions = this.glyphPositions.items;
 
         // Check if the cursor has gone out the left or right side of the visible area and adjust renderOffset.
-        cursor = Mathf.clamp(cursor, 0, glyphPositions.length - 1);
+        cursor = Mathf.clamp(cursor, 0, lastGlyph);
         float distance = glyphPositions[Math.max(0, cursor - 1)] + renderOffset;
         if(distance <= 0)
             renderOffset -= distance;
@@ -263,7 +264,7 @@ public class TextField extends Element implements Disableable{
 
         // Prevent renderOffset from starting too close to the end, eg after text was deleted.
         float maxOffset = 0;
-        float width = glyphPositions[Mathf.clamp(glyphCount - 1, 0, glyphPositions.length - 1)];
+        float width = glyphPositions[lastGlyph];
         for(int i = glyphCount - 2; i >= 0; i--){
             float x = glyphPositions[i];
             if(width - x > visibleWidth) break;
@@ -283,7 +284,7 @@ public class TextField extends Element implements Disableable{
         }
 
         // calculate last visible char based on visible width and render offset
-        int length = Math.min(displayText.length(), glyphPositions.length - 1);
+        int length = Math.min(displayText.length(), lastGlyph);
         visibleTextEnd = Math.min(length, cursor + 1);
         for(; visibleTextEnd <= length; visibleTextEnd++)
             if(glyphPositions[visibleTextEnd] > startX + visibleWidth) break;
