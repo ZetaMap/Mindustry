@@ -8,6 +8,8 @@ import steamworks.*;
 import static mindustry.Vars.*;
 
 public class SStats implements SteamUserStatsCallback{
+    private static final Logger logger = new Logger("Steam");
+
     public final SteamUserStats stats = new SteamUserStats(this);
 
     private boolean updated = false;
@@ -31,7 +33,7 @@ public class SStats implements SteamUserStatsCallback{
 
     @Override
     public void onUserStatsStored(long gameID, SteamResult result){
-        Log.info("Stored stats: @", result);
+        logger.info("Stored stats: @", result);
 
         if(result == SteamResult.OK){
             updated = false;

@@ -27,6 +27,8 @@ import java.util.concurrent.*;
 import static mindustry.Vars.*;
 
 public class ArcNetProvider implements NetProvider{
+    private static final Logger logger = new Logger("Net");
+
     public static final int clientReadBufferSize = 25_000;
 
     final Client client;
@@ -52,7 +54,7 @@ public class ArcNetProvider implements NetProvider{
 
                 //"connection is closed" is a pointless annoying error that should not be logged
                 if(!"Connection is closed.".equals(finalCause.getMessage())){
-                    Log.debug(Strings.getStackTrace(e));
+                    logger.debug(Strings.getStackTrace(e));
                 }
             }
         };
@@ -68,7 +70,7 @@ public class ArcNetProvider implements NetProvider{
             public void handleNetException(ArcNetException e){
                 //allow occasional UDP network errors
                 if(net.client() && e.getMessage() != null && e.getMessage().contains("UDP deserialization") && clientUdpErrorRate.allow(5000, 5)){
-                    Log.err("UDP network error", e);
+                    logger.err("UDP network error", e);
                 }else{
                     super.handleNetException(e);
                 }
@@ -130,7 +132,7 @@ public class ArcNetProvider implements NetProvider{
 
                 //kill connections above the limit to prevent spam
                 if((playerLimitCache > 0 && server.getConnections().length > playerLimitCache) || netServer.admins.isDosBlacklisted(ip)){
-                    Log.info("Closing connection @ - IP marked as a potential DOS attack.", ip);
+                    logger.info("Closing connection @ - IP marked as a potential DOS attack.", ip);
 
                     connection.close(DcReason.closed);
                     return;
@@ -141,7 +143,7 @@ public class ArcNetProvider implements NetProvider{
                 Connect c = new Connect();
                 c.addressTCP = ip;
 
-                Log.debug("&bReceived connection: @", c.addressTCP);
+                logger.debug("&bReceived connection: @", c.addressTCP);
 
                 connection.setArbitraryData(kn);
                 connections.add(kn);
@@ -166,7 +168,7 @@ public class ArcNetProvider implements NetProvider{
                 if(!(connection.getArbitraryData() instanceof ArcConnection k)) return;
 
                 if(packetSpamLimit > 0 && !k.packetRate.allow(3000, packetSpamLimit)){
-                    Log.warn("Blacklisting IP '@' as potential DOS attack - packet spam.", k.address);
+                    logger.warn("Blacklisting IP '@' as potential DOS attack - packet spam.", k.address);
                     connection.close(DcReason.closed);
                     k.blacklist();
                     return;
@@ -182,10 +184,10 @@ public class ArcNetProvider implements NetProvider{
                         //only kick due to errors if there are two within a short span of time
                         if(Time.sinceMillis(k.lastErrorTime) < 2000){
                             k.connection.close(DcReason.error);
-                            Log.err("Closing connection due to error: " + k.address + " / " + k.uuid, e);
+                            logger.err("Closing connection due to error: " + k.address + " / " + k.uuid, e);
                         }else{
                             k.lastErrorTime = time;
-                            Log.err("Error reading packet from connection: " + k.address + " / " + k.uuid, e);
+                            logger.err("Error reading packet from connection: " + k.address + " / " + k.uuid, e);
                         }
                     }
                 });
@@ -485,7 +487,7 @@ public class ArcNetProvider implements NetProvider{
                     }
                 }
             }catch(Exception e){
-                Log.err("Error sending packet. Disconnecting invalid client!", e);
+                logger.err("Error sending packet. Disconnecting invalid client!", e);
                 connection.close(DcReason.error);
 
                 if(connection.getArbitraryData() instanceof ArcConnection k){
@@ -523,7 +525,7 @@ public class ArcNetProvider implements NetProvider{
                     lastDownload = Time.millis();
                     download.add(downloadAccum);
                     downloadAccum = 0;
-                    Log.info("Download: @ b/s", download.mean());
+                    logger.info("Download: @ b/s", download.mean());
                 }
                 downloadAccum += byteBuffer.remaining();
             }
@@ -609,7 +611,7 @@ public class ArcNetProvider implements NetProvider{
                     lastUpload = Time.millis();
                     upload.add(uploadAccum);
                     uploadAccum = 0;
-                    Log.info("Upload: @ b/s", upload.mean());
+                    logger.info("Upload: @ b/s", upload.mean());
                 }
                 uploadAccum += byteBuffer.position() - lastPos;
             }

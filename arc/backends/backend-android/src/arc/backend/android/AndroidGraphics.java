@@ -13,7 +13,6 @@ import arc.graphics.*;
 import arc.graphics.gl.*;
 import arc.math.*;
 import arc.struct.*;
-import arc.util.Log;
 import arc.util.*;
 
 import javax.microedition.khronos.egl.EGLConfig;
@@ -28,7 +27,7 @@ import javax.microedition.khronos.opengles.*;
  */
 @SuppressWarnings("deprecation")
 public class AndroidGraphics extends Graphics implements Renderer{
-    private static final String logTag = "AndroidGraphics";
+    private static final Logger logger = new Logger(AndroidGraphics.class);
 
     /**
      * When {@link AndroidApplication#onPause()} call
@@ -139,10 +138,10 @@ public class AndroidGraphics extends Graphics implements Renderer{
             throw new ArcRuntimeException("GLES 3.0 is required!");
         }
 
-        Log.infoTag(logTag, "OGL renderer: " + gl.glGetString(GL10.GL_RENDERER));
-        Log.infoTag(logTag, "OGL vendor: " + gl.glGetString(GL10.GL_VENDOR));
-        Log.infoTag(logTag, "OGL version: " + gl.glGetString(GL10.GL_VERSION));
-        Log.infoTag(logTag, "OGL extensions: " + gl.glGetString(GL10.GL_EXTENSIONS));
+        logger.info("OGL renderer: " + gl.glGetString(GL10.GL_RENDERER));
+        logger.info("OGL vendor: " + gl.glGetString(GL10.GL_VENDOR));
+        logger.info("OGL version: " + gl.glGetString(GL10.GL_VERSION));
+        logger.info("OGL extensions: " + gl.glGetString(GL10.GL_EXTENSIONS));
     }
 
     @Override
@@ -197,11 +196,11 @@ public class AndroidGraphics extends Graphics implements Renderer{
         getAttrib(egl, display, config, ArcEglConfigChooser.EGL_COVERAGE_SAMPLES_NV, 0));
         boolean coverageSample = getAttrib(egl, display, config, ArcEglConfigChooser.EGL_COVERAGE_SAMPLES_NV, 0) != 0;
 
-        Log.infoTag(logTag, "framebuffer: (" + r + ", " + g + ", " + b + ", " + a + ")");
-        Log.infoTag(logTag, "depthbuffer: (" + d + ")");
-        Log.infoTag(logTag, "stencilbuffer: (" + s + ")");
-        Log.infoTag(logTag, "samples: (" + samples + ")");
-        Log.infoTag(logTag, "coverage sampling: (" + coverageSample + ")");
+        logger.info("framebuffer: (" + r + ", " + g + ", " + b + ", " + a + ")");
+        logger.info("depthbuffer: (" + d + ")");
+        logger.info("stencilbuffer: (" + s + ")");
+        logger.info("samples: (" + samples + ")");
+        logger.info("coverage sampling: (" + coverageSample + ")");
 
         bufferFormat = new BufferFormat(r, g, b, a, d, s, samples, coverageSample);
     }
@@ -229,7 +228,7 @@ public class AndroidGraphics extends Graphics implements Renderer{
                 }
                 //additional reset is needed for whatever reason
                 Gl.reset();
-                Log.infoTag(logTag, "[resume]");
+                logger.info("[resume]");
             });
         }else{
             firstResume = false;
@@ -244,7 +243,7 @@ public class AndroidGraphics extends Graphics implements Renderer{
                     listeners.get(i).pause();
                 }
             }
-            Log.infoTag(logTag, "[pause]");
+            logger.info("[pause]");
 
             running = false;
         });
@@ -267,13 +266,13 @@ public class AndroidGraphics extends Graphics implements Renderer{
                         listeners.get(i).dispose();
                     }catch(Exception e){
                         //suppress dispose errors
-                        Log.err(e);
+                        logger.err(e);
                     }
                 }
             }
 
             app.dispose();
-            Log.infoTag(logTag, "[destroy]");
+            logger.info("[destroy]");
             //force exit to reset statics and free resources
             System.exit(0);
         });

@@ -9,6 +9,8 @@ import java.util.regex.*;
 import static arc.Application.ApplicationType.*;
 
 public class GLVersion{
+    private static final Logger logger = new Logger("GL");
+
     public final String vendorString;
     public final String rendererString;
     public final String versionString;
@@ -56,7 +58,7 @@ public class GLVersion{
             minorVersion = resultSplit.length < 2 ? 0 : parseInt(resultSplit[1], 0);
             releaseVersion = resultSplit.length < 3 ? 0 : parseInt(resultSplit[2], 0);
         }else{
-            Log.err("[Arc GL] Invalid version string: " + versionString);
+            logger.err("Invalid version string: " + versionString);
             majorVersion = 2;
             minorVersion = 0;
             releaseVersion = 0;
@@ -67,7 +69,7 @@ public class GLVersion{
     private int parseInt(String v, int defaultValue){
         int value = v == null ? Integer.MIN_VALUE : Strings.parseInt(v, Integer.MIN_VALUE);
         if(value != Integer.MIN_VALUE) return value;
-        Log.err("[Arc GL] Error parsing number: " + v + ", assuming: " + defaultValue);
+        logger.err("Error parsing number: " + v + ", assuming: " + defaultValue);
         return defaultValue;
     }
 

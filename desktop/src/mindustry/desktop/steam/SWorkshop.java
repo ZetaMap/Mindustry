@@ -21,6 +21,8 @@ import steamworks.SteamUGC.*;
 import static mindustry.Vars.*;
 
 public class SWorkshop implements SteamUGCCallback{
+    private static final Logger logger = new Logger("Steam Workshop");
+
     public final SteamUGC ugc = new SteamUGC(this);
 
     private ObjectMap<Class<? extends Publishable>, Seq<Fi>> workshopFiles = new ObjectMap<>();
@@ -47,7 +49,7 @@ public class SWorkshop implements SteamUGCCallback{
         }
 
         workshopFiles.each((type, list) -> {
-            Log.info("Fetched content (@): @", type.getSimpleName(), list.size);
+            logger.info("Fetched content (@): @", type.getSimpleName(), list.size);
         });
     }
 
@@ -58,15 +60,15 @@ public class SWorkshop implements SteamUGCCallback{
     /** Publish a new item and submit an update for it.
      * If it is already published, redirects to its page.*/
     public void publish(Publishable p){
-        Log.info("publish(): " + p.steamTitle());
+        logger.info("publish(): " + p.steamTitle());
         if(p.hasSteamID()){
-            Log.info("Content already published, redirecting to ID.");
+            logger.info("Content already published, redirecting to ID.");
             viewListing(p);
             return;
         }
 
         if(!p.prePublish()){
-            Log.info("Rejecting due to pre-publish.");
+            logger.info("Rejecting due to pre-publish.");
             return;
         }
 
@@ -78,16 +80,16 @@ public class SWorkshop implements SteamUGCCallback{
         if(p.getSteamID() == null) return;
         long handle = Strings.parseLong(p.getSteamID(), -1);
         SteamPublishedFileID id = new SteamPublishedFileID(handle);
-        Log.info("Handle = " + handle);
+        logger.info("Handle = " + handle);
 
         ui.loadfrag.show();
         query(ugc.createQueryUGCDetailsRequest(id), (detailsList, result) -> {
             ui.loadfrag.hide();
-            Log.info("Fetch result = " + result);
+            logger.info("Fetch result = " + result);
 
             if(result == SteamResult.OK){
                 SteamUGCDetails details = detailsList.first();
-                Log.info("Details result = " + details.getResult());
+                logger.info("Details result = " + details.getResult());
                 if(details.getResult() == SteamResult.OK){
                     if(details.getOwnerID().equals(SVars.user.user.getSteamID())){
 
@@ -117,7 +119,7 @@ public class SWorkshop implements SteamUGCCallback{
                                 buttons.defaults().size(120, 54).pad(4);
                                 buttons.button("@ok", () -> {
                                     if(!p.prePublish()){
-                                        Log.info("Rejecting due to pre-publish.");
+                                        logger.info("Rejecting due to pre-publish.");
                                         return;
                                     }
 
@@ -151,7 +153,7 @@ public class SWorkshop implements SteamUGCCallback{
     }
 
     void update(Publishable p, SteamPublishedFileID id, String changelog, boolean updateDescription){
-        Log.info("Calling update(@) @", p.steamTitle(), id.handle());
+        logger.info("Calling update(@) @", p.steamTitle(), id.handle());
         String sid = id.handle() + "";
 
         updateItem(id, h -> {
@@ -168,7 +170,7 @@ public class SWorkshop implements SteamUGCCallback{
             ugc.setItemTags(h, tags.toArray(String.class));
             String path = p.createSteamPreview(sid).absolutePath();
 
-            Log.info("PREVIEW @ @ @",  ugc.setItemPreview(h, path), path, Fi.get(path).exists());
+            logger.info("PREVIEW @ @ @",  ugc.setItemPreview(h, path), path, Fi.get(path).exists());
 
             ugc.setItemContent(h, p.createSteamFolder(sid).absolutePath());
             if(changelog == null){
@@ -192,7 +194,7 @@ public class SWorkshop implements SteamUGCCallback{
             .size(210f, 64f);
 
         dialog.buttons.button("@ok", Icon.ok, () -> {
-            Log.info("Accepted, publishing item...");
+            logger.info("Accepted, publishing item...");
             itemHandlers.add(published);
             ugc.createItem(SVars.steamID, WorkshopFileType.Community);
             ui.loadfrag.show("@publishing");
@@ -202,7 +204,7 @@ public class SWorkshop implements SteamUGCCallback{
     }
 
     void query(SteamUGCQuery query, Cons2<Seq<SteamUGCDetails>, SteamResult> handler){
-        Log.info("POST QUERY " + query);
+        logger.info("POST QUERY " + query);
         detailHandlers.put(query, handler);
         ugc.sendQueryUGCRequest(query);
     }
@@ -210,10 +212,10 @@ public class SWorkshop implements SteamUGCCallback{
     void updateItem(SteamPublishedFileID publishedFileID, Cons<SteamUGCUpdateHandle> tagger, Runnable updated){
         try{
             SteamUGCUpdateHandle h = ugc.startItemUpdate(SVars.steamID, publishedFileID);
-            Log.info("begin updateItem(@)", publishedFileID.handle());
+            logger.info("begin updateItem(@)", publishedFileID.handle());
 
             tagger.get(h);
-            Log.info("Tagged.");
+            logger.info("Tagged.");
 
             ItemUpdateInfo info = new ItemUpdateInfo();
 
@@ -230,18 +232,18 @@ public class SWorkshop implements SteamUGCCallback{
             updatedHandlers.put(publishedFileID, updated);
         }catch(Throwable t){
             ui.loadfrag.hide();
-            Log.err(t);
+            logger.err(t);
         }
     }
 
     @Override
     public void onUGCQueryCompleted(SteamUGCQuery query, int numResultsReturned, int totalMatchingResults, boolean isCachedData, SteamResult result){
-        Log.info("GET QUERY " + query);
+        logger.info("GET QUERY " + query);
 
         if(detailHandlers.containsKey(query)){
-            Log.info("Query being handled...");
+            logger.info("Query being handled...");
             if(numResultsReturned > 0){
-                Log.info("@ q results", numResultsReturned);
+                logger.info("@ q results", numResultsReturned);
                 Seq<SteamUGCDetails> details = new Seq<>();
                 for(int i = 0; i < numResultsReturned; i++){
                     details.add(new SteamUGCDetails());
@@ -249,13 +251,13 @@ public class SWorkshop implements SteamUGCCallback{
                 }
                 detailHandlers.get(query).get(details, result);
             }else{
-                Log.info("Nothing found.");
+                logger.info("Nothing found.");
                 detailHandlers.get(query).get(new Seq<>(), SteamResult.FileNotFound);
             }
 
             detailHandlers.remove(query);
         }else{
-            Log.info("Query not handled.");
+            logger.info("Query not handled.");
         }
     }
 
@@ -263,7 +265,7 @@ public class SWorkshop implements SteamUGCCallback{
     public void onSubscribeItem(SteamPublishedFileID publishedFileID, SteamResult result){
         ItemInstallInfo info = new ItemInstallInfo();
         ugc.getItemInstallInfo(publishedFileID, info);
-        Log.info("Item subscribed from @", info.getFolder());
+        logger.info("Item subscribed from @", info.getFolder());
         Achievement.downloadMapWorkshop.complete();
     }
 
@@ -271,15 +273,15 @@ public class SWorkshop implements SteamUGCCallback{
     public void onUnsubscribeItem(SteamPublishedFileID publishedFileID, SteamResult result){
         ItemInstallInfo info = new ItemInstallInfo();
         ugc.getItemInstallInfo(publishedFileID, info);
-        Log.info("Item unsubscribed from @", info.getFolder());
+        logger.info("Item unsubscribed from @", info.getFolder());
     }
 
     @Override
     public void onCreateItem(SteamPublishedFileID publishedFileID, boolean needsToAcceptWLA, SteamResult result){
-        Log.info("onCreateItem(" + result + ")");
+        logger.info("onCreateItem(" + result + ")");
         if(!itemHandlers.isEmpty()){
             if(result == SteamResult.OK){
-                Log.info("Passing to first handler.");
+                logger.info("Passing to first handler.");
                 itemHandlers.first().get(publishedFileID);
             }else{
                 ui.showErrorMessage(Core.bundle.format("publish.error", result.name()));
@@ -287,14 +289,14 @@ public class SWorkshop implements SteamUGCCallback{
 
             itemHandlers.remove(0);
         }else{
-            Log.err("No handlers for createItem()");
+            logger.err("No handlers for createItem()");
         }
     }
 
     @Override
     public void onSubmitItemUpdate(SteamPublishedFileID publishedFileID, boolean needsToAcceptWLA, SteamResult result){
         ui.loadfrag.hide();
-        Log.info("onsubmititemupdate @ @ @", publishedFileID.handle(), needsToAcceptWLA, result);
+        logger.info("onsubmititemupdate @ @ @", publishedFileID.handle(), needsToAcceptWLA, result);
         if(result == SteamResult.OK){
             //redirect user to page for further updates
             SVars.net.friends.activateGameOverlayToWebPage("steam://url/CommunityFilePage/" + publishedFileID.handle());
@@ -315,13 +317,13 @@ public class SWorkshop implements SteamUGCCallback{
         Achievement.downloadMapWorkshop.complete();
         ItemInstallInfo info = new ItemInstallInfo();
         ugc.getItemInstallInfo(publishedFileID, info);
-        Log.info("Item downloaded to @", info.getFolder());
+        logger.info("Item downloaded to @", info.getFolder());
     }
 
     @Override
     public void onDeleteItem(SteamPublishedFileID publishedFileID, SteamResult result){
         ItemInstallInfo info = new ItemInstallInfo();
         ugc.getItemInstallInfo(publishedFileID, info);
-        Log.info("Item removed from @", info.getFolder());
+        logger.info("Item removed from @", info.getFolder());
     }
 }

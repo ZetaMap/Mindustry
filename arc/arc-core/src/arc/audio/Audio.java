@@ -8,6 +8,8 @@ import static arc.audio.Soloud.*;
 
 /** High-level wrapper for the Soloud library. */
 public class Audio implements Disposable{
+    private static final Logger logger = new Logger(Audio.class);
+
     public float globalPitch = 1f;
     /** Falloff when playing audio.*/
     public float falloff = 16000f;
@@ -42,7 +44,7 @@ public class Audio implements Disposable{
     protected void initialize(){
         try{
             init();
-            Log.info("[Audio] Initialized SoLoud @ using @ at @hz / @ samples / @ channels",
+            logger.info("Initialized SoLoud @ using @ at @hz / @ samples / @ channels",
             version(), backendString(), backendSamplerate(), backendBufferSize(), backendChannels());
 
             initialized = true;
@@ -71,7 +73,7 @@ public class Audio implements Disposable{
                 }
             });
         }catch(Throwable error){
-            Log.err("Failed to initialize audio, disabling sound", error);
+            logger.err("Failed to initialize audio, disabling sound", error);
         }
     }
 
@@ -81,7 +83,7 @@ public class Audio implements Disposable{
         try{
             return new Sound(file);
         }catch(Throwable t){
-            Log.err("Error loading sound: " + file, t);
+            logger.err("Error loading sound: " + file, t);
             return new Sound();
         }
     }
@@ -92,7 +94,7 @@ public class Audio implements Disposable{
         try{
             return new Music(file);
         }catch(Throwable t){
-            Log.err("Error loading music: " + file, t);
+            logger.err("Error loading music: " + file, t);
             return new Music();
         }
     }

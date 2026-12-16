@@ -18,6 +18,8 @@ import org.robovm.rt.bro.*;
 import org.robovm.rt.bro.annotation.*;
 
 public class IOSInput extends Input{
+    private static final Logger logger = new Logger(IOSInput.class);
+
     static final int MAX_TOUCHES = 20;
     private static final int POINTER_NOT_FOUND = -1;
     private static final NSObjectWrapper<UITouch> UI_TOUCH_WRAPPER = new NSObjectWrapper<>(UITouch.class);
@@ -614,7 +616,7 @@ public class IOSInput extends Input{
         for(int i = 0; i < touchDown.length; i++){
             sb.append(i).append(":").append(touchDown[i]).append(" ");
         }
-        Log.errTag("IOSInput", "Pointer ID lookup failed: " + ptr + ", " + sb);
+        logger.err("Pointer ID lookup failed: " + ptr + ", " + sb);
         return POINTER_NOT_FOUND;
     }
 

@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.*;
 
 /** Manages data patch images. */
 public class DataImagePacker{
+    private static final Logger logger = new Logger("Patch Atlas");
+
     private static int defaultAtlasDepth = -1;
 
     public static final String regionPrefix = "dp-";
@@ -112,7 +114,7 @@ public class DataImagePacker{
 
                     pixmap.dispose();
                 }catch(Throwable e){
-                    Log.err("Invalid patch image: " + image.path, e);
+                    logger.err("Invalid patch image: " + image.path, e);
                 }
             }));
         }
@@ -154,7 +156,7 @@ public class DataImagePacker{
 
         //getRegions is intentionally not modified, it's a hassle to manage, O(n) to unapply, and not used anywhere important. there's no point.
 
-        Log.debug("[Patch Atlas] Time to pack: @ms", Time.elapsed());
+        logger.debug("Time to pack: @ms", Time.elapsed());
     }
 
     public void unload(){
@@ -181,12 +183,12 @@ public class DataImagePacker{
             try{
                 pixmap = new Pixmap(pngData);
             }catch(Throwable e){
-                Log.err("Invalid server-provided image data for '" + name + "'", e);
+                logger.err("Invalid server-provided image data for '" + name + "'", e);
                 return;
             }
 
             if(pixmap.width > DataPatcher.maxImageSize || pixmap.height > DataPatcher.maxImageSize){
-                Log.err("Server-provided image '" + name + "' exceeds max size of " + DataPatcher.maxImageSize);
+                logger.err("Server-provided image '" + name + "' exceeds max size of " + DataPatcher.maxImageSize);
                 pixmap.dispose();
                 return;
             }
@@ -228,12 +230,12 @@ public class DataImagePacker{
         if(Log.level != LogLevel.debug) return;
 
         int total = packer.getPages().sum(p -> p.rects.size);
-        Log.debug("[Patch Atlas] " +  (packer.getPages().size > 1 ? "&fb&lr" : "&lg") + "@ page@&lc (" + total + " sprites)", packer.getPages().size, packer.getPages().size > 1 ? "s" : "");
+        logger.debug((packer.getPages().size > 1 ? "&fb&lr" : "&lg") + "@ page@&lc (" + total + " sprites)", packer.getPages().size, packer.getPages().size > 1 ? "s" : "");
         int i = 0;
         for(var page : packer.getPages()){
             float totalArea = Structs.sumf(page.getRects().values(), region -> region.area());
 
-            Log.debug("[Patch Atlas] - [@] @x@ (&lk@% used&fr)", i, page.getPixmap().width, page.getPixmap().height, (int)(totalArea / (page.getPixmap().width * page.getPixmap().height) * 100f));
+            logger.debug("- [@] @x@ (&lk@% used&fr)", i, page.getPixmap().width, page.getPixmap().height, (int)(totalArea / (page.getPixmap().width * page.getPixmap().height) * 100f));
 
             i ++;
         }

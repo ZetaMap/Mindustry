@@ -16,6 +16,8 @@ import org.robovm.rt.bro.*;
 import static org.robovm.apple.foundation.NSPathUtilities.*;
 
 public class IOSApplication implements Application{
+    private static final Logger logger = new Logger(IOSApplication.class);
+
     UIApplication uiApp;
     UIWindowScene uiWindowScene;
     UIWindow uiWindow;
@@ -44,8 +46,8 @@ public class IOSApplication implements Application{
         // enable or disable screen dimming
         UIApplication.getSharedApplication().setIdleTimerDisabled(config.preventScreenDimming);
 
-        Log.info("[IOSApplication] iOS version: " + UIDevice.getCurrentDevice().getSystemVersion());
-        Log.info("[IOSApplication] Running in " + (Bro.IS_64BIT ? "64-bit" : "32-bit") + " mode");
+        logger.info("iOS version: " + UIDevice.getCurrentDevice().getSystemVersion());
+        logger.info("Running in " + (Bro.IS_64BIT ? "64-bit" : "32-bit") + " mode");
 
         this.input = new IOSInput(this);
         Core.audio = new Audio();
@@ -55,7 +57,7 @@ public class IOSApplication implements Application{
 
         device = IOSDevice.getDevice(HWMachine.getMachineString());
 
-        Log.info("[IOSApplication] created");
+        logger.info("created");
         return true;
     }
 
@@ -117,10 +119,10 @@ public class IOSApplication implements Application{
         double screenWidth = screenBounds.getWidth();
         double screenHeight = screenBounds.getHeight();
         if(statusBarHeight != 0.0){
-            Log.debug("IOSApplication", "Status bar is visible (height = " + statusBarHeight + ")");
+            logger.debug("Status bar is visible (height = " + statusBarHeight + ")");
             screenHeight -= statusBarHeight;
         }else{
-            Log.debug("IOSApplication", "Status bar is not visible");
+            logger.debug("Status bar is not visible");
         }
         int offsetX = 0;
         int offsetY = (int)Math.round(statusBarHeight);
@@ -128,7 +130,7 @@ public class IOSApplication implements Application{
         int height = (int)Math.round(screenHeight);
         int backBufferWidth = (int)Math.round(screenWidth * pixelsPerPoint);
         int backBufferHeight = (int)Math.round(screenHeight * pixelsPerPoint);
-        Log.debug("IOSApplication", "Computed bounds are x=" + offsetX + " y=" + offsetY + " w=" + width + " h=" + height + " bbW= "
+        logger.debug("Computed bounds are x=" + offsetX + " y=" + offsetY + " w=" + width + " h=" + height + " bbW= "
         + backBufferWidth + " bbH= " + backBufferHeight);
         return lastScreenBounds = new IOSScreenBounds(offsetX, offsetY, width, height, backBufferWidth, backBufferHeight);
     }
@@ -145,7 +147,7 @@ public class IOSApplication implements Application{
     }
 
     final void didBecomeActive(UIScene uiScene){
-        Log.info("[IOSApplication] resumed");
+        logger.info("resumed");
         graphics.makeCurrent();
         graphics.resume();
         input.resumeAccelerometer();
@@ -155,7 +157,7 @@ public class IOSApplication implements Application{
     }
 
     final void willResignActive(UIScene uiScene){
-        Log.info("[IOSApplication] paused");
+        logger.info("paused");
         graphics.makeCurrent();
         graphics.pause();
         Gl.finish();
@@ -163,7 +165,7 @@ public class IOSApplication implements Application{
     }
 
     final void willTerminate(UIApplication uiApp){
-        Log.info("[IOSApplication] disposed");
+        logger.info("disposed");
         // willTerminate can be called before a scene is connected and graphics initialized
         if(graphics != null) graphics.makeCurrent();
         input.disposeAccelerometer();
@@ -204,7 +206,7 @@ public class IOSApplication implements Application{
                 });
                 return true;
             }catch(Throwable t){
-                Log.err(t);
+                logger.err(t);
                 return false;
             }
         }

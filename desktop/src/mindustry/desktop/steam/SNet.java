@@ -23,6 +23,8 @@ import java.util.concurrent.*;
 import static mindustry.Vars.*;
 
 public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCallback, SteamFriendsCallback, NetProvider{
+    private static final Logger logger = new Logger("Steam");
+
     public final SteamNetworkingSockets snet = new SteamNetworkingSockets(this);
     public final SteamMatchmaking smat = new SteamMatchmaking(this);
     public final SteamFriends friends = new SteamFriends(this);
@@ -99,7 +101,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
             }catch(Exception e){
                 Core.app.post(() -> {
                     if(net.server()){
-                        Log.err(e);
+                        logger.err(e);
                     }else{
                         net.showError(e);
                     }
@@ -139,7 +141,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                     try{
                         net.handleServerReceived(con, pack);
                     }catch(Throwable t){
-                        Log.err(t);
+                        logger.err(t);
                     }
                 }else{
                     try{
@@ -192,7 +194,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                         });
                     });
 
-                    Log.info("Initiated direct Steam P2P connection to server: @", currentServer.getAccountID());
+                    logger.info("Initiated direct Steam P2P connection to server: @", currentServer.getAccountID());
                 });
             }catch(NumberFormatException e){
                 throw new IOException("Failed to parse server Steam ID: " + server);
@@ -206,7 +208,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
     public void sendClient(Object object, boolean reliable){
         if(isSteamClient()){
             if(currentServer == null || clientConnection == null){
-                Log.info("Not connected, quitting.");
+                logger.info("Not connected, quitting.");
                 return;
             }
 
@@ -335,12 +337,12 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
 
     @Override
     public void onLobbyInvite(SteamID steamIDUser, SteamID steamIDLobby, long gameID){
-        Log.info("onLobbyInvite @ @ @", steamIDLobby.getAccountID(), steamIDUser.getAccountID(), gameID);
+        logger.info("onLobbyInvite @ @ @", steamIDLobby.getAccountID(), steamIDUser.getAccountID(), gameID);
     }
 
     @Override
     public void onLobbyEnter(SteamID steamIDLobby, int chatPermissions, boolean blocked, ChatRoomEnterResponse response){
-        Log.info("onLobbyEnter @ @", steamIDLobby.getAccountID(), response);
+        logger.info("onLobbyEnter @ @", steamIDLobby.getAccountID(), response);
 
         if(response != ChatRoomEnterResponse.Success){
             ui.loadfrag.hide();
@@ -361,7 +363,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
         }
 
         if(clientConnection != null){
-            Log.info("onLobbyEnter fired with an existing clientConnection @, closing it before reconnecting.", clientConnection);
+            logger.info("onLobbyEnter fired with an existing clientConnection @, closing it before reconnecting.", clientConnection);
             snet.closeConnection(clientConnection, 0, false);
             clientConnection = null;
         }
@@ -376,7 +378,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
             currentLobby = steamIDLobby;
             currentServer = smat.getLobbyOwner(steamIDLobby);
 
-            Log.info("Connecting to owner @: @", currentServer.getAccountID(), friends.getFriendPersonaName(currentServer));
+            logger.info("Connecting to owner @: @", currentServer.getAccountID(), friends.getFriendPersonaName(currentServer));
 
            clientConnection = snet.connectP2P(currentServer, 0);
         });
@@ -384,14 +386,14 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
 
     @Override
     public void onLobbyChatUpdate(SteamID lobby, SteamID who, SteamID changer, ChatMemberStateChange change){
-        Log.info("lobby @: @ caused @'s change: @", lobby.getAccountID(), changer.getAccountID(), who.getAccountID(), change);
+        logger.info("lobby @: @ caused @'s change: @", lobby.getAccountID(), changer.getAccountID(), who.getAccountID(), change);
         if(net.server() && change == ChatMemberStateChange.Entered && SteamAdmin.isAdmin("steam:" + who.getAccountID())) SteamAdmin.fetch(true); //fetch on admin join
         if(change == ChatMemberStateChange.Disconnected || change == ChatMemberStateChange.Left){
             if(net.client()){
                 //host left, leave as well
                 if(who.equals(currentServer) || who.equals(currentLobby)){
                     net.disconnect();
-                    Log.info("Current host left.");
+                    logger.info("Current host left.");
                 }
             }else{
                 //a client left
@@ -402,7 +404,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
 
     @Override
     public void onLobbyMatchList(int matches){
-        Log.info("found @ matches", matches);
+        logger.info("found @ matches", matches);
 
         if(lobbyDoneCallback != null){
             Seq<Host> hosts = new Seq<>();
@@ -434,7 +436,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                     );
                     hosts.add(out);
                 }catch(Exception e){
-                    Log.err(e);
+                    logger.err(e);
                 }
             }
 
@@ -448,11 +450,11 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
     @Override
     public void onLobbyCreated(SteamResult result, SteamID steamID){
         if(!net.server()){
-            Log.info("Lobby created on server: @, ignoring.", steamID);
+            logger.info("Lobby created on server: @, ignoring.", steamID);
             return;
         }
 
-        Log.info("Lobby @ created? @", result, steamID.getAccountID());
+        logger.info("Lobby @ created? @", result, steamID.getAccountID());
         if(result == SteamResult.OK){
             currentLobby = steamID;
 
@@ -469,13 +471,13 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
     public void showFriendInvites(){
         if(currentLobby != null){
             friends.activateGameOverlayInviteDialog(currentLobby);
-            Log.info("Activating overlay dialog");
+            logger.info("Activating overlay dialog");
         }
     }
 
     @Override
     public void onConnectionStatusChanged(Connection connection, SteamID remote, ConnectionState state, ConnectionState prevState){
-        Log.info("Connection @ (steam @) changed: @ -> @", connection, remote.getAccountID(), prevState, state);
+        logger.info("Connection @ (steam @) changed: @ -> @", connection, remote.getAccountID(), prevState, state);
 
         try{
             if(net.server()){
@@ -488,7 +490,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                     //incoming connection request arriving through our listen socket; accept it
                     SteamResult result = snet.acceptConnection(connection);
                     if(result != SteamResult.OK){
-                        Log.err("Failed to accept incoming Steam connection: @", result);
+                        logger.err("Failed to accept incoming Steam connection: @", result);
                         snet.closeConnection(connection, 0, false);
                     }
                 }else if(state == ConnectionState.Connected && prevState != ConnectionState.Connected){
@@ -497,7 +499,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                     SteamConnection existing = steamConnections.get(fromID);
                     if(existing != null){
                         //close out stale connections
-                        Log.info("Duplicate connection from @ (old=@ new=@), closing old.", fromID, existing.connection, connection);
+                        logger.info("Duplicate connection from @ (old=@ new=@), closing old.", fromID, existing.connection, connection);
                         snet.closeConnection(existing.connection, 0, false);
                         steamConnections.remove(fromID);
                         connections.remove(existing);
@@ -507,13 +509,13 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                     Connect c = new Connect();
                     c.addressTCP = "steam:" + fromID;
 
-                    Log.info("&bReceived STEAM connection: @", c.addressTCP);
+                    logger.info("&bReceived STEAM connection: @", c.addressTCP);
 
                     steamConnections.put(fromID, con);
                     connections.add(con);
                     net.handleServerReceived(con, c);
                 }else if(state == ConnectionState.ClosedByPeer || state == ConnectionState.ProblemDetectedLocally){
-                    Log.info("@ has disconnected: @", remote.getAccountID(), state);
+                    logger.info("@ has disconnected: @", remote.getAccountID(), state);
                     disconnectSteamUser(remote);
                 }
             }else if(currentServer != null && remote.getAccountID() == currentServer.getAccountID()){
@@ -531,7 +533,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                     net.setClientConnected();
                     net.handleClientReceived(con);
                 }else if(state == ConnectionState.ClosedByPeer || state == ConnectionState.ProblemDetectedLocally){
-                    Log.info("Disconnected! @: @", remote.getAccountID(), state);
+                    logger.info("Disconnected! @: @", remote.getAccountID(), state);
 
                     Core.app.post(() -> {
                         ui.loadfrag.hide();
@@ -543,13 +545,13 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
                 }
             }
         }catch(Exception e){
-            Log.err("Error processing connection status change", e);
+            logger.err("Error processing connection status change", e);
         }
     }
 
     @Override
     public void onGameLobbyJoinRequested(SteamID lobby, SteamID steamIDFriend){
-        Log.info("onGameLobbyJoinRequested @ @", lobby, steamIDFriend);
+        logger.info("onGameLobbyJoinRequested @ @", lobby, steamIDFriend);
         smat.joinLobby(lobby);
 
         //prevents awkward pause when joining
@@ -574,7 +576,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
             super("steam:" + sid.getAccountID());
             this.sid = sid;
             this.connection = connection;
-            Log.info("Created Steam connection: @", sid.getAccountID());
+            logger.info("Created Steam connection: @", sid.getAccountID());
         }
 
         /** Called in an external thread at around 60fps per client connection. */
@@ -664,7 +666,7 @@ public class SNet implements SteamNetworkingSocketsCallback, SteamMatchmakingCal
         private void handleError(Exception e){
             //handle errors on the main thread
             Core.app.post(() -> {
-                Log.err("Error sending packet. Disconnecting invalid client!", e);
+                logger.err("Error sending packet. Disconnecting invalid client!", e);
                 close();
 
                 SteamConnection k = steamConnections.get(sid.getAccountID());

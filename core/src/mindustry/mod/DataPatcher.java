@@ -19,6 +19,8 @@ import mindustry.world.meta.*;
 import mindustry.world.modules.*;
 
 public class DataPatcher{
+    private static final Logger logger = new Logger(DataPatcher.class);
+
     private static ModMeta dpModMeta = new ModMeta(){{
         name = internalName = "dp";
     }};
@@ -127,7 +129,7 @@ public class DataPatcher{
                         //markError should log it already
                         parser.markError(lastAdded, dpMod, file, e);
                     }else{
-                        Log.err("Error loading content: " + asset.path, e);
+                        logger.err("Error loading content: " + asset.path, e);
                     }
                 }
             }
@@ -213,7 +215,7 @@ public class DataPatcher{
                 set.warnings.add(Strings.getSimpleMessage(e));
                 currentlyApplyingPatch = null;
 
-                Log.err("Failed to apply patch: " + set.patch, e);
+                logger.err("Failed to apply patch: " + set.patch, e);
             }
         }
 
@@ -347,6 +349,6 @@ public class DataPatcher{
             currentContent.minfo.asset.warnings.add(formatted);
         }
 
-        Log.warn("[ContentPatcher] " + formatted);
+        logger.warn(formatted);
     }
 }

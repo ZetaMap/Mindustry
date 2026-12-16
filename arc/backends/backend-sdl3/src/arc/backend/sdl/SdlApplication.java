@@ -30,6 +30,8 @@ import static org.lwjgl.sdl.SDLVersion.*;
 import static org.lwjgl.sdl.SDLVideo.*;
 
 public class SdlApplication implements Application{
+    private static final Logger logger = new Logger("Core");
+
     private final Seq<ApplicationListener> listeners = new Seq<>();
     private final TaskQueue runnables = new TaskQueue();
 
@@ -137,7 +139,7 @@ public class SdlApplication implements Application{
         if(OS.isLinux && !OS.hasEnvFlag("MINDUSTRY_FORCE_WAYLAND")){
             //Prefer x11, as Wayland seems to be broken: https://github.com/Anuken/Mindustry/issues/11657
             if("wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))){
-                Log.warn("[Core] Forcing x11 due to Wayland being broken - see https://github.com/Anuken/Mindustry/issues/11657. Set MINDUSTRY_FORCE_WAYLAND=1 to disable this behavior.");
+                logger.warn("Forcing x11 due to Wayland being broken - see https://github.com/Anuken/Mindustry/issues/11657. Set MINDUSTRY_FORCE_WAYLAND=1 to disable this behavior.");
                 SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11,wayland");
             }
         }
@@ -209,7 +211,7 @@ public class SdlApplication implements Application{
                 break;
             }catch(SdlError error){
                 finalError = error;
-                Log.err("Failed to initialize OpenGL @.@: @", attemptedVersion[0], attemptedVersion[1], Strings.getSimpleMessage(error));
+                logger.err("Failed to initialize OpenGL @.@: @", attemptedVersion[0], attemptedVersion[1], Strings.getSimpleMessage(error));
                 if(useAngle) break; //windows only gets one chance since it uses ANGLE, don't try other versions
             }
         }
@@ -234,7 +236,7 @@ public class SdlApplication implements Application{
 
         String ver = SDL_GetRevision();
 
-        Log.info("[Core] Initialized @ (@) / LWJGL @", ver, SDL_GetCurrentVideoDriver(), Version.getVersion());
+        logger.info("Initialized @ (@) / LWJGL @", ver, SDL_GetCurrentVideoDriver(), Version.getVersion());
     }
 
     private void loop(){
@@ -454,7 +456,7 @@ public class SdlApplication implements Application{
             String id = ((String)beanClass.getMethod("getName").invoke(bean)).split("@")[0];
 
             if(!OS.hasEnv("JAVA_STARTED_ON_FIRST_THREAD_" + id) || OS.env("JAVA_STARTED_ON_FIRST_THREAD_" + id).equals("0")){ //check if equal to 0 just in case
-                Log.warn("Applying -XstartOnFirstThread for macOS support.");
+                logger.warn("Applying -XstartOnFirstThread for macOS support.");
                 String javaPath = //attempt to locate java
                     new Fi(OS.prop("java.home")).child("bin/java").exists() ? new Fi(OS.prop("java.home")).child("bin/java").absolutePath() :
                     Core.files.local("jre/bin/java").exists() ? Core.files.local("jre/bin/java").absolutePath() :
@@ -469,8 +471,8 @@ public class SdlApplication implements Application{
                     Process proc = new ProcessBuilder(launchOptions.toArray(String.class)).inheritIO().start();
                     System.exit(proc.waitFor());
                 }catch(IOException | URISyntaxException e){ //some part of this failed, likely failed to find java
-                    Log.err(e);
-                    Log.err("Failed to apply the -XstartOnFirstThread argument, it is required in order to work on mac.");
+                    logger.err(e);
+                    logger.err("Failed to apply the -XstartOnFirstThread argument, it is required in order to work on mac.");
                 }catch(InterruptedException ignored){}
             }
         }catch(Exception ignored){} //likely using bundled java, do nothing as the arg is already added

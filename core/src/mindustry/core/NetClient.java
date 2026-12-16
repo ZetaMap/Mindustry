@@ -38,6 +38,8 @@ import java.util.zip.*;
 import static mindustry.Vars.*;
 
 public class NetClient implements ApplicationListener{
+    private static final Logger logger = new Logger("Client");
+
     private static final long entitySnapshotTimeout = 1000 * 20;
     private static final float dataTimeout = 60 * 30;
     private static final Timekeeper
@@ -77,7 +79,7 @@ public class NetClient implements ApplicationListener{
     public NetClient(){
 
         net.handleClient(Connect.class, packet -> {
-            Log.info("Connecting to server: @", packet.addressTCP);
+            logger.info("Connecting to server: @", packet.addressTCP);
 
             player.admin = false;
 
@@ -85,7 +87,7 @@ public class NetClient implements ApplicationListener{
 
             //connection after reset
             if(!net.client()){
-                Log.info("Connection canceled.");
+                logger.info("Connection canceled.");
                 disconnectQuietly();
                 return;
             }
@@ -143,7 +145,7 @@ public class NetClient implements ApplicationListener{
         });
 
         net.handleClient(WorldStream.class, data -> {
-            Log.info("Received world data: @", Strings.formatByteCount(data.stream.available()));
+            logger.info("Received world data: @", Strings.formatByteCount(data.stream.available()));
             NetworkIO.loadWorld(new InflaterInputStream(data.stream));
 
             finishConnecting();
@@ -157,7 +159,7 @@ public class NetClient implements ApplicationListener{
                     missing.add((short)i);
                 }
             }
-            Log.info("Requesting @ asset(s) from the server.", missing.size);
+            logger.info("Requesting @ asset(s) from the server.", missing.size);
             Call.requestAssets(missing.toArray());
         });
 
@@ -176,7 +178,7 @@ public class NetClient implements ApplicationListener{
                     }
                 }
             }catch(IOException e){
-                Log.err("Failed to read server texture stream", e);
+                logger.err("Failed to read server texture stream", e);
             }
         });
 
@@ -193,7 +195,7 @@ public class NetClient implements ApplicationListener{
             if(isAssets){
                 //make this new thread block as it loads the assets
                 Threads.daemon(() -> {
-                    Log.info("Receiving asset data: @", Strings.formatByteCount(data.total));
+                    logger.info("Receiving asset data: @", Strings.formatByteCount(data.total));
 
                     try{
                         NetworkIO.loadAssets(data.incrementalStream);
@@ -479,7 +481,7 @@ public class NetClient implements ApplicationListener{
 
             JsonIO.json.readField(state.rules, rule, tmpJsonMap);
         }catch(Throwable error){
-            Log.err("Failed to read rule", error);
+            logger.err("Failed to read rule", error);
         }
     }
 
@@ -591,7 +593,7 @@ public class NetClient implements ApplicationListener{
             }
         }catch(Exception e){
             //don't disconnect, just log it
-            Log.err("Error reading entity snapshot", e);
+            logger.err("Error reading entity snapshot", e);
         }
     }
 
@@ -618,17 +620,17 @@ public class NetClient implements ApplicationListener{
                 short block = input.readShort();
                 Tile tile = state.world.tile(pos);
                 if(tile == null || tile.build == null){
-                    Log.warn("Missing entity at @. Skipping block snapshot.", tile);
+                    logger.warn("Missing entity at @. Skipping block snapshot.", tile);
                     break;
                 }
                 if(tile.build.block.id != block){
-                    Log.warn("Block ID mismatch at @: @ != @. Skipping block snapshot.", tile, tile.build.block.id, block);
+                    logger.warn("Block ID mismatch at @: @ != @. Skipping block snapshot.", tile, tile.build.block.id, block);
                     break;
                 }
                 tile.build.readSync(reads, tile.build.version());
             }
         }catch(Exception e){
-            Log.err(e);
+            logger.err(e);
         }
     }
 
@@ -686,7 +688,7 @@ public class NetClient implements ApplicationListener{
 
                 //timeout if UDP snapshot packets are not received for a while
                 if(lastSnapshotTimestamp > 0 && Time.sinceMillis(lastSnapshotTimestamp) > entitySnapshotTimeout){
-                    Log.err("Timed out after not received UDP snapshots.");
+                    logger.err("Timed out after not received UDP snapshots.");
                     quiet = true;
                     ui.showErrorMessage("@disconnect.snapshottimeout");
                     net.disconnect();
@@ -698,7 +700,7 @@ public class NetClient implements ApplicationListener{
         }else{ //...must be connecting
             timeoutTime += Time.delta;
             if(timeoutTime > dataTimeout){
-                Log.err("Failed to load data!");
+                logger.err("Failed to load data!");
                 ui.loadfrag.hide();
                 quiet = true;
                 ui.showErrorMessage("@disconnect.data");

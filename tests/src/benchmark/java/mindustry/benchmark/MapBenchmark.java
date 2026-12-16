@@ -33,6 +33,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Results are printed and written to tests/build/benchmark. With -Pbenchmark.jfr, the measured runs are also profiled with Java Flight Recorder.
  */
 public class MapBenchmark{
+    private static final Logger logger = new Logger("Benchmark");
+
     static final String slot = "benchmark";
 
     static final String map = System.getProperty("benchmark.map", "transcendence");
@@ -85,14 +87,14 @@ public class MapBenchmark{
         }
 
         String version = gitVersion();
-        Log.info("[Benchmark] @ on @: @ warmup ticks, @ runs of @ ticks", map, version, warmupTicks, runs, ticks);
+        logger.info("@ on @: @ warmup ticks, @ runs of @ ticks", map, version, warmupTicks, runs, ticks);
 
         load();
         String mapName = ServerHarness.call(() -> state.map.plainName());
-        Log.info("[Benchmark] Warming up...");
+        logger.info("Warming up...");
         long warmupStart = Time.millis();
         ServerHarness.ticks(warmupTicks);
-        Log.info("[Benchmark] Warmup took @ms.", Time.sinceMillis(warmupStart));
+        logger.info("Warmup took @ms.", Time.sinceMillis(warmupStart));
 
         Recording recording = null;
         if(jfrFile != null){
@@ -112,7 +114,7 @@ public class MapBenchmark{
             RunResult result = ServerHarness.call(() -> recorder.finish(GcStats.now().minus(gcBefore), state.isGame() && !state.gameOver && state.map.plainName().equals(mapName)));
             assertTrue(result.valid, "The game ended or changed during the benchmark, so the results would not be comparable.");
 
-            Log.info("[Benchmark] Run @/@: @", i + 1, runs, result.summary());
+            logger.info("Run @/@: @", i + 1, runs, result.summary());
             results.add(result);
         }
 
@@ -121,18 +123,18 @@ public class MapBenchmark{
             new Fi(jfrFile).parent().mkdirs();
             recording.dump(Paths.get(jfrFile));
             recording.close();
-            Log.info("[Benchmark] Profile written to @", jfrFile);
+            logger.info("Profile written to @", jfrFile);
         }
 
         ServerHarness.command("stop");
         ServerHarness.assertNoErrors();
 
         String report = report(version, mapName, results);
-        Log.info("\n" + report);
+        logger.info(report);
 
         Fi out = new Fi(System.getProperty("benchmark.out.dir", "benchmark")).child(map.replace('/', '_') + "-" + version.replace('/', '_').replace(' ', '_') + ".txt");
         out.writeString(report);
-        Log.info("[Benchmark] Written to @", out.absolutePath());
+        logger.info("Written to @", out.absolutePath());
     }
 
     static void load(){

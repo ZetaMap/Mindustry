@@ -30,6 +30,8 @@ import java.util.concurrent.*;
 import static mindustry.Vars.*;
 
 public class Mods implements Loadable{
+    private static final Logger logger = new Logger(Mods.class);
+
     private static final String[] metaFiles = {"mod.json", "mod.hjson", "plugin.json", "plugin.hjson"};
     //it would be nice to parse semver and have syntax like "<1.0.5" here, but mods clearly don't use semver and it's an inconsistent mess
     private static final ObjectSet<String> blacklistedMods = ObjectSet.with(
@@ -182,7 +184,7 @@ public class Mods implements Loadable{
 
             if(mod.main != null) mod.main.packSprites(packer);
 
-            Log.debug("Packed @ images for mod '@'.", sprites.size + overrides.size, mod.meta.name);
+            logger.debug("Packed @ images for mod '@'.", sprites.size + overrides.size, mod.meta.name);
             totalSprites[0] += sprites.size + overrides.size;
         });
 
@@ -196,16 +198,16 @@ public class Mods implements Loadable{
                         //actually pack the image
                         packRun.run();
                     }catch(Exception e){ //the image can fail to fit in the spritesheet
-                        Log.err("Failed to fit image into the spritesheet, skipping.");
-                        Log.err(e);
+                        logger.err("Failed to fit image into the spritesheet, skipping.");
+                        logger.err(e);
                     }
                 }
             }catch(Exception e){ //this means loading the image failed, log it and move on
-                Log.err(e);
+                logger.err(e);
             }
         }
 
-        Log.debug("Total sprites: @", totalSprites[0]);
+        logger.debug("Total sprites: @", totalSprites[0]);
 
         TextureFilter filter = Core.settings.getBool("linear", true) ? TextureFilter.linear : TextureFilter.nearest;
 
@@ -256,7 +258,7 @@ public class Mods implements Loadable{
             renderer.loadFluidFrames();
 
             Core.atlas.setErrorRegion("error");
-            Log.debug("Total pages: @", Core.atlas.getPages().size);
+            logger.debug("Total pages: @", Core.atlas.getPages().size);
 
             packer.printStats();
 
@@ -273,7 +275,7 @@ public class Mods implements Loadable{
 
             packer.dispose();
 
-            Log.debug("Total time to pack and generate sprites: @ms", Time.sinceMillis(startTime));
+            logger.debug("Total time to pack and generate sprites: @ms", Time.sinceMillis(startTime));
         });
     }
 
@@ -293,7 +295,7 @@ public class Mods implements Loadable{
             mod.iconTexture = new Texture(icon);
             mod.iconTexture.setFilter(TextureFilter.linear);
         }catch(Throwable t){
-            Log.err("Failed to load icon for mod '@'.", mod.name, t);
+            logger.err("Failed to load icon for mod '@'.", mod.name, t);
         }
     }
 
@@ -309,7 +311,7 @@ public class Mods implements Loadable{
             if(baseName.isEmpty()) continue; //fixes #11855 in case anyone tries to do it again
 
             if(!prefix && !Core.atlas.has(regionName)){
-                Log.warn("Sprite '@' in mod '@' attempts to override a non-existent sprite.", regionName, mod.name);
+                logger.warn("Sprite '@' in mod '@' attempts to override a non-existent sprite.", regionName, mod.name);
             }
 
             //read and bleed pixmaps in parallel
@@ -382,7 +384,7 @@ public class Mods implements Loadable{
                 try{
                     ClassLoaderCloser.close(mod.loader);
                 }catch(Exception e){
-                    Log.err(e);
+                    logger.err(e);
                 }
             }
         }
@@ -458,7 +460,7 @@ public class Mods implements Loadable{
             var file = mapping.get(entry.key);
             var steam = platform.getWorkshopContent(LoadedMod.class).contains(file);
 
-            Log.debug("[Mods] Loading mod @", file);
+            logger.debug("Loading mod @", file);
 
             try{
                 LoadedMod mod = loadMod(file, false, entry.value == ModState.enabled);
@@ -469,13 +471,13 @@ public class Mods implements Loadable{
                 if(steam) mod.addSteamID(file.name());
             }catch(Throwable e){
                 if(e instanceof ClassNotFoundException && e.getMessage().contains("mindustry.plugin.Plugin")){
-                    Log.warn("Plugin '@' is outdated and needs to be ported to v7! Update its main class to inherit from 'mindustry.mod.Plugin'.", file.name());
+                    logger.warn("Plugin '@' is outdated and needs to be ported to v7! Update its main class to inherit from 'mindustry.mod.Plugin'.", file.name());
                 }else if(steam){
-                    Log.err("Failed to load mod workshop file @. Skipping.", file);
-                    Log.err(e);
+                    logger.err("Failed to load mod workshop file @. Skipping.", file);
+                    logger.err(e);
                 }else{
-                    Log.err("Failed to load mod file @. Skipping.", file);
-                    Log.err(e);
+                    logger.err("Failed to load mod file @. Skipping.", file);
+                    logger.err(e);
                 }
             }
         }
@@ -571,7 +573,7 @@ public class Mods implements Loadable{
                 try{
                     PropertiesUtils.load(bundle.getProperties(), file.reader());
                 }catch(Throwable e){
-                    Log.err("Error loading bundle: " + file + "/" + locale, e);
+                    logger.err("Error loading bundle: " + file + "/" + locale, e);
                 }
             }
             bundle = bundle.getParent();
@@ -703,7 +705,7 @@ public class Mods implements Loadable{
             checkDependencies(newImports, newImports.contains(m -> m.softDependencies.any()));
         }else{
             ui.showInfoOnHidden("@mods.reloadexit", () -> {
-                Log.info("Exiting to reload mods.");
+                logger.info("Exiting to reload mods.");
                 Core.app.exit();
             });
         }
@@ -732,12 +734,12 @@ public class Mods implements Loadable{
                             scripts.run(mod, main);
                         }catch(Throwable e){
                             Core.app.post(() -> {
-                                Log.err("Error loading main script @ for mod @.", main.name(), mod.meta.name);
-                                Log.err(e);
+                                logger.err("Error loading main script @ for mod @.", main.name(), mod.meta.name);
+                                logger.err(e);
                             });
                         }
                     }else{
-                        Core.app.post(() -> Log.err("No main.js found for mod @.", mod.meta.name));
+                        Core.app.post(() -> logger.err("No main.js found for mod @.", mod.meta.name));
                     }
                 }
             });
@@ -818,7 +820,7 @@ public class Mods implements Loadable{
                     if(run != null){
                         runs.add(run);
                     }else{
-                        Log.warn("Cannot find content defined in contentOrder: @", contentName);
+                        logger.warn("Cannot find content defined in contentOrder: @", contentName);
                     }
                 }
             }
@@ -863,7 +865,7 @@ public class Mods implements Loadable{
                         patcher.apply(patches.map(f -> new PatchAsset(f.readString())), new Seq<>());
                     }
                 }catch(Exception e){
-                    Log.err("Failed to apply patches from mod " + mod.meta.name, e);
+                    logger.err("Failed to apply patches from mod " + mod.meta.name, e);
                 }
             }
         }
@@ -1018,7 +1020,7 @@ public class Mods implements Loadable{
             ModMeta meta = findMeta(zip);
 
             if(meta == null){
-                Log.warn("Mod @ doesn't have a '[mod/plugin].[h]json' file, skipping.", zip);
+                logger.warn("Mod @ doesn't have a '[mod/plugin].[h]json' file, skipping.", zip);
                 throw new ModLoadException("Invalid file: No mod.json found.");
             }
 
@@ -1131,7 +1133,7 @@ public class Mods implements Loadable{
             }
 
             if(!headless && Core.settings.getBool("mod-" + baseName + "-enabled", true)){
-                Log.info("Loading mod: @", meta.name);
+                logger.info("Loading mod: @", meta.name);
             }
 
             return new LoadedMod(sourceFile, zip, mainMod, loader, meta);
@@ -1484,6 +1486,8 @@ public class Mods implements Loadable{
 
     /** PackContext backed by a runtime PixmapPacker; used to build the mod-patched atlas. */
     public static class ModPackContext extends PackContext implements Disposable{
+        private static final Logger logger = new Logger("Atlas");
+
         public final PixmapPacker packer;
 
         public ModPackContext(int size){
@@ -1508,12 +1512,12 @@ public class Mods implements Loadable{
         public void printStats(){
             if(Log.level != Log.LogLevel.debug) return;
 
-            Log.debug("[Atlas] " + (packer.getPages().size > 1 ? "&fb&lr" : "&lg") + "@ page@&r", packer.getPages().size, packer.getPages().size > 1 ? "s" : "");
+            logger.debug((packer.getPages().size > 1 ? "&fb&lr" : "&lg") + "@ page@&r", packer.getPages().size, packer.getPages().size > 1 ? "s" : "");
             int i = 0;
             for(var page : packer.getPages()){
                 float totalArea = Structs.sumf(page.getRects().values(), region -> region.area());
 
-                Log.debug("[Atlas] - [@] @x@ (&lk@% used&fr)", i, page.getPixmap().width, page.getPixmap().height, (int)(totalArea / (page.getPixmap().width * page.getPixmap().height) * 100f));
+                logger.debug("- [@] @x@ (&lk@% used&fr)", i, page.getPixmap().width, page.getPixmap().height, (int)(totalArea / (page.getPixmap().width * page.getPixmap().height) * 100f));
 
                 i ++;
             }

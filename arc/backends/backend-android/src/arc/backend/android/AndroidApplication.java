@@ -25,6 +25,8 @@ import java.net.*;
  * @author mzechner
  */
 public class AndroidApplication extends Activity implements Application{
+    private static final Logger logger = new Logger(AndroidApplication.class);
+
     public static final int MINIMUM_SDK = 21;
 
     protected final Seq<ApplicationListener> listeners = new Seq<>();
@@ -126,7 +128,7 @@ public class AndroidApplication extends Activity implements Application{
             try{
                 requestWindowFeature(Window.FEATURE_NO_TITLE);
             }catch(Exception ex){
-                Log.err("[AndroidApplication] Content already displayed, cannot request FEATURE_NO_TITLE", ex);
+                logger.err("Content already displayed, cannot request FEATURE_NO_TITLE", ex);
             }
             getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
@@ -141,7 +143,7 @@ public class AndroidApplication extends Activity implements Application{
                 View rootView = this.getWindow().getDecorView();
                 rootView.setOnSystemUiVisibilityChangeListener(arg0 -> this.handler.post(() -> useImmersiveMode(true)));
             }catch(Throwable e){
-                Log.err("[AndroidApplication] Failed to create AndroidVisibilityListener", e);
+                logger.err("Failed to create AndroidVisibilityListener", e);
             }
         }
 
@@ -252,7 +254,7 @@ public class AndroidApplication extends Activity implements Application{
 
     @Override
     public boolean openFolder(String file){
-        Log.info(file);
+        logger.info(file);
         Uri selectedUri = Uri.parse(file);
         Intent intent = new Intent(Intent.ACTION_VIEW);
         intent.setDataAndType(selectedUri, "resource/folder");
