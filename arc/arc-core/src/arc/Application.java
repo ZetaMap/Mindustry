@@ -30,6 +30,7 @@ public interface Application extends Disposable{
     /** Call this before update() in each backend. */
     default void defaultUpdate(){
         Core.settings.autosave();
+        Autosaver.update();
         Time.updateGlobal();
     }
 
@@ -132,13 +133,9 @@ public interface Application extends Disposable{
     @Override
     default void dispose(){
         //flush any changes to settings upon dispose
-        if(Core.settings != null){
-            Core.settings.autosave();
-        }
-
-        if(Core.audio != null){
-            Core.audio.dispose();
-        }
+        Autosaver.forceSave();
+        if(Core.settings != null) Core.settings.autosave();
+        if(Core.audio != null) Core.audio.dispose();
     }
 
     /** Enumeration of possible {@link Application} types */

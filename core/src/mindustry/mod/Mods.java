@@ -52,6 +52,7 @@ public class Mods implements Loadable{
     Seq<LoadedMod> mods = new Seq<>();
     private Seq<LoadedMod> newImports = new Seq<>();
     private ObjectMap<Class<?>, ModMeta> metas = new ObjectMap<>();
+    private ObjectMap<ModMeta, ModCache> caches = new ObjectMap<>();
     private boolean requiresReload;
 
     public Mods(){
@@ -63,19 +64,31 @@ public class Mods implements Loadable{
         return mainLoader;
     }
 
-    /** @return the folder where configuration files for this mod should go. Call this in init(). */
-    public Fi getConfigFolder(Mod mod){
-        ModMeta load = metas.get(mod.getClass());
-        if(load == null) throw new IllegalArgumentException("Mod is not loaded yet (or missing)!");
-        Fi result = modDirectory.child(load.name);
-        result.mkdirs();
-        return result;
+    /** Finds the mod that called this methods. */
+    public ModMeta findCallingMod(){
+        for(StackTraceElement frame : Thread.currentThread().getStackTrace()){
+            ClassLoader loader;
+            try{
+                loader = Class.forName(frame.getClassName(), false, mainLoader).getClassLoader();
+            }catch(Throwable e){
+                continue;
+            }
+            if(loader == null || loader == Mods.class.getClassLoader()) continue;
+            for(ObjectMap.Entry<Class<?>, ModMeta> entry : metas){
+                if(entry.key.getClassLoader() == loader) return entry.value;
+            }
+        }
+        throw new IllegalStateException("Unable to find calling mod");
     }
 
-    /** @return a file named 'config.json' in the config folder for the specified mod.
-     * Call this in init(). */
-    public Fi getConfig(Mod mod){
-        return getConfigFolder(mod).child("config.json");
+    public ModCache getModCache(Mod mod){
+        ModMeta meta = metas.get(mod.getClass());
+        if(meta == null) throw new IllegalArgumentException("Mod is not loaded yet (or missing)!");
+        return getModCache(meta);
+    }
+
+    public ModCache getModCache(ModMeta mod){
+        return caches.get(mod, () -> new ModCache(mod));
     }
 
     /** Returns a list of files per mod subdirectory. */
@@ -1376,6 +1389,69 @@ public class Mods implements Loadable{
     public static class ModLoadException extends RuntimeException{
         public ModLoadException(String message){
             super(message);
+        }
+    }
+
+    public static class ModCache{
+        public final ModMeta meta;
+        private Fi configFolder;
+        private final ObjectMap<String, JsonSettings> configs = new ObjectMap<>();
+        private final ObjectMap<Seq<Class<?>>, Logger> cloggers = new ObjectMap<>();
+        private final ObjectMap<Seq<String>, Logger> sloggers = new ObjectMap<>();
+
+        ModCache(ModMeta meta){
+            this.meta = meta;
+        }
+
+        public Fi getConfigFolder(){
+            if(configFolder == null){
+                configFolder = modDirectory.child(meta.name);
+                configFolder.mkdirs();
+            }
+            return configFolder;
+        }
+
+        public JsonSettings getConfig(){
+            return getConfig("config");
+        }
+
+        public JsonSettings getConfig(String name){
+            return configs.get(name, () -> {
+                JsonSettings c = new JsonSettings(getConfigFolder().child(name + ".json"));
+                c.load();
+                return c;
+            });
+        }
+
+        public Logger getLogger(){
+            return getLogger(new String[0]);
+        }
+
+        public Logger getLogger(Class<?>... topics){
+            Seq<Class<?>> key = topics == null ? new Seq<>(0) : Seq.with(topics);
+            return cloggers.get(key, () -> {
+                Logger l = new Logger(meta.displayName);
+                key.each(c -> l.addTopic(c.getName()));
+                return l;
+            });
+        }
+
+        public Logger getLogger(String... topics){
+            Seq<String> key = topics == null ? new Seq<>(0) : Seq.with(topics);
+            return sloggers.get(key, () -> {
+                Logger l = new Logger(meta.displayName);
+                key.each(l::addTopic);
+                return l;
+            });
+        }
+
+        public void eachConfig(Cons<JsonSettings> cons){
+            configs.each((k, v) -> cons.get(v));
+        }
+
+        public void eachLogger(Cons<Logger> cons){
+            sloggers.each((k, v) -> cons.get(v));
+            cloggers.each((k, v) -> cons.get(v));
         }
     }
 

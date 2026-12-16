@@ -24,17 +24,6 @@ public class Log{
         debug(String.valueOf(object), empty);
     }
 
-    public static void infoList(Object... args){
-        if(level.ordinal() > LogLevel.info.ordinal()) return;
-        StringBuilder build = new StringBuilder();
-        Structs.each(o -> build.append(o).append(' '), args);
-        info(build.toString());
-    }
-
-    public static void infoTag(String tag, String text){
-        log(LogLevel.info, "[" + tag + "] " + text);
-    }
-
     public static void info(String text, Object... args){
         log(LogLevel.info, text, args);
     }
@@ -45,10 +34,6 @@ public class Log{
 
     public static void warn(String text, Object... args){
         log(LogLevel.warn, text, args);
-    }
-
-    public static void errTag(String tag, String text){
-        log(LogLevel.err, "[" + tag + "] " + text);
     }
 
     public static void err(String text, Object... args){
@@ -77,18 +62,7 @@ public class Log{
         return formatter.format(text, useColors, args);
     }
 
-    /** @deprecated Use {@link ColorCodes#apply(String, boolean)} instead. */
-    @Deprecated
-    public static String removeColors(String text){
-        return ColorCodes.apply(text, false);
-    }
-
-    /** @deprecated Use {@link ColorCodes#apply(String, boolean)} instead. */
-    @Deprecated
-    public static String addColors(String text){
-        return ColorCodes.apply(text, true);
-    }
-
+    
     public enum LogLevel{
         debug,
         info,
